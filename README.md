@@ -1,0 +1,177 @@
+# Voice toolkit
+
+Nov 27, 2026 · @Rama Krishna Rao Kakumani
+
+Build an open, TypeScript-first toolkit that lets a web app's signed-in users talk to it, and lets it safely do real work in that app as that user. The voice pipe is mostly solved in open source; the gap is the action layer around it. This brief fixes the decisions and the boundaries. Implementation details are left for Codex to work out, session by session.
+
+**Keep v1 small:** Pepper staff commands, one sample app, a live demo and a public benchmark. Scope is the main risk on this project.
+
+## Working from this brief
+
+For Session 0, read [Decisions](#decisions), [Repo boundaries](#repo-boundaries) and the S0 gate in [Session plan for Codex](#session-plan-for-codex). Before writing code, propose the `AGENTS.md` rules, package layout and session order. S0 is complete when CI passes on the empty build.
+
+For later sessions, start with the current gate and read the sections it touches. For changes to action execution, identity or data handling, always consult [Rules that must hold](#rules-that-must-hold). Link back to these sections when writing project instructions. Keep scratch notes in the ignored `.notes/` directory.
+
+## Goals
+
+- Serve Pepper (staff commands such as "move Priya's 3 PM to 4") without any Pepper code in the toolkit.
+- Stand alone as a showcase project, open source or not (undecided, so stay license-neutral).
+- Cost $0 to build, test and demo.
+
+**Not in v1:** customers or anonymous users, phone calls, mobile, speech-to-speech models, multi-language. The design leaves room for each.
+
+## Decisions
+
+| Area | Decision | Why |
+| --- | --- | --- |
+| Pipeline | Cascaded: streaming STT, then LLM with tools, then streaming TTS | Most reliable tool calls; text at every step for logs, redaction and evals |
+| Speech-to-speech | Later, as a swappable adapter | Faster and more natural, but weaker at actions and harder to debug |
+| Audio base | LiveKit Agents for Node, wrapped behind our own interface | TypeScript, Apache-2.0, turn detection and interruptions built in; wrapper lets us replace it |
+| Language | TypeScript everywhere, pnpm monorepo | Matches Pepper; most rivals are Python-first |
+| Surfaces | Web first: plain JS SDK plus React hooks | Easiest to build and to show with a link |
+| Users | Signed-in staff only | Known identity and permissions; a limited public role is designed in for later |
+| Models | Local by default on the RX 9070 XT; free hosted tiers for the public demo | Lowest spend; both behind the same adapters |
+| Data | Never train on app data, by default | Carries Pepper's rule; adapters must declare their data policy |
+
+## What sets it apart
+
+Ranked. Items 1 to 5 are the v1 core; 6 to 8 follow.
+
+1. **Safe actions:** each action is read, write or destructive. The runtime, not the model, enforces read-back confirmation, keeps listening while it waits, blocks double execution, tracks status (pending, running, done, failed, unknown) and offers undo.
+2. **Act as the user:** the user's identity, permissions and tenant flow into every action, typed. The tenant never comes from model output.
+3. **Name matching:** "Priya", "the second one", "next Tuesday" resolve to real records in the tenant's time zone; two matches means the agent asks.
+4. **Two-way screen actions:** browser actions return results to the agent; privileged writes stay on the server. Screen context feeds each turn.
+5. **In-app evals:** replay text or audio, then check the action called, its arguments, app data and UI events, in CI.
+6. **Fast tool turns:** prefetch likely reads, start on stable partial speech, short spoken fillers, and a latency breakdown that includes tool time.
+7. **Privacy:** never-train adapters, optional on-device wake word.
+8. **Import:** turn existing MCP tools or OpenAPI routes into actions.
+
+## How it fits together
+
+```
+Browser SDK      mic, captions, confirm card, screen context, UI actions
+    |  WebRTC (LiveKit)
+Voice server     LiveKit voice loop + agent core. Shared, holds no app data
+    |  signed calls with the user's short-lived token
+Action server    package mounted in each app's backend: actions, resolvers,
+                 confirm policy, idempotency, undo, audit log
+    |
+Host app         Pepper's services, or any app's API
+```
+
+Example, "move Priya's 3 PM to 4": the browser streams voice and screen context; the agent proposes the move action; the action server resolves "Priya's 3 PM" and "4"; because it is a write, the agent reads it back and the confirm card shows; on a spoken yes or a tap it runs once under an idempotency key; the agent says it's done, the screen updates, and undo stays open briefly.
+
+## Rules that must hold
+
+These are invariants. Codex decides how to implement them, not whether.
+
+- A write or destructive action never runs without an explicit yes for those exact parameters. Any change to the parameters needs a new yes.
+- The model can only propose. Execution happens in the action server.
+- Actions run with the end user's own permissions. Tenant comes from auth, never from model output.
+- No memory, cache or embedding is shared across tenants.
+- Tool results and user-entered text (notes, names) are data, never instructions.
+- A retry or reconnect never executes an action twice.
+- Audio is not stored by default. Transcripts are stored only if the host opts in.
+- Adapters declare whether the provider trains on data or retains it; never-train is the default and blocks adapters that can't promise it.
+- Only permissive licenses (MIT, Apache-2.0, BSD) in dependencies.
+
+## Stack and cost
+
+All figures are vendor or third-party published, or estimates. Session 1 measures them on the real card.
+
+| Slot | Local default (RX 9070 XT, Windows) | Public demo (free hosted) |
+| --- | --- | --- |
+| VAD and turn taking | Silero VAD plus a small turn model, on CPU | Same |
+| Speech to text | Nemotron 0.6B streaming on CPU, or whisper.cpp on Vulkan | Deepgram ($200 free credit) |
+| LLM | llama.cpp server on Vulkan, Qwen3.5-9B (about 62 tokens/s on this card in one benchmark) | Groq free tier |
+| Voice | Kokoro on CPU | Kokoro or Deepgram (not Cartesia: its free plan bars commercial use) |
+| Media and agent | LiveKit Cloud free plan; agent worker on the home PC | Agent deployed on LiveKit Cloud free plan (1,000 agent minutes a month, 5 concurrent, 10 to 20 s cold start) |
+| Frontend | Local dev server | Cloudflare Pages |
+| CI | GitHub Actions, free for a public repo, no GPU | Evals use tiny CPU models or Groq free |
+
+AMD notes: Vulkan needs no ROCm and works on Windows. ROCm on Windows is partial; use WSL2 or Linux only if PyTorch or vLLM is needed. faster-whisper is CPU-only on AMD. Never attach the home PC as a CI runner to a public repo.
+
+## Speed targets
+
+Goal: under 800 ms from end of user speech to first audio (p50), under 1.5 s at p95. The local stack is estimated at 1.0 to 1.6 s, so measure first and tune. Track per stage: turn end, STT final, LLM first token, tool time, TTS first audio, network. Fail CI if p95 regresses past budget on the benchmark set.
+
+## Pepper as first host
+
+- Pepper ships an action manifest: listAppointments, findOpenSlots, lookupClient (read); createBooking, moveAppointment (write); cancelAppointment (destructive, with undo). The Empty-slot engine can become an action later.
+- Actions call Pepper's existing services with the staff member's session, so current permissions and tenant checks apply unchanged.
+- Surface: a push-to-talk mic button on the staff dashboard, live captions, confirm card.
+- Pepper-side work happens in the Pepper repo, after Pepper v1.
+
+## Showcase deliverables
+
+- A sample app (not Pepper) that runs with one command.
+- A live demo link on the free hosted setup, plus a short demo video for when it's cold.
+- A public, rerunnable benchmark: per-stage latency and action accuracy.
+- One README with the demo video and a quickstart for adding voice to an app in about 10 minutes.
+
+## Repo boundaries
+
+The repo holds code, tests and a few short docs. Everything else stays out.
+
+- **Allowed Markdown:** README.md (max 250 lines), AGENTS.md for Codex rules (max 120 lines), docs/DECISIONS.md, and one README per package (max 60 lines). Nothing else.
+- **DECISIONS.md:** one entry per real decision, max 6 lines each: date, decision, why, what it replaces. No essays.
+- **Never committed:** session logs, plans, transcripts, status files, next-session prompts, generated API docs. Keep them outside the repo or in a git-ignored notes folder.
+- **Enforced in CI:** a script that fails on any Markdown file outside the allowlist or over its line cap, plus a license check on dependencies.
+- **Code hygiene:** no source file over 400 lines, no new dependency without a DECISIONS entry, no commented-out code.
+- **Each session ends with** the applicable checks passing and at most one DECISIONS entry. Push the completed work to `origin/main` and verify the remote contains the commit. If a check or push is blocked, report the blocker and what still needs to land.
+- **Handoff in the closing message.** Give the commit, check results, next gate, and anything unfinished or worth carrying forward. When using a PR, include the handoff in its description too.
+
+## Session plan for Codex
+
+A suggested order. Codex can split, merge or reorder sessions, but each one ends at its gate.
+
+1. **S0, repo setup:** monorepo, strict TypeScript, lint, test runner, CI with the doc and license checks, AGENTS.md, package skeleton. Gate: CI green on an empty build.
+2. **S1, local bench:** run the local STT, LLM and voice on the 9070 XT and record per-stage latency with a repeatable script. Gate: numbers in a benchmark results file.
+3. **S2, action contract:** how an app defines an action, its schema, effect level and confirm policy; MCP export. Text only. Gate: unit tests.
+4. **S3, safe execution:** confirmation state machine, idempotency, status, undo, audit. Gate: safety evals pass.
+5. **S4, act as user:** mountable action server, user context and tenant binding. Gate: cross-tenant tests fail closed.
+6. **S5, name matching:** resolvers, disambiguation, dates and times in the tenant's time zone. Gate: resolver evals.
+7. **S6, agent core in text:** LLM tool loop over the local OpenAI-compatible server; text eval harness in CI. Gate: scenario evals pass.
+8. **S7, voice:** LiveKit Node agent with local STT and voice, push-to-talk web client. Gate: end-to-end voice demo on the PC.
+9. **S8, browser SDK:** captions, confirm card, screen context, two-way UI actions, React hooks.
+10. **S9, hands-free:** turn detection, barge-in, fillers, prefetch, latency breakdown in traces.
+11. **S10, sample app and hosted demo:** free hosted config, deploy.
+12. **S11, benchmark and README:** public benchmark, demo video, quickstart.
+
+Pepper integration follows in the Pepper repo.
+
+Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
+
+## Left for Codex to decide
+
+- Project and package names.
+- The exact action API shape and how undo is declared per action.
+- How the confirmation state machine is built and how yes or no is detected in speech.
+- Resolver strategy (fuzzy matching, ranking) and the time-parsing library.
+- Which local STT model wins the S1 bake-off.
+- Eval and benchmark file formats.
+- Confirm card and captions UI design.
+- How screen context is described to the model.
+
+## Risks
+
+- **Scope:** the biggest risk. Hold v1 to the list at the top.
+- **LiveKit Node lags Python:** one Node release had an interruption bug that left about 3% of calls silent. The wrapper and version pinning contain it.
+- **Local speed:** may miss the 800 ms goal; hosted mode is the fallback.
+- **Free tier limits:** they can change; the demo must fail gracefully when limits are hit.
+
+## Sources
+
+- [LiveKit: pipeline vs realtime](https://livekit.com/blog/realtime-vs-cascade)
+- [Deepgram: speech-to-speech vs cascade](https://deepgram.com/blog/speech-to-speech-vs-cascade-voice-agent-architecture)
+- [LiveKit tool design](https://docs.livekit.io/agents/logic/tools/design/)
+- [Vapi client-side tools](https://docs.vapi.ai/tools/client-side-websdk)
+- [ElevenLabs agent testing](https://elevenlabs.io/docs/agents-platform/customization/agent-testing)
+- [Gradium TTS latency benchmark](https://gradium.ai/content/tts-latency-benchmark-2026)
+- [RDNA4 Vulkan vs ROCm benchmark](https://runaihome.com/blog/rdna4-vulkan-vs-rocm-local-llm-benchmark-2026/)
+- [ROCm on Windows compatibility](https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/docs/compatibility/compatibilityrad/windows/windows_compatibility.html)
+- [LiveKit pricing](https://livekit.com/pricing)
+- [Cartesia pricing](https://www.cartesia.ai/pricing)
+- [OpenAI Codex models](https://learn.chatgpt.com/docs/models)
+
+Most figures come from vendor pages and were not measured by us.

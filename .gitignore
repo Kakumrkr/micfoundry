@@ -1,0 +1,14 @@
+# Local working notes and session material
+/.notes/
+
+# Dependencies and generated output
+node_modules/
+.pnpm-store/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local credentials
+.env
+.env.*
+!.env.example
