@@ -8,7 +8,14 @@ Build an open, TypeScript-first toolkit that lets a web app's signed-in users ta
 
 ## Working from this brief
 
-For Session 0, read [Decisions](#decisions), [Repo boundaries](#repo-boundaries) and the S0 gate in [Session plan for Codex](#session-plan-for-codex). Before writing code, propose the `AGENTS.md` rules, package layout and session order. S0 is complete when CI passes on the empty build.
+Use Node.js 24 and pnpm 11.25.0. With Node 24 active, install pnpm if needed with `npm install --global pnpm@11.25.0`. From the repository root, run:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check
+```
+
+The check runs the documentation and dependency-license policies, lint, the strict TypeScript build and Node tests. CI runs the same commands on GitHub-hosted Linux and Windows runners. The [workspace rules](AGENTS.md) list the package boundaries.
 
 For later sessions, start with the current gate and read the sections it touches. For changes to action execution, identity or data handling, always consult [Rules that must hold](#rules-that-must-hold). Link back to these sections when writing project instructions. Keep scratch notes in the ignored `.notes/` directory.
 

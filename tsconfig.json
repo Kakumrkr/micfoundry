@@ -1,0 +1,17 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/action-server"
+    },
+    {
+      "path": "./packages/agent-core"
+    },
+    {
+      "path": "./packages/browser-sdk"
+    },
+    {
+      "path": "./scripts"
+    }
+  ]
+}

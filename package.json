@@ -1,0 +1,22 @@
+{
+  "name": "voice-toolkit",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.2.0 <25"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "lint": "biome lint --error-on-warnings .",
+    "test": "node --test",
+    "check:docs": "node scripts/check-docs.ts",
+    "check:licenses": "pnpm licenses list --json | node scripts/check-licenses.ts",
+    "check": "pnpm run check:docs && pnpm run check:licenses && pnpm run lint && pnpm run build && pnpm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}
