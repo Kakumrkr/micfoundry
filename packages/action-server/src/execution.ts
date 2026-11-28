@@ -1,3 +1,4 @@
+import { ActionRequestError } from "./errors.js";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { defineActions, JsonValue } from "./index.js";
@@ -34,14 +35,14 @@ export interface ExecutionStatus {
 function encode(value: JsonValue): string {
   const encoded = JSON.stringify(value);
   if (encoded === undefined || !isDeepStrictEqual(JSON.parse(encoded), value)) {
-    throw new Error("Expected decoded JSON data");
+    throw new ActionRequestError("Expected decoded JSON data");
   }
   return encoded;
 }
 
 function checkDecision(decision: Decision) {
   if (decision !== "yes" && decision !== "no")
-    throw new Error("Expected an explicit yes or no");
+    throw new ActionRequestError("Expected an explicit yes or no");
 }
 
 /** Open a dedicated execution journal selected by the authenticated host. */
@@ -103,7 +104,7 @@ export function openActionExecutor(
           row.action !== action ||
           !isDeepStrictEqual(JSON.parse(row.input), JSON.parse(encoded))
         ) {
-          throw new Error(
+          throw new ActionRequestError(
             "Request key already belongs to different inputs or action",
           );
         }
@@ -131,7 +132,7 @@ export function openActionExecutor(
     const { encoded, confirmation } = prepare(action, input);
     return journal.atomic(() => {
       if (journal.exact(request, proposal).status !== "pending")
-        throw new Error("Proposal is closed");
+        throw new ActionRequestError("Proposal is closed");
       journal.record(request, "superseded");
       db.prepare(
         "UPDATE requests SET proposal = ?, action = ?, input = ?, confirmation = ? WHERE request = ?",
@@ -176,7 +177,7 @@ export function openActionExecutor(
           policy.confirmation === "required") &&
         decision !== "yes"
       ) {
-        throw new Error("Explicit confirmation required");
+        throw new ActionRequestError("Explicit confirmation required");
       }
       const handler = handlerFor(row.action);
       if (decision === "yes") journal.record(request, "confirmed");
@@ -218,16 +219,16 @@ export function openActionExecutor(
 
   async function undo(request: string, proposal: string, decision: "yes") {
     if (decision !== "yes")
-      throw new Error("Explicit undo confirmation required");
+      throw new ActionRequestError("Explicit undo confirmation required");
     const claim = journal.atomic(() => {
       const row = journal.exact(request, proposal);
-      if (row.undo === "unavailable") throw new Error("Undo unavailable");
+      if (row.undo === "unavailable") throw new ActionRequestError("Undo unavailable");
       if (row.undo !== "available") return;
       if (row.deadline === null || Date.now() >= row.deadline)
-        throw new Error("Undo window expired");
+        throw new ActionRequestError("Undo window expired");
       const handler = handlerFor(row.action);
       if (!handler.undo || row.receipt === null)
-        throw new Error("Undo unavailable");
+        throw new ActionRequestError("Undo unavailable");
       db.prepare("UPDATE requests SET undo = 'running' WHERE request = ?").run(
         request,
       );

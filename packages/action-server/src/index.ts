@@ -1,3 +1,4 @@
+import { ActionRequestError } from "./errors.js";
 import { Ajv2020 } from "ajv/dist/2020.js";
 export * from "./execution.js";
 
@@ -103,8 +104,8 @@ export function defineActions(declarations: readonly ActionDeclaration[]) {
     /** Check decoded JSON arguments and return the host's policy for this proposal. */
     checkProposal(name: string, input: unknown) {
       const action = actions.get(name);
-      if (!action) throw new Error(`Unknown action: ${name}`);
-      if (!action.accepts(input)) throw new Error(`Invalid inputs for ${name}`);
+      if (!action) throw new ActionRequestError(`Unknown action: ${name}`);
+      if (!action.accepts(input)) throw new ActionRequestError(`Invalid inputs for ${name}`);
       return { effect: action.effect, confirmation: action.confirmation };
     },
 
@@ -128,3 +129,4 @@ export function defineActions(declarations: readonly ActionDeclaration[]) {
     },
   };
 }
+export * from "./server.js";

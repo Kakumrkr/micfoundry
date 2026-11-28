@@ -21,9 +21,6 @@ const inventory = defineActions([{
   },
 }]);
 
-inventory.checkProposal("renameItem", { itemId: "42", newName: "Desk lamp" });
-// { effect: "write", confirmation: "required" }
-
 const { tools } = inventory.toMcpTools();
 ```
 
@@ -37,21 +34,25 @@ Declare the arguments as a self-contained JSON Schema (draft 2020-12) with an ob
 
 `toMcpTools()` produces a `tools/list` result for Model Context Protocol (MCP) clients. The host owns the confirmation policy. [MCP tools specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
 
-## Execute a proposal
-
-Open a durable SQLite file dedicated to one authenticated user in one tenant. The host chooses the file, supplies permission-checked handlers and retains the same request key across retries. Each handler receives the checked input and request key. It returns a JSON `result` and optionally `undoData` for its `undo(input, undoData, request)` handler. Use a versioned receipt if undo must detect intervening edits.
+## Mount in the host backend
 
 ```ts
-import { openActionExecutor } from "@voice-toolkit/action-server";
+import { createActionServer } from "@voice-toolkit/action-server";
 
-const host = openActionExecutor(journalPath, inventory, handlers);
-const p = host.propose(requestKey, "renameItem", { itemId: "42", newName: "Desk lamp" });
-// Show p.action and p.input. Retain p.proposal with that specific prompt.
-await host.decide(p.request, p.proposal, userDecision); // "yes" or "no"
-const state = host.status(p.request);
-const history = host.audit(p.request);
+const server = createActionServer({
+  manifest: inventory, journalDirectory, // existing private, durable directory
+  authenticate: verifyHostSession, // returns { tenantId, userId, permissions } or null
+  handlers: new Map([["renameItem", {
+    execute: (user, input, key) => inventoryService.renameAs(user, input, key),
+    undo: (user, input, receipt, key) => inventoryService.restoreAs(user, input, receipt, key),
+  }]]),
+});
 ```
 
-Wire decisions only to trusted user input. A correction uses `revise(request, proposal, action, input)` and returns a fresh prompt ID. An ordinary read can use `execute(request, proposal)`. A confirmed undo uses `undo(request, proposal, "yes")` within 30 seconds of completion by default. Pass a different window in milliseconds as the fourth argument to `openActionExecutor`.
+Mount `server.handle` as a Fetch-style POST handler. Authenticate each call using the host session or a verified short-lived token and return the current permitted action names. Scope all host record queries, mutations, undo receipts and downstream retry keys to that user and tenant. Handlers return `{ result, undoData? }`. Throw `ActionNotAppliedError` when the host knows no change occurred.
 
-The journal commits each claim and audit event before invoking the host. A duplicate returns the recorded status. `ActionNotAppliedError` records a definite failure. Other handler errors record an unknown outcome. After confirming an interrupted worker has stopped, call `markInterrupted(request, proposal)` and reconcile the host record before proposing further work. Keep the journal for the lifetime of retryable requests. Close it with `host.close()` after active handlers finish.
+Send JSON such as `{"operation":"propose","request":"r1","action":"renameItem","input":{"itemId":"42","newName":"Desk lamp"}}`. Display the returned action and input. Mount `server.handleUser` behind the host’s trusted interaction route with its session and CSRF checks. Restrict that route to the user interaction channel. After an explicit yes or no, send `decide` there with the request key, displayed proposal ID and decision. A confirmed `undo` uses the same fields and requires yes.
+
+Use `revise` with the current proposal ID, action and new input to get a fresh prompt. An ordinary read uses `execute` with the proposal ID. Reuse the request key on retries. `status` and `audit` take only the operation and request key. Check the returned execution and undo states for the host outcome.
+
+Each authenticated tenant/user pair has its own SQLite file. Preserve it across restarts. For existing dedicated journals, migrate each closed file to the hex SHA-256 of UTF-8 `JSON.stringify([tenantId, userId])` with a `.sqlite` suffix before accepting retries. The low-level `openActionExecutor` API remains available for trusted host code and recovery after worker loss.

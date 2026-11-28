@@ -1,3 +1,4 @@
+import { ActionRequestError, UnknownRequestError } from "./errors.js";
 import { DatabaseSync } from "node:sqlite";
 
 export type Status =
@@ -44,7 +45,7 @@ function checkKey(request: string) {
     request.includes("\0") ||
     Buffer.from(request).toString() !== request
   ) {
-    throw new Error("Expected a nonempty UTF-8 request key");
+    throw new ActionRequestError("Expected a nonempty UTF-8 request key");
   }
 }
 
@@ -90,13 +91,13 @@ export class Journal {
 
   get(request: string) {
     const row = this.find(request);
-    if (!row) throw new Error("Unknown request");
+    if (!row) throw new UnknownRequestError("Unknown request");
     return row;
   }
 
   exact(request: string, proposal: string) {
     const row = this.get(request);
-    if (row.proposal !== proposal) throw new Error("Stale proposal");
+    if (row.proposal !== proposal) throw new ActionRequestError("Stale proposal");
     return row;
   }
 

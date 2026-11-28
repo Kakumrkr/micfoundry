@@ -33,11 +33,11 @@ Cloudflare Pages, LiveKit Cloud, Deepgram and Groq | Planned demo setup. Pages s
 
 ## What have we built so far?
 
-**A host app can now carry out a confirmed change in text.** An inventory app can show the proposed item and new name, record the user's yes and rename the item once. If the user edits the name, the earlier yes no longer works. After a reconnect, the host can look up what happened and offer undo when the action supports it. [Host integration example](packages/action-server/README.md)
+**A signed-in staff member can now carry out a confirmed change in text through their host app.** An inventory app can show the proposed item and new name, record the user's yes and rename the item once. If the user edits the name, the earlier yes no longer works. After a reconnect, the host can look up what happened and offer undo when the action supports it. [Host integration example](packages/action-server/README.md)
 
 **Package** | **What works today**
 --- | ---
-`action-server` | Publishes action descriptions, checks inputs, ties confirmation to the displayed proposal, runs host handlers, and tracks execution and undo.
+`action-server` | Checks the host session and action permissions on each request. Keeps separate proposal, result and audit records for each user in each workplace.
 `agent-core` | Package skeleton. The separate local benchmark can already recognize a synthetic staff request, generate a reply and speak it.
 `browser-sdk` | Package skeleton. The staff microphone and confirmation card are planned.
 
@@ -57,16 +57,19 @@ Kokoro and ONNX Runtime | Generate the test voices and speak the model’s reply
 
 ```mermaid
 flowchart LR
-    A["Validate and save the proposed change"] --> B["Show the exact inputs"]
+    H["Host verifies the session and current permissions"] --> A
+    A["Save the proposal in this workplace and user’s journal"] --> B["Show the exact inputs"]
     B -->|Correction| A
     B -->|No| C["Cancel"]
     B -->|Yes to this proposal| D["Record that execution started"]
-    D --> E["Run the host action once"]
+    D --> E["Run once with the signed-in user’s access"]
     E --> F["Save the result and undo deadline if available"]
     F -->|User confirms undo in time| G["Run the host reversal once"]
 ```
 
 **What the safety tests checked.** Two connections retried the same confirmed rename and undo. The handler changed the item once and restored its original name once. A correction invalidated the previous confirmation. Tests also checked decline, sensitive reads, undo expiry and the order of audit events. In a separate test a worker exited after changing a file. The surviving host could report the uncertain outcome and a retry left the file untouched. [Safety tests](packages/action-server/test/execution.test.mjs)
+
+**What the access tests checked.** A second workplace reused the same user ID and request key. It could start its own proposal, while the first workplace’s status, audit and confirmation stayed private. Another user in the same workplace was also denied. Removing an action permission blocked a pending confirmation. The example host rejected a record ID from the other workplace and left the record untouched. [Mounted server tests](packages/action-server/test/server.test.mjs)
 
 **How we measured a turn on this PC**
 
@@ -89,4 +92,4 @@ flowchart LR
 
 Voice generation accounts for most of the wait. The local run already exceeds our 0.8 s median and 1.5 s p95 goals, before browser audio, turn detection or app actions enter the picture. [Measured trials](bench/results/rx-9070-xt.json) · [Run it again](README.md#reproduce-the-local-benchmark)
 
-**Next milestone.** Session 4 will mount the executor in a host backend and bind every request to the signed-in user's permissions and workplace. Its tests must show that a request for another tenant's data is denied. The synthesis delay remains open for voice integration.
+**Next milestone.** Session 5 will match spoken names to workplace records, ask when two records match, and interpret dates and times in the workplace’s time zone. Resolver tests are the next gate. The synthesis delay remains open for voice integration.
