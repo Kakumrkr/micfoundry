@@ -8,6 +8,8 @@ Build an open, TypeScript-first toolkit that lets a web app's signed-in users ta
 
 ## Working from this brief
 
+For a plain-language tour of the finished product we envision and what works today, read the [project guide](PROJECT.md).
+
 Use Node.js 24 and pnpm 11.25.0. With Node 24 active, install pnpm if needed with `npm install --global pnpm@11.25.0`. From the repository root, run:
 
 ```sh
@@ -120,7 +122,7 @@ Goal: under 800 ms from end of user speech to first audio (p50), under 1.5 s at 
 
 The repo holds code, tests and a few short docs. Everything else stays out.
 
-- **Allowed Markdown:** README.md (max 250 lines), AGENTS.md for Codex rules (max 120 lines), docs/DECISIONS.md, and one README per package (max 60 lines). Nothing else.
+- **Allowed Markdown:** README.md (max 250 lines), AGENTS.md for Codex rules (max 120 lines), PROJECT.md for the owner’s illustrated project guide (max 100 lines), docs/DECISIONS.md, and one README per package (max 60 lines). Nothing else.
 - **DECISIONS.md:** one entry per real decision, max 6 lines each: date, decision, why, what it replaces. No essays.
 - **Never committed:** session logs, plans, transcripts, status files, next-session prompts, generated API docs. Keep them outside the repo or in a git-ignored notes folder.
 - **Enforced in CI:** a script that fails on any Markdown file outside the allowlist or over its line cap, plus a license check on dependencies.

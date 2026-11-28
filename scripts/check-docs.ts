@@ -32,6 +32,7 @@ export function checkDocument(
 
   let limit: number;
   if (path === "README.md") limit = 250;
+  else if (path === "PROJECT.md") limit = 100;
   else if (path === "AGENTS.md") limit = 120;
   else if (path.endsWith("/README.md") && packageRoots.has(dirname(path)))
     limit = 60;

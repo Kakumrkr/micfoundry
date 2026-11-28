@@ -8,6 +8,7 @@ test("only root documents and actual package READMEs receive a line allowance", 
   const roots = new Set([dirname("packages/sdk/package.json")]);
   for (const [path, cap] of [
     ["README.md", 250],
+    ["PROJECT.md", 100],
     ["AGENTS.md", 120],
     ["packages/sdk/README.md", 60],
   ] as const) {
