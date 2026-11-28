@@ -1,6 +1,7 @@
 import { Ajv2020 } from "ajv/dist/2020.js";
+export * from "./execution.js";
 
-type JsonValue =
+export type JsonValue =
   | null
   | boolean
   | number

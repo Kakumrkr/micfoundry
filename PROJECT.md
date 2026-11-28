@@ -33,11 +33,11 @@ Cloudflare Pages, LiveKit Cloud, Deepgram and Groq | Planned demo setup. Pages s
 
 ## What have we built so far?
 
-**A developer can declare an app action and check a proposed request in text.** For example, an inventory app can require an item ID and a new name to rename an item. The action server checks those fields and reports that renaming needs confirmation. It can also publish the available actions for a client to discover. [Action declaration example](packages/action-server/README.md)
+**A host app can now carry out a confirmed change in text.** An inventory app can show the proposed item and new name, record the user's yes and rename the item once. If the user edits the name, the earlier yes no longer works. After a reconnect, the host can look up what happened and offer undo when the action supports it. [Host integration example](packages/action-server/README.md)
 
 **Package** | **What works today**
 --- | ---
-`action-server` | Checks declarations and proposed inputs. Reads can ask for confirmation. Writes and destructive actions always require it.
+`action-server` | Publishes action descriptions, checks inputs, ties confirmation to the displayed proposal, runs host handlers, and tracks execution and undo.
 `agent-core` | Package skeleton. The separate local benchmark can already recognize a synthetic staff request, generate a reply and speak it.
 `browser-sdk` | Package skeleton. The staff microphone and confirmation card are planned.
 
@@ -47,6 +47,7 @@ pnpm 11.25 and its lockfile | Manage all three packages in one repository and in
 TypeScript and `@types/node` | Check the types used in the code before it runs. TypeScript compiles the packages to JavaScript. The Node definitions also catch mistakes when our check scripts use Node’s APIs.
 Node.js 24 and its test runner | Run the scripts and check the documentation rules, dependency licenses and published benchmark calculations.
 JSON Schema and Ajv | The app describes the fields an action accepts. Ajv reads those rules and checks proposed values against them.
+SQLite in Node.js | Keeps a local record of each proposal, its current status and its audit history. A worker reopening the same file can see whether execution already started.
 Model Context Protocol (MCP) | Gives clients a standard way to discover an action’s name, description and accepted fields.
 Biome | Checks the code for lint problems, such as suspicious or error-prone patterns.
 Git, GitHub and GitHub Actions | Git records changes, GitHub hosts the repository, and Actions runs the same checks on fresh Windows and Linux machines.
@@ -56,14 +57,16 @@ Kokoro and ONNX Runtime | Generate the test voices and speak the model’s reply
 
 ```mermaid
 flowchart LR
-    A["Host declares actions and input rules"] --> B["Action server registers the declarations"]
-    B --> C["Export a tool list for clients"]
-    B --> D["Check a proposed action and its inputs"]
-    D -->|Valid| E["Report the effect and whether confirmation is required"]
-    D -->|Unknown action or invalid inputs| F["Reject the proposal"]
+    A["Validate and save the proposed change"] --> B["Show the exact inputs"]
+    B -->|Correction| A
+    B -->|No| C["Cancel"]
+    B -->|Yes to this proposal| D["Record that execution started"]
+    D --> E["Run the host action once"]
+    E --> F["Save the result and undo deadline if available"]
+    F -->|User confirms undo in time| G["Run the host reversal once"]
 ```
 
-**What the action tests check.** A host can require confirmation for a sensitive lookup. A declaration that waives confirmation for a change fails, as does a proposal with missing, mistyped or unexpected fields. Editing an exported tool description leaves the host’s registered schema and policy intact. [Action contract tests](packages/action-server/test/actions.test.mjs)
+**What the safety tests checked.** Two connections retried the same confirmed rename and undo. The handler changed the item once and restored its original name once. A correction invalidated the previous confirmation. Tests also checked decline, sensitive reads, undo expiry and the order of audit events. In a separate test a worker exited after changing a file. The surviving host could report the uncertain outcome and a retry left the file untouched. [Safety tests](packages/action-server/test/execution.test.mjs)
 
 **How we measured a turn on this PC**
 
@@ -86,4 +89,4 @@ flowchart LR
 
 Voice generation accounts for most of the wait. The local run already exceeds our 0.8 s median and 1.5 s p95 goals, before browser audio, turn detection or app actions enter the picture. [Measured trials](bench/results/rx-9070-xt.json) · [Run it again](README.md#reproduce-the-local-benchmark)
 
-**Next milestone.** Session 3 will execute a change after the user confirms the exact details, ask again when they change, and prevent retries from applying it twice. Safety tests will cover confirmation, execution status, undo and the audit trail. The synthesis delay remains open for voice integration.
+**Next milestone.** Session 4 will mount the executor in a host backend and bind every request to the signed-in user's permissions and workplace. Its tests must show that a request for another tenant's data is denied. The synthesis delay remains open for voice integration.

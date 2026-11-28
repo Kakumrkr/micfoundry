@@ -17,3 +17,9 @@ Replaces the open speech-recognition choice. Keep Nemotron as the streaming comp
 Use one JSON Schema for local proposal validation and MCP tool discovery. Ajv 8 compiles the host’s schemas and checks arguments without coercing them.
 The host declares each effect and can require confirmation for a read. Every write and destructive action requires confirmation.
 This settles the previously open action declaration format.
+
+## 2026-11-27 — Durable execution claims
+
+Use Node's built-in SQLite support to commit the exact proposal, execution or undo claim, and corresponding audit events before calling host code.
+A retry can observe that a handler started even across a restart. If the host outcome is uncertain, keep the request closed to replay and reconcile it with the host.
+This settles the storage choice for Session 3 without adding a package.

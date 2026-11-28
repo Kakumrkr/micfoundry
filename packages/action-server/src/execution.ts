@@ -1,0 +1,294 @@
+import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import type { defineActions, JsonValue } from "./index.js";
+import { Journal } from "./journal.js";
+import type { Status, UndoStatus } from "./journal.js";
+
+type Input = { readonly [field: string]: JsonValue };
+type MaybePromise<T> = T | Promise<T>;
+type Decision = "yes" | "no";
+
+export interface ActionHandler {
+  execute(
+    input: Input,
+    request: string,
+  ): MaybePromise<{ result: JsonValue; undoData?: JsonValue }>;
+  undo?(input: Input, undoData: JsonValue, request: string): MaybePromise<void>;
+}
+
+/** Throw only when the host knows no side effect occurred. */
+export class ActionNotAppliedError extends Error {}
+
+export interface ExecutionStatus {
+  request: string;
+  proposal: string;
+  action: string;
+  input: Input;
+  confirmation: "required" | "none";
+  status: Status;
+  result: JsonValue;
+  undo: UndoStatus;
+  undoUntil: number | null;
+}
+
+function encode(value: JsonValue): string {
+  const encoded = JSON.stringify(value);
+  if (encoded === undefined || !isDeepStrictEqual(JSON.parse(encoded), value)) {
+    throw new Error("Expected decoded JSON data");
+  }
+  return encoded;
+}
+
+function checkDecision(decision: Decision) {
+  if (decision !== "yes" && decision !== "no")
+    throw new Error("Expected an explicit yes or no");
+}
+
+/** Open a dedicated execution journal selected by the authenticated host. */
+export function openActionExecutor(
+  path: string,
+  manifest: ReturnType<typeof defineActions>,
+  handlers: ReadonlyMap<string, ActionHandler>,
+  undoWindowMs = 30_000,
+) {
+  if (
+    !Number.isSafeInteger(undoWindowMs) ||
+    undoWindowMs < 0 ||
+    !Number.isSafeInteger(Date.now() + undoWindowMs)
+  )
+    throw new Error("Invalid undo window");
+  const journal = new Journal(path);
+  const { db } = journal;
+
+  function status(request: string): ExecutionStatus {
+    const row = journal.get(request);
+    return {
+      request,
+      proposal: row.proposal,
+      action: row.action,
+      input: JSON.parse(row.input),
+      confirmation: row.confirmation,
+      status: row.status,
+      result: row.result === null ? null : JSON.parse(row.result),
+      undo:
+        row.undo === "available" && Date.now() >= (row.deadline ?? 0)
+          ? "expired"
+          : row.undo,
+      undoUntil: row.deadline,
+    };
+  }
+
+  function handlerFor(action: string) {
+    const handler = handlers.get(action);
+    if (!handler) throw new Error("Missing host handler");
+    return handler;
+  }
+
+  function prepare(action: string, input: Input) {
+    const encoded = encode(input);
+    const { confirmation } = manifest.checkProposal(
+      action,
+      JSON.parse(encoded),
+    );
+    handlerFor(action);
+    return { encoded, confirmation };
+  }
+
+  function propose(request: string, action: string, input: Input) {
+    const { encoded, confirmation } = prepare(action, input);
+    return journal.atomic(() => {
+      const row = journal.find(request);
+      if (row) {
+        if (
+          row.action !== action ||
+          !isDeepStrictEqual(JSON.parse(row.input), JSON.parse(encoded))
+        ) {
+          throw new Error(
+            "Request key already belongs to different inputs or action",
+          );
+        }
+      } else {
+        db.prepare(`INSERT INTO requests(request, proposal, action, input, confirmation)
+          VALUES (?, ?, ?, ?, ?)`).run(
+          request,
+          randomUUID(),
+          action,
+          encoded,
+          confirmation,
+        );
+        journal.record(request, "proposed");
+      }
+      return status(request);
+    });
+  }
+
+  function revise(
+    request: string,
+    proposal: string,
+    action: string,
+    input: Input,
+  ) {
+    const { encoded, confirmation } = prepare(action, input);
+    return journal.atomic(() => {
+      if (journal.exact(request, proposal).status !== "pending")
+        throw new Error("Proposal is closed");
+      journal.record(request, "superseded");
+      db.prepare(
+        "UPDATE requests SET proposal = ?, action = ?, input = ?, confirmation = ? WHERE request = ?",
+      ).run(randomUUID(), action, encoded, confirmation, request);
+      journal.record(request, "proposed");
+      return status(request);
+    });
+  }
+
+  function finishError(
+    request: string,
+    operation: "execute" | "undo",
+    error: unknown,
+  ) {
+    const outcome =
+      error instanceof ActionNotAppliedError ? "failed" : "unknown";
+    journal.atomic(() => {
+      const column = operation === "execute" ? "status" : "undo";
+      db.prepare(`UPDATE requests SET ${column} = ? WHERE request = ?`).run(
+        outcome,
+        request,
+      );
+      journal.record(request, `${operation}.${outcome}`);
+    });
+  }
+
+  async function run(request: string, proposal: string, decision?: Decision) {
+    const claim = journal.atomic(() => {
+      const row = journal.exact(request, proposal);
+      if (row.status !== "pending") return;
+      if (decision === "no") {
+        db.prepare(
+          "UPDATE requests SET status = 'cancelled' WHERE request = ?",
+        ).run(request);
+        journal.record(request, "declined");
+        return;
+      }
+      const input: Input = JSON.parse(row.input);
+      const policy = manifest.checkProposal(row.action, input);
+      if (
+        (row.confirmation === "required" ||
+          policy.confirmation === "required") &&
+        decision !== "yes"
+      ) {
+        throw new Error("Explicit confirmation required");
+      }
+      const handler = handlerFor(row.action);
+      if (decision === "yes") journal.record(request, "confirmed");
+      db.prepare(
+        "UPDATE requests SET status = 'running' WHERE request = ?",
+      ).run(request);
+      journal.record(request, "execute.running");
+      return { handler, input };
+    });
+    if (claim) {
+      let result: string;
+      let receipt: string | null;
+      try {
+        const reply = await claim.handler.execute(claim.input, request);
+        result = encode(reply.result);
+        receipt =
+          claim.handler.undo && reply.undoData !== undefined
+            ? encode(reply.undoData)
+            : null;
+      } catch (error) {
+        finishError(request, "execute", error);
+        return status(request);
+      }
+      journal.atomic(() => {
+        const deadline = receipt === null ? null : Date.now() + undoWindowMs;
+        db.prepare(`UPDATE requests SET status = 'done', result = ?, receipt = ?, undo = ?, deadline = ?
+          WHERE request = ?`).run(
+          result,
+          receipt,
+          receipt === null ? "unavailable" : "available",
+          deadline,
+          request,
+        );
+        journal.record(request, "execute.done");
+      });
+    }
+    return status(request);
+  }
+
+  async function undo(request: string, proposal: string, decision: "yes") {
+    if (decision !== "yes")
+      throw new Error("Explicit undo confirmation required");
+    const claim = journal.atomic(() => {
+      const row = journal.exact(request, proposal);
+      if (row.undo === "unavailable") throw new Error("Undo unavailable");
+      if (row.undo !== "available") return;
+      if (row.deadline === null || Date.now() >= row.deadline)
+        throw new Error("Undo window expired");
+      const handler = handlerFor(row.action);
+      if (!handler.undo || row.receipt === null)
+        throw new Error("Undo unavailable");
+      db.prepare("UPDATE requests SET undo = 'running' WHERE request = ?").run(
+        request,
+      );
+      journal.record(request, "undo.confirmed");
+      journal.record(request, "undo.running");
+      return {
+        invoke: handler.undo.bind(handler),
+        input: JSON.parse(row.input),
+        receipt: JSON.parse(row.receipt),
+      };
+    });
+    if (claim) {
+      try {
+        await claim.invoke(claim.input, claim.receipt, request);
+      } catch (error) {
+        finishError(request, "undo", error);
+        return status(request);
+      }
+      journal.atomic(() => {
+        db.prepare(
+          "UPDATE requests SET undo = 'done', receipt = NULL WHERE request = ?",
+        ).run(request);
+        journal.record(request, "undo.done");
+      });
+    }
+    return status(request);
+  }
+
+  return {
+    propose,
+    revise,
+    status,
+    undo,
+    execute: (request: string, proposal: string) => run(request, proposal),
+    decide(request: string, proposal: string, decision: Decision) {
+      checkDecision(decision);
+      return run(request, proposal, decision);
+    },
+    audit: (request: string) => journal.audit(request),
+    /** Use only after the host has established that the original worker stopped. */
+    markInterrupted(request: string, proposal: string) {
+      return journal.atomic(() => {
+        const row = journal.exact(request, proposal);
+        const column =
+          row.status === "running"
+            ? "status"
+            : row.undo === "running"
+              ? "undo"
+              : null;
+        if (column) {
+          db.prepare(
+            `UPDATE requests SET ${column} = 'unknown' WHERE request = ?`,
+          ).run(request);
+          journal.record(
+            request,
+            column === "status" ? "execute.unknown" : "undo.unknown",
+          );
+        }
+        return status(request);
+      });
+    },
+    close: () => db.close(),
+  };
+}
