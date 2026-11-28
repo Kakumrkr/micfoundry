@@ -33,19 +33,21 @@ Cloudflare Pages, LiveKit Cloud, Deepgram and Groq | Planned demo setup. Pages s
 
 ## What have we built so far?
 
-**The PC can now recognize a synthetic staff request, generate a reply and speak it locally.** A developer can repeat this with a script that measures when audio is ready. The three toolkit packages still have empty entry points. The staff microphone, confirmation card and connection to real app records are future work.
+**A developer can declare an app action and check a proposed request in text.** For example, an inventory app can require an item ID and a new name to rename an item. The action server checks those fields and reports that renaming needs confirmation. It can also publish the available actions for a client to discover. [Action declaration example](packages/action-server/README.md)
 
-**Package** | **Where its future work belongs**
+**Package** | **What works today**
 --- | ---
-`browser-sdk` | In the browser, where the staff member speaks and sees the result.
-`agent-core` | In the voice worker, where speech becomes a proposed task and the result becomes a spoken reply.
-`action-server` | In the host app’s backend, where a permitted, confirmed change updates real records.
+`action-server` | Checks declarations and proposed inputs. Reads can ask for confirmation. Writes and destructive actions always require it.
+`agent-core` | Package skeleton. The separate local benchmark can already recognize a synthetic staff request, generate a reply and speak it.
+`browser-sdk` | Package skeleton. The staff microphone and confirmation card are planned.
 
 **Technology in use today** | **What it already does for us**
 --- | ---
 pnpm 11.25 and its lockfile | Manage all three packages in one repository and install the same dependency versions locally and in CI.
 TypeScript and `@types/node` | Check the types used in the code before it runs. TypeScript compiles the packages to JavaScript. The Node definitions also catch mistakes when our check scripts use Node’s APIs.
 Node.js 24 and its test runner | Run the scripts and check the documentation rules, dependency licenses and published benchmark calculations.
+JSON Schema and Ajv | The app describes the fields an action accepts. Ajv reads those rules and checks proposed values against them.
+Model Context Protocol (MCP) | Gives clients a standard way to discover an action’s name, description and accepted fields.
 Biome | Checks the code for lint problems, such as suspicious or error-prone patterns.
 Git, GitHub and GitHub Actions | Git records changes, GitHub hosts the repository, and Actions runs the same checks on fresh Windows and Linux machines.
 whisper.cpp and Nemotron | Recognize the same four synthetic appointment requests. Whisper uses the Radeon GPU through Vulkan. Nemotron listens in small chunks on the Ryzen CPU through sherpa-onnx, a local speech runtime.
@@ -54,13 +56,14 @@ Kokoro and ONNX Runtime | Generate the test voices and speak the model’s reply
 
 ```mermaid
 flowchart LR
-    A["Push to main or open a pull request"] --> B["Windows and Linux each install the locked tools"]
-    B --> C["Check documentation and dependency licenses"]
-    C --> D["Lint and compile TypeScript"]
-    D --> E["Run policy tests"]
+    A["Host declares actions and input rules"] --> B["Action server registers the declarations"]
+    B --> C["Export a tool list for clients"]
+    B --> D["Check a proposed action and its inputs"]
+    D -->|Valid| E["Report the effect and whether confirmation is required"]
+    D -->|Unknown action or invalid inputs| F["Reject the proposal"]
 ```
 
-**Verified milestone.** Both platforms passed the Session 0 checks. Locally, `pnpm check` runs the same checks after installation. [Session 0 CI results](https://github.com/Kakumrkr/voice-toolkit/actions/runs/46085590732)
+**What the action tests check.** A host can require confirmation for a sensitive lookup. A declaration that waives confirmation for a change fails, as does a proposal with missing, mistyped or unexpected fields. Editing an exported tool description leaves the host’s registered schema and policy intact. [Action contract tests](packages/action-server/test/actions.test.mjs)
 
 **How we measured a turn on this PC**
 
@@ -83,4 +86,4 @@ flowchart LR
 
 Voice generation accounts for most of the wait. The local run already exceeds our 0.8 s median and 1.5 s p95 goals, before browser audio, turn detection or app actions enter the picture. [Measured trials](bench/results/rx-9070-xt.json) · [Run it again](README.md#reproduce-the-local-benchmark)
 
-**Next milestone.** Define how an app describes an action, its inputs, whether it reads or changes records, and when confirmation is required. Session 2 will test these definitions using text. Carry the synthesis delay forward to voice integration.
+**Next milestone.** Session 3 will execute a change after the user confirms the exact details, ask again when they change, and prevent retries from applying it twice. Safety tests will cover confirmation, execution status, undo and the audit trail. The synthesis delay remains open for voice integration.
