@@ -1,0 +1,54 @@
+param(
+    [switch]$Prepare,
+    [ValidateRange(1, 100)][int]$Rounds = 5
+)
+$ErrorActionPreference = 'Stop'
+Set-Location "$PSScriptRoot/.."
+$cache = (New-Item -ItemType Directory -Force '.notes/bench').FullName
+$node24 = Get-Command node.exe -All | Where-Object { (& $_.Source --version) -like 'v24.*' } | Select-Object -First 1
+if (!$node24) { throw 'Put Node 24 on PATH before starting the benchmark.' }
+if ($Prepare) {
+    foreach ($asset in (Get-Content -Raw bench/windows-assets.json | ConvertFrom-Json)) {
+        $path = Join-Path $cache $asset.file
+        if (!(Test-Path $path) -or (Get-FileHash $path).Hash -ne $asset.sha256) {
+            curl.exe --fail --location --silent --show-error --retry 2 --output "$path.partial" $asset.url
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash "$path.partial").Hash -ne $asset.sha256) {
+                throw "Download or checksum failed for $($asset.file)"
+            }
+            Move-Item -Force -LiteralPath "$path.partial" -Destination $path
+        }
+        if ($asset.unpack) {
+            tar.exe -xf $path -C $cache
+            if ($LASTEXITCODE -ne 0) { throw "Extraction failed for $path" }
+        }
+    }
+    npm.cmd install --prefix $cache --omit=optional --no-audit --no-fund --ignore-scripts --save-exact sherpa-onnx-node@2.0.3 sherpa-onnx-win-x64@2.0.3 '@fugood/whisper.node@1.2.0-rc.2' '@fugood/node-whisper-win32-x64-vulkan@1.2.0-rc.2'
+    if ($LASTEXITCODE -ne 0) { throw 'Native benchmark tool installation failed.' }
+}
+
+$gpu = Get-CimInstance Win32_VideoController | Where-Object Name -match 'RX 9070 XT' | Select-Object -First 1
+if (!$gpu) { throw 'This baseline requires the RX 9070 XT.' }
+$devices = & "$cache/llama-server.exe" --list-devices 2>&1 | Out-String
+if ($devices -notmatch 'Vulkan0: AMD Radeon RX 9070 XT') { throw "Expected the RX 9070 XT as Vulkan0. Found $devices" }
+$portFinder = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$portFinder.Start()
+$port = $portFinder.LocalEndpoint.Port
+$portFinder.Stop()
+$server = Start-Process -FilePath "$cache/llama-server.exe" -WorkingDirectory $cache -WindowStyle Hidden -PassThru `
+    -ArgumentList @('-m','qwen.gguf','--alias','local-qwen','--host','127.0.0.1','--port',$port,'--device','Vulkan0','-ngl','99','-c','2048','-np','1','--reasoning','off') `
+    -RedirectStandardError "$cache/server-$port.log" -RedirectStandardOutput "$cache/server-$port.out"
+try {
+    $base = "http://127.0.0.1:$port"
+    $deadline = [DateTime]::UtcNow.AddMinutes(3)
+    do {
+        if ($server.HasExited) { throw "Model server exited. See $cache/server-$port.log" }
+        try { $health = Invoke-RestMethod "$base/health" -TimeoutSec 2 } catch { $health = $null }
+        if ($health.status -eq 'ok') { break }
+        if ([DateTime]::UtcNow -gt $deadline) { throw 'Model server startup timed out.' }
+        Start-Sleep -Milliseconds 500
+    } while ($true)
+    & $node24.Source scripts/bench/local.ts $base $Rounds $gpu.Name $gpu.DriverVersion
+    if ($LASTEXITCODE -ne 0) { throw 'Benchmark failed.' }
+} finally {
+    if (!$server.HasExited) { $server.Kill(); $server.WaitForExit() }
+}

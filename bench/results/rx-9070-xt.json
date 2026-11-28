@@ -1,0 +1,502 @@
+{
+  "capturedAt": "2026-11-28T00:31:43.518Z",
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "gpu": "AMD Radeon RX 9070 XT",
+    "driver": "32.0.32029.2010",
+    "windows": "10.0.26200",
+    "node": "v24.22.3"
+  },
+  "models": {
+    "nemotron": "0.6B int8 160 ms CPU",
+    "whisper": "base.en Vulkan0",
+    "llm": "Qwen3.5-9B Q4_K_M llama.cpp b12818 Vulkan0",
+    "tts": "Kokoro en v0.19 int8 CPU",
+    "sherpa": "2.0.3",
+    "onnxruntime": "1.28.2"
+  },
+  "protocol": {
+    "rounds": 5,
+    "warmupTurnsPerEngine": 1,
+    "sampleRate": 16000,
+    "fixtures": [
+      {
+        "text": "Show my next appointment.",
+        "speakerId": 0,
+        "samples": 24647,
+        "pcmSha256": "4de1e28ee02bed176532a4f9b425ccbfe3c2b3e7d3ff2a2675c184c2551c7c6a"
+      },
+      {
+        "text": "Find an open slot on Tuesday.",
+        "speakerId": 1,
+        "samples": 31329,
+        "pcmSha256": "6fd6d91aaef8532fb8acc4b6964921ca88dad96adbd79029cc554bda95640853"
+      },
+      {
+        "text": "Move my meeting with Alex to Friday.",
+        "speakerId": 0,
+        "samples": 38040,
+        "pcmSha256": "28170e9659b40c543a73d090ed2e110a2d1db56ee8de5636ff05a217ff644ebd"
+      },
+      {
+        "text": "Cancel the afternoon booking.",
+        "speakerId": 1,
+        "samples": 27972,
+        "pcmSha256": "1cd831e10ae13c5a5a14ac439e1dc55329bed1ce07329f0dba8bea54ccb16f8d"
+      }
+    ],
+    "timing": "Resident models. Known clip boundary, sequential completed reply then TTS, loopback HTTP included. No VAD, tool execution, browser transport or playback. Nearest-rank percentiles."
+  },
+  "summary": {
+    "nemotron": {
+      "count": 20,
+      "exactTranscripts": 15,
+      "sttFinalMs": {
+        "p50": 229,
+        "p95": 310.5
+      },
+      "llmFirstTextMs": {
+        "p50": 83.5,
+        "p95": 88.4
+      },
+      "llmCompleteMs": {
+        "p50": 183.2,
+        "p95": 195.3
+      },
+      "ttsFirstAudioMs": {
+        "p50": 2343.3,
+        "p95": 3068.7
+      },
+      "clipEndToAudioMs": {
+        "p50": 2753.3,
+        "p95": 3570.1
+      }
+    },
+    "whisper": {
+      "count": 20,
+      "exactTranscripts": 20,
+      "sttFinalMs": {
+        "p50": 24.5,
+        "p95": 29.7
+      },
+      "llmFirstTextMs": {
+        "p50": 81.4,
+        "p95": 86.7
+      },
+      "llmCompleteMs": {
+        "p50": 185.5,
+        "p95": 192.1
+      },
+      "ttsFirstAudioMs": {
+        "p50": 2321.4,
+        "p95": 3057.7
+      },
+      "clipEndToAudioMs": {
+        "p50": 2538.3,
+        "p95": 3280.9
+      }
+    }
+  },
+  "rows": [
+    {
+      "engine": "nemotron",
+      "fixture": 0,
+      "exactTranscript": false,
+      "sttFinalMs": 219.5,
+      "llmFirstTextMs": 83.5,
+      "llmCompleteMs": 178.7,
+      "ttsFirstAudioMs": 2260.2,
+      "clipEndToAudioMs": 2658.4
+    },
+    {
+      "engine": "whisper",
+      "fixture": 0,
+      "exactTranscript": true,
+      "sttFinalMs": 24.4,
+      "llmFirstTextMs": 81,
+      "llmCompleteMs": 155.9,
+      "ttsFirstAudioMs": 1899.9,
+      "clipEndToAudioMs": 2080.2
+    },
+    {
+      "engine": "whisper",
+      "fixture": 1,
+      "exactTranscript": true,
+      "sttFinalMs": 24.8,
+      "llmFirstTextMs": 82,
+      "llmCompleteMs": 187.6,
+      "ttsFirstAudioMs": 2095.3,
+      "clipEndToAudioMs": 2307.7
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 1,
+      "exactTranscript": true,
+      "sttFinalMs": 170,
+      "llmFirstTextMs": 86.1,
+      "llmCompleteMs": 191.8,
+      "ttsFirstAudioMs": 2122.4,
+      "clipEndToAudioMs": 2484.2
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 2,
+      "exactTranscript": true,
+      "sttFinalMs": 235,
+      "llmFirstTextMs": 80.8,
+      "llmCompleteMs": 186.1,
+      "ttsFirstAudioMs": 2305.8,
+      "clipEndToAudioMs": 2727
+    },
+    {
+      "engine": "whisper",
+      "fixture": 2,
+      "exactTranscript": true,
+      "sttFinalMs": 28.9,
+      "llmFirstTextMs": 80.6,
+      "llmCompleteMs": 186.3,
+      "ttsFirstAudioMs": 2292.5,
+      "clipEndToAudioMs": 2507.7
+    },
+    {
+      "engine": "whisper",
+      "fixture": 3,
+      "exactTranscript": true,
+      "sttFinalMs": 24.5,
+      "llmFirstTextMs": 82.4,
+      "llmCompleteMs": 178.1,
+      "ttsFirstAudioMs": 2245.6,
+      "clipEndToAudioMs": 2448.1
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 3,
+      "exactTranscript": true,
+      "sttFinalMs": 221.5,
+      "llmFirstTextMs": 85.4,
+      "llmCompleteMs": 180.7,
+      "ttsFirstAudioMs": 2302.2,
+      "clipEndToAudioMs": 2704.3
+    },
+    {
+      "engine": "whisper",
+      "fixture": 0,
+      "exactTranscript": true,
+      "sttFinalMs": 21.3,
+      "llmFirstTextMs": 82.9,
+      "llmCompleteMs": 157.3,
+      "ttsFirstAudioMs": 1940.6,
+      "clipEndToAudioMs": 2119.2
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 0,
+      "exactTranscript": false,
+      "sttFinalMs": 210.4,
+      "llmFirstTextMs": 81,
+      "llmCompleteMs": 177.6,
+      "ttsFirstAudioMs": 2365.4,
+      "clipEndToAudioMs": 2753.3
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 1,
+      "exactTranscript": true,
+      "sttFinalMs": 202.3,
+      "llmFirstTextMs": 89,
+      "llmCompleteMs": 195.3,
+      "ttsFirstAudioMs": 2159.3,
+      "clipEndToAudioMs": 2556.9
+    },
+    {
+      "engine": "whisper",
+      "fixture": 1,
+      "exactTranscript": true,
+      "sttFinalMs": 27,
+      "llmFirstTextMs": 81.4,
+      "llmCompleteMs": 186.6,
+      "ttsFirstAudioMs": 2107.7,
+      "clipEndToAudioMs": 2321.3
+    },
+    {
+      "engine": "whisper",
+      "fixture": 2,
+      "exactTranscript": true,
+      "sttFinalMs": 29.7,
+      "llmFirstTextMs": 81.9,
+      "llmCompleteMs": 187.2,
+      "ttsFirstAudioMs": 2321.4,
+      "clipEndToAudioMs": 2538.3
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 2,
+      "exactTranscript": true,
+      "sttFinalMs": 229,
+      "llmFirstTextMs": 80.2,
+      "llmCompleteMs": 185.3,
+      "ttsFirstAudioMs": 2343.3,
+      "clipEndToAudioMs": 2757.6
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 3,
+      "exactTranscript": true,
+      "sttFinalMs": 224.5,
+      "llmFirstTextMs": 82.1,
+      "llmCompleteMs": 177.1,
+      "ttsFirstAudioMs": 2796.8,
+      "clipEndToAudioMs": 3198.3
+    },
+    {
+      "engine": "whisper",
+      "fixture": 3,
+      "exactTranscript": true,
+      "sttFinalMs": 23.6,
+      "llmFirstTextMs": 81.4,
+      "llmCompleteMs": 177.1,
+      "ttsFirstAudioMs": 3149.2,
+      "clipEndToAudioMs": 3350
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 0,
+      "exactTranscript": false,
+      "sttFinalMs": 308.3,
+      "llmFirstTextMs": 84.5,
+      "llmCompleteMs": 183.2,
+      "ttsFirstAudioMs": 3141.5,
+      "clipEndToAudioMs": 3633
+    },
+    {
+      "engine": "whisper",
+      "fixture": 0,
+      "exactTranscript": true,
+      "sttFinalMs": 24.3,
+      "llmFirstTextMs": 84,
+      "llmCompleteMs": 159.8,
+      "ttsFirstAudioMs": 2582,
+      "clipEndToAudioMs": 2766.1
+    },
+    {
+      "engine": "whisper",
+      "fixture": 1,
+      "exactTranscript": true,
+      "sttFinalMs": 28.3,
+      "llmFirstTextMs": 82.4,
+      "llmCompleteMs": 189.7,
+      "ttsFirstAudioMs": 2939.8,
+      "clipEndToAudioMs": 3157.8
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 1,
+      "exactTranscript": true,
+      "sttFinalMs": 217,
+      "llmFirstTextMs": 81.8,
+      "llmCompleteMs": 188,
+      "ttsFirstAudioMs": 2807.3,
+      "clipEndToAudioMs": 3212.3
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 2,
+      "exactTranscript": true,
+      "sttFinalMs": 325.5,
+      "llmFirstTextMs": 88.4,
+      "llmCompleteMs": 196.7,
+      "ttsFirstAudioMs": 2680,
+      "clipEndToAudioMs": 3202.2
+    },
+    {
+      "engine": "whisper",
+      "fixture": 2,
+      "exactTranscript": true,
+      "sttFinalMs": 25.3,
+      "llmFirstTextMs": 80.1,
+      "llmCompleteMs": 185.5,
+      "ttsFirstAudioMs": 2349.1,
+      "clipEndToAudioMs": 2559.9
+    },
+    {
+      "engine": "whisper",
+      "fixture": 3,
+      "exactTranscript": true,
+      "sttFinalMs": 21.3,
+      "llmFirstTextMs": 80.3,
+      "llmCompleteMs": 175.4,
+      "ttsFirstAudioMs": 2261.3,
+      "clipEndToAudioMs": 2457.9
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 3,
+      "exactTranscript": true,
+      "sttFinalMs": 256.8,
+      "llmFirstTextMs": 80.1,
+      "llmCompleteMs": 175.9,
+      "ttsFirstAudioMs": 2267.5,
+      "clipEndToAudioMs": 2700.3
+    },
+    {
+      "engine": "whisper",
+      "fixture": 0,
+      "exactTranscript": true,
+      "sttFinalMs": 20.9,
+      "llmFirstTextMs": 80.7,
+      "llmCompleteMs": 155.3,
+      "ttsFirstAudioMs": 1943.6,
+      "clipEndToAudioMs": 2119.7
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 0,
+      "exactTranscript": false,
+      "sttFinalMs": 305.2,
+      "llmFirstTextMs": 84.2,
+      "llmCompleteMs": 180.3,
+      "ttsFirstAudioMs": 2522.2,
+      "clipEndToAudioMs": 3007.7
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 1,
+      "exactTranscript": true,
+      "sttFinalMs": 183.8,
+      "llmFirstTextMs": 85.6,
+      "llmCompleteMs": 191.1,
+      "ttsFirstAudioMs": 2192.8,
+      "clipEndToAudioMs": 2567.7
+    },
+    {
+      "engine": "whisper",
+      "fixture": 1,
+      "exactTranscript": true,
+      "sttFinalMs": 24.6,
+      "llmFirstTextMs": 81,
+      "llmCompleteMs": 186.5,
+      "ttsFirstAudioMs": 2132.5,
+      "clipEndToAudioMs": 2343.6
+    },
+    {
+      "engine": "whisper",
+      "fixture": 2,
+      "exactTranscript": true,
+      "sttFinalMs": 29.5,
+      "llmFirstTextMs": 80.6,
+      "llmCompleteMs": 186.4,
+      "ttsFirstAudioMs": 2360.6,
+      "clipEndToAudioMs": 2576.5
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 2,
+      "exactTranscript": true,
+      "sttFinalMs": 226.9,
+      "llmFirstTextMs": 81.6,
+      "llmCompleteMs": 187.8,
+      "ttsFirstAudioMs": 2416,
+      "clipEndToAudioMs": 2830.7
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 3,
+      "exactTranscript": true,
+      "sttFinalMs": 246,
+      "llmFirstTextMs": 84.1,
+      "llmCompleteMs": 179.4,
+      "ttsFirstAudioMs": 2314.2,
+      "clipEndToAudioMs": 2739.6
+    },
+    {
+      "engine": "whisper",
+      "fixture": 3,
+      "exactTranscript": true,
+      "sttFinalMs": 20.6,
+      "llmFirstTextMs": 80.1,
+      "llmCompleteMs": 175.9,
+      "ttsFirstAudioMs": 2357.3,
+      "clipEndToAudioMs": 2553.8
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 0,
+      "exactTranscript": false,
+      "sttFinalMs": 299.5,
+      "llmFirstTextMs": 84.5,
+      "llmCompleteMs": 180.5,
+      "ttsFirstAudioMs": 2649.8,
+      "clipEndToAudioMs": 3129.8
+    },
+    {
+      "engine": "whisper",
+      "fixture": 0,
+      "exactTranscript": true,
+      "sttFinalMs": 21.7,
+      "llmFirstTextMs": 85.1,
+      "llmCompleteMs": 162.9,
+      "ttsFirstAudioMs": 2655.5,
+      "clipEndToAudioMs": 2840.1
+    },
+    {
+      "engine": "whisper",
+      "fixture": 1,
+      "exactTranscript": true,
+      "sttFinalMs": 28.6,
+      "llmFirstTextMs": 86.7,
+      "llmCompleteMs": 194.2,
+      "ttsFirstAudioMs": 2778.8,
+      "clipEndToAudioMs": 3001.5
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 1,
+      "exactTranscript": true,
+      "sttFinalMs": 260.1,
+      "llmFirstTextMs": 81.9,
+      "llmCompleteMs": 188.7,
+      "ttsFirstAudioMs": 2648.8,
+      "clipEndToAudioMs": 3097.6
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 2,
+      "exactTranscript": true,
+      "sttFinalMs": 310.5,
+      "llmFirstTextMs": 83.9,
+      "llmCompleteMs": 190.9,
+      "ttsFirstAudioMs": 3068.7,
+      "clipEndToAudioMs": 3570.1
+    },
+    {
+      "engine": "whisper",
+      "fixture": 2,
+      "exactTranscript": true,
+      "sttFinalMs": 31.1,
+      "llmFirstTextMs": 83.8,
+      "llmCompleteMs": 192.1,
+      "ttsFirstAudioMs": 3057.7,
+      "clipEndToAudioMs": 3280.9
+    },
+    {
+      "engine": "whisper",
+      "fixture": 3,
+      "exactTranscript": true,
+      "sttFinalMs": 23.9,
+      "llmFirstTextMs": 86.7,
+      "llmCompleteMs": 185.8,
+      "ttsFirstAudioMs": 2582,
+      "clipEndToAudioMs": 2791.8
+    },
+    {
+      "engine": "nemotron",
+      "fixture": 3,
+      "exactTranscript": true,
+      "sttFinalMs": 234,
+      "llmFirstTextMs": 82.6,
+      "llmCompleteMs": 179.4,
+      "ttsFirstAudioMs": 2267.6,
+      "clipEndToAudioMs": 2681.1
+    }
+  ]
+}

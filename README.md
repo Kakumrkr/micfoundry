@@ -86,12 +86,12 @@ These are invariants. Codex decides how to implement them, not whether.
 
 ## Stack and cost
 
-All figures are vendor or third-party published, or estimates. Session 1 measures them on the real card.
+The table records the design assumptions about providers and cost. Local timing measurements are in the [Session 1 benchmark](bench/results/rx-9070-xt.json).
 
 | Slot | Local default (RX 9070 XT, Windows) | Public demo (free hosted) |
 | --- | --- | --- |
 | VAD and turn taking | Silero VAD plus a small turn model, on CPU | Same |
-| Speech to text | Nemotron 0.6B streaming on CPU, or whisper.cpp on Vulkan | Deepgram ($200 free credit) |
+| Speech to text | whisper.cpp base.en on Vulkan for short English commands. Nemotron 0.6B on CPU remains the streaming comparison. | Deepgram ($200 free credit) |
 | LLM | llama.cpp server on Vulkan, Qwen3.5-9B (about 62 tokens/s on this card in one benchmark) | Groq free tier |
 | Voice | Kokoro on CPU | Kokoro or Deepgram (not Cartesia: its free plan bars commercial use) |
 | Media and agent | LiveKit Cloud free plan; agent worker on the home PC | Agent deployed on LiveKit Cloud free plan (1,000 agent minutes a month, 5 concurrent, 10 to 20 s cold start) |
@@ -100,9 +100,21 @@ All figures are vendor or third-party published, or estimates. Session 1 measure
 
 AMD notes: Vulkan needs no ROCm and works on Windows. ROCm on Windows is partial; use WSL2 or Linux only if PyTorch or vLLM is needed. faster-whisper is CPU-only on AMD. Never attach the home PC as a CI runner to a public repo.
 
+### Reproduce the local benchmark
+
+On Windows x64 with Node 24, npm, PowerShell and the RX 9070 XT available as Vulkan0, run from the repository root:
+
+```powershell
+.\bench\windows.ps1 -Prepare
+```
+
+The first run downloads about 6.5 GB of model and runtime assets, verifies their SHA-256 hashes and installs the pinned speech bindings in `.notes/bench/`. For subsequent runs use `.\bench\windows.ps1`. The script starts a temporary localhost llama.cpp server and writes raw trials and percentile summaries to `.notes/bench/results.json`. The [reference run](bench/results/rx-9070-xt.json) is a separate, reviewed copy.
+
+Each recognizer gets one uncounted warm-up turn, then five rounds of the same four synthetic staff requests. The runner alternates engine order, streams 160 ms chunks to Nemotron at playback speed and gives Whisper the complete clip at its known end. It times the final transcript from that boundary, Qwen's first visible text and complete reply over loopback, and Kokoro's first returned audio chunk. The combined time includes waiting for Qwen’s complete reply before starting synthesis. Real microphone endpoint detection, app actions, WebRTC and speaker playback are future measurements. The p95 is the 19th fastest of 20 trials per recognizer.
+
 ## Speed targets
 
-Goal: under 800 ms from end of user speech to first audio (p50), under 1.5 s at p95. The local stack is estimated at 1.0 to 1.6 s, so measure first and tune. Track per stage: turn end, STT final, LLM first token, tool time, TTS first audio, network. Fail CI if p95 regresses past budget on the benchmark set.
+Goal: under 800 ms from end of user speech to first audio (p50), under 1.5 s at p95. Track per stage: turn end, STT final, LLM first token, tool time, TTS first audio, network. The local model baseline covers recognition, reply generation and synthesis. CI verifies its published statistics from the raw trials. The full voice benchmark should fail CI if p95 regresses past budget.
 
 ## Pepper as first host
 
@@ -157,7 +169,6 @@ Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max f
 - The exact action API shape and how undo is declared per action.
 - How the confirmation state machine is built and how yes or no is detected in speech.
 - Resolver strategy (fuzzy matching, ranking) and the time-parsing library.
-- Which local STT model wins the S1 bake-off.
 - Eval and benchmark file formats.
 - Confirm card and captions UI design.
 - How screen context is described to the model.
