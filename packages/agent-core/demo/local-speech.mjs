@@ -49,7 +49,8 @@ export async function localSpeech() {
     async synthesize(text, signal, firstAudio) {
       signal.throwIfAborted();
       const audio = await tts.generateAsync({
-        text,
+        // Kokoro's English lexicon skips words with double quotes attached.
+        text: text.replace(/["“”]/g, ""),
         sid: 0,
         speed: 1,
         onProgress({ samples }) {

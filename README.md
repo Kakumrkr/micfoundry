@@ -158,6 +158,12 @@ The first run downloads about 6.5 GB of model and runtime assets, verifies their
 
 Each recognizer gets one uncounted warm-up turn, then five rounds of the same four synthetic staff requests. The runner alternates engine order, streams 160 ms chunks to Nemotron at playback speed and gives Whisper the complete clip at its known end. It times the final transcript from that boundary, Qwen's first visible text and complete reply over loopback, and Kokoro's first returned audio chunk. The combined time includes waiting for Qwen’s complete reply before starting synthesis. Real microphone endpoint detection, app actions, WebRTC and speaker playback are future measurements. The p95 is the 19th fastest of 20 trials per recognizer.
 
+### Check hands-free audio with a physical microphone and speakers
+
+Run the local sample with the microphone and speakers selected in Windows. Turn on hands-free listening and keep the tab visible. At normal speaker volume, ask for the board name, listen to the full reply, then stay quiet for five seconds. The reply should cause no extra listening turn or response. Ask to rename the board to Reception. During the spoken read-back, say “Show tomorrow.” The old reply should stop, Tomorrow should open and the board name should stay unchanged. If the reply is too short, try the label North Reception and Appointment Scheduling. Check the launcher's traces for a completed read and an interrupted rename with `reply-first-audio` followed by `interrupted`.
+
+For latency, use a phone or another recorder beside the test position to capture both your voice and the speaker output for the sample commands. After one warm-up, run five rounds of the four [browser benchmark](#benchmark-the-sample-board-in-a-browser) scenarios in hands-free mode. Measure the last audible part of each command to the first audible output from the assistant on that same recording. Mark fillers and time the substantive reply separately. Report failed turns, the audio devices and volume, and the 10th and 19th ordered times when all 20 turns have audio. Keep the recording local and retain only timing and outcome data.
+
 ## Speed targets
 
 Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5 s at p95. CI checks the published benchmark statistics against the raw trials and exercises deterministic action scenarios. The GPU browser benchmark runs locally. The first-audio target remains open.
@@ -205,7 +211,7 @@ A suggested order. Codex can split, merge or reorder sessions, but each one ends
 11. **S10, sample app and hosted demo:** free hosted config, deploy.
 12. **S11, benchmark and README:** public benchmark, demo video, quickstart. Gate is a rerun with scored actions and per-stage timings, plus the video and quickstart linked here.
 
-**Next gate:** verify physical microphone and speaker behavior, including hands-free echo and interruption, and work toward the first-audio budget. Pepper integration takes place in the Pepper repo.
+**Next gate:** measure audible hands-free latency over 20 physical microphone and speaker turns and reduce the delay toward the first-audio budget. The physical echo and interruption smoke check exposed a skipped board name, which was fixed and heard on retest. Pepper integration takes place in the Pepper repo.
 
 Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
 

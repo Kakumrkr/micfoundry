@@ -57,9 +57,11 @@ flowchart LR
 
 **What the browser benchmark showed.** Run `pnpm bench:voice` to inject spoken clips into an isolated Chrome or Edge tab. The latest push-to-talk run matched all 20 expected tool calls, exact arguments and board outcomes. It decoded the first reply audio 3.84 seconds after the clip ended at the median and 4.13 seconds at p95. Speech synthesis took 2.36 seconds to its first chunk at the median. An earlier synthetic hands-free check also interrupted a spoken confirmation and measured a decoded filler at 1.32–1.41 seconds. [Rerun instructions](README.md#benchmark-the-sample-board-in-a-browser) · [Published browser trials](bench/results/voice-rx-9070-xt.json)
 
+**What the physical audio check showed.** The Windows sample completed hands-free turns from a physical microphone, and the worker recorded two interruptions during active replies. The first test exposed a pronunciation bug. Kokoro skipped the words in the quoted board name. The local speech adapter now removes double quotes before synthesis. On the speaker retest the listener heard “Front desk” and confirmed the next turn was their own speech. The worker queued the filler at 1.15 seconds and the reply at 3.79 seconds from its estimate of speech end. [Physical test procedure](README.md#check-hands-free-audio-with-a-physical-microphone-and-speakers)
+
 **What the stopwatch showed.** The earlier offline benchmark used four English commands and twenty recognition trials per engine. Whisper matched all 20 and Nemotron matched 15. Whisper, Qwen and Kokoro reached first audio in 2.54 s at the median and 3.28 s at p95, before browser playback or host actions. Kokoro accounted for most of the delay. [Raw benchmark](bench/results/rx-9070-xt.json)
 
-**Next milestone.** Verify a physical microphone and speakers, including whether echo starts a hands-free turn and whether speaking over a reply interrupts playback. Measure time from the end of speech to audible output and reduce it toward the median goal of 0.8 seconds and p95 goal of 1.5 seconds. Pepper integration belongs in Pepper’s repository.
+**Next milestone.** Collect 20 acoustic latency trials using a second recorder to capture speech and speaker output on one clock. Measure the filler and the substantive reply separately, then reduce the synthesis delay toward the median goal of 0.8 seconds and p95 goal of 1.5 seconds. Pepper integration belongs in Pepper’s repository.
 
 ### Repository file guide
 
