@@ -1,5 +1,6 @@
 param(
     [switch]$Prepare,
+    [switch]$TextEval,
     [ValidateRange(1, 100)][int]$Rounds = 5
 )
 $ErrorActionPreference = 'Stop'
@@ -34,8 +35,9 @@ $portFinder = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loop
 $portFinder.Start()
 $port = $portFinder.LocalEndpoint.Port
 $portFinder.Stop()
+$modelOptions = if ($TextEval) { @('--jinja', '-c', '4096') } else { @('-c', '2048') }
 $server = Start-Process -FilePath "$cache/llama-server.exe" -WorkingDirectory $cache -WindowStyle Hidden -PassThru `
-    -ArgumentList @('-m','qwen.gguf','--alias','local-qwen','--host','127.0.0.1','--port',$port,'--device','Vulkan0','-ngl','99','-c','2048','-np','1','--reasoning','off') `
+    -ArgumentList (@('-m','qwen.gguf','--alias','local-qwen','--host','127.0.0.1','--port',$port,'--device','Vulkan0','-ngl','99','-np','1','--reasoning','off') + $modelOptions) `
     -RedirectStandardError "$cache/server-$port.log" -RedirectStandardOutput "$cache/server-$port.out"
 try {
     $base = "http://127.0.0.1:$port"
@@ -47,7 +49,15 @@ try {
         if ([DateTime]::UtcNow -gt $deadline) { throw 'Model server startup timed out.' }
         Start-Sleep -Milliseconds 500
     } while ($true)
-    & $node24.Source scripts/bench/local.ts $base $Rounds $gpu.Name $gpu.DriverVersion
+    if ($TextEval) {
+        $previousEndpoint = $env:TEXT_EVAL_ENDPOINT
+        try {
+            $env:TEXT_EVAL_ENDPOINT = "$base/v1/chat/completions"
+            & $node24.Source --test packages/agent-core/test/text.test.mjs
+        } finally { $env:TEXT_EVAL_ENDPOINT = $previousEndpoint }
+    } else {
+        & $node24.Source scripts/bench/local.ts $base $Rounds $gpu.Name $gpu.DriverVersion
+    }
     if ($LASTEXITCODE -ne 0) { throw 'Benchmark failed.' }
 } finally {
     if (!$server.HasExited) { $server.Kill(); $server.WaitForExit() }

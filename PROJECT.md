@@ -38,7 +38,7 @@ Cloudflare Pages, LiveKit Cloud, Deepgram and Groq | Planned demo setup. Pages s
 **Package** | **What works today**
 --- | ---
 `action-server` | Checks the host session and permissions. Hosts can match a name against visible records, clarify which record was meant and turn workplace dates and times into exact instants. Each user’s proposals, results and audit history stay within their workplace.
-`agent-core` | Package skeleton. The separate local benchmark can already recognize a synthetic staff request, generate a reply and speak it.
+`agent-core` | Sends a staff member’s text and available actions to local Qwen. It can look up an item, use the returned ID in a rename proposal and hand the exact change to the host for confirmation. [Run a text turn](packages/agent-core/README.md)
 `browser-sdk` | Package skeleton. The staff microphone and confirmation card are planned.
 
 **Technology in use today** | **What it already does for us**
@@ -57,10 +57,13 @@ Kokoro and ONNX Runtime | Generate the test voices and speak the model’s reply
 
 ```mermaid
 flowchart LR
-    H["Host verifies the session and current permissions"] --> R["Look up visible records and resolve workplace time when needed"]
+    T["Staff member types a request"] --> M["Local model proposes a lookup"]
+    M --> H["Host verifies the session and current permissions"]
+    H --> R["Look up visible records and resolve workplace time when needed"]
     R -->|Multiple matches| Q["Ask which record or time the user means"]
     Q --> R
-    R -->|Details resolved| A
+    R -->|Returns matching ID to model| P["Model proposes the change using that ID"]
+    P --> A
     A["Save the proposal in this workplace and user’s journal"] --> B["Show the exact inputs"]
     B -->|Correction| A
     B -->|No| C["Cancel"]
@@ -76,15 +79,6 @@ flowchart LR
 
 **What the resolver tests checked.** Two people named Priya produce two choices. “The second one” selects the person shown second even if the list has since reordered. A person who disappears from the user’s records cannot be selected. At the same instant, “today” can mean Sunday in Chicago and Monday in Kathmandu. When clocks change, a skipped time needs a correction and a repeated time gives two possible instants. [Resolver tests](packages/action-server/test/resolvers.test.mjs)
 
-**How we measured a turn on this PC**
-
-```mermaid
-flowchart LR
-    A["Known end of a synthetic request"] --> B["Finish recognizing the words"]
-    B --> C["Qwen generates a short reply"]
-    C --> D["Kokoro returns the first audio"]
-```
-
 **What the stopwatch showed.** We replayed four English requests five times per recognizer. Whisper on the Radeon matched the reference words on all 20 trials. Nemotron on the CPU matched 15, missing the same request on each repeat. Whisper is our starting choice for short staff commands. Longer requests and real staff voices still need testing.
 
 | Stage with Whisper, Qwen and Kokoro | Typical turn (median) | 95th percentile |
@@ -97,4 +91,6 @@ flowchart LR
 
 Voice generation accounts for most of the wait. The local run already exceeds our 0.8 s median and 1.5 s p95 goals, before browser audio, turn detection or app actions enter the picture. [Measured trials](bench/results/rx-9070-xt.json) · [Run it again](README.md#reproduce-the-local-benchmark)
 
-**Next milestone.** Session 6 will connect the local language model to the action server in a text conversation. The gate is a set of replayable scenarios that check which action the model proposes and what happens in the host app. Speech synthesis latency remains open for voice integration.
+**What the text scenarios checked.** On this PC, Qwen looked up “Desk lamp” and used the returned item ID to propose “Reading lamp.” The test host checked the exact proposal, confirmed it twice and observed one rename. CI replays scripted model replies through the same worker and host. It also checks that declining leaves the item unchanged and an ordinary lookup returns text. [Text scenarios](packages/agent-core/test/text.test.mjs)
+
+**Next milestone.** Session 7 connects the LiveKit worker, local speech recognition and synthesis to a push-to-talk web client. The gate is an end-to-end voice demo on this PC. Speech synthesis latency remains open.

@@ -23,3 +23,9 @@ This settles the previously open action declaration format.
 Use Node's built-in SQLite support to commit the exact proposal, execution or undo claim, and corresponding audit events before calling host code.
 A retry can observe that a handler started even across a restart. If the host outcome is uncertain, keep the request closed to replay and reconcile it with the host.
 This settles the storage choice for Session 3 without adding a package.
+
+## 2026-11-29 — Text worker and host contract
+
+The worker uses the action-server workspace package for shared proposal and schema types. Node fetch carries model and host requests.
+Replay model responses against the real host journal in CI and run the same inventory scenario against local Qwen for inference evidence.
+This replaces the agent-core skeleton without introducing a third-party runtime dependency.

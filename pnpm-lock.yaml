@@ -24,7 +24,11 @@ importers:
         specifier: 8.20.0
         version: 8.20.0
 
-  packages/agent-core: {}
+  packages/agent-core:
+    dependencies:
+      '@voice-toolkit/action-server':
+        specifier: workspace:*
+        version: link:../action-server
 
   packages/browser-sdk: {}
 
