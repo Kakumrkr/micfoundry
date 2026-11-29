@@ -26,3 +26,16 @@ Use a fresh host-generated turn ID for each user message and reuse it for retrie
 For `reply`, show the text. For `confirmation`, display the exact `state.action` and `state.input`. Send the user’s yes or no with the displayed request and proposal IDs through the host’s trusted interaction route. For a correction, revise that proposal and display the new details. For `status`, display the recorded host outcome. [Host routes and decision protocol](../action-server/README.md#mount-in-the-host-backend)
 
 Run `pnpm check` at the repository root to replay the inventory scenarios. On the benchmark PC, after building the packages, run `.\bench\windows.ps1 -TextEval` to run the lookup and confirmed rename with the cached Qwen model. Add `-Prepare` on first use to fetch the benchmark assets.
+
+## Add voice and screen actions
+
+Import `joinVoiceRoom` and `createVoiceReply` from `@voice-toolkit/agent-core/voice`. Bind the room token and expected listener identity to the same user and tenant as your `send` adapter. Pass the app's permitted host tools and a separate list of UI tools with distinct names.
+
+```ts
+const leave = await joinVoiceRoom({
+  url, token: workerToken, listener: listenerIdentity,
+  reply: createVoiceReply({ speech, model, tools, uiTools, send }),
+});
+```
+
+The speech adapter declares its training and retention policy and supplies `transcribe` and `synthesize`. The worker receives mono 16 kHz PCM and plays mono 24 kHz PCM. It emits captions as text is ready. It passes the screen snapshot to the model as data and waits for browser results before continuing UI tool turns. The worker emits the host's exact confirmation and reads it back. Cards submit the decision directly to the authenticated host. Call `leave()` when this worker session ends. [Local wiring](demo/server.mjs)

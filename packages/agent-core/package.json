@@ -5,12 +5,17 @@
   "type": "module",
   "dependencies": {
     "@livekit/rtc-node": "0.13.0",
-    "@voice-toolkit/action-server": "workspace:*"
+    "@voice-toolkit/action-server": "workspace:*",
+    "@voice-toolkit/browser-sdk": "workspace:*"
   },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./voice": {
+      "types": "./dist/voice-room.d.ts",
+      "import": "./dist/voice-room.js"
     }
   }
 }

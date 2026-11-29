@@ -6,8 +6,6 @@
     "outDir": "dist",
     "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
-  "references": [{ "path": "../action-server" }],
-  "include": [
-    "src/**/*.ts"
-  ]
+  "references": [{ "path": "../action-server" }, { "path": "../browser-sdk" }],
+  "include": ["src/**/*.ts"]
 }

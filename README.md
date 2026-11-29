@@ -110,9 +110,11 @@ pnpm build
 .\bench\windows.ps1 -VoiceDemo -Prepare
 ```
 
-On later launches use `.\bench\windows.ps1 -VoiceDemo`. Open the full local link printed by the launcher in Chrome or Edge, select **Connect microphone**, and allow access. Hold **Hold to talk** or the space bar, say “Say hello.”, then release and listen. Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
+On later launches use `.\bench\windows.ps1 -VoiceDemo`. Open the full local link printed by the launcher in Chrome or Edge, select **Connect microphone**, and allow access. Hold **Hold to talk** or the space bar, speak, then release. Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
 
-The launcher starts Qwen, a private LiveKit room, the Node voice worker and a page for one local listener. The browser and worker exchange microphone and reply audio over WebRTC. The worker keeps the turn in memory and uses the text pipeline with an empty action list. Use ports 7870 and 7880–7882 on the demo PC. First-time preparation also installs the [benchmark assets](#reproduce-the-local-benchmark).
+Try “What view is open?” to use screen context, “Show tomorrow” to switch tabs and return the displayed view to the model, or “Rename the board to Reception” to see and hear the proposed change. Select **Confirm** or **Decline** on the exact proposal. The board and its journal are for the local demo. The page shows both speakers' captions as text becomes available.
+
+The launcher starts Qwen, a private LiveKit room, the Node voice worker and a page for one local listener. The browser and worker exchange audio and turn messages through LiveKit. The demo sends card decisions to the local host action server. Use ports 7870 and 7880–7882 on the demo PC. First-time preparation also installs the [benchmark assets](#reproduce-the-local-benchmark). For app setup, see the [browser SDK guide](packages/browser-sdk/README.md).
 
 ### Reproduce the local benchmark
 
@@ -168,7 +170,7 @@ A suggested order. Codex can split, merge or reorder sessions, but each one ends
 6. **S5, name matching:** resolvers, disambiguation, dates and times in the tenant's time zone. Gate: resolver evals.
 7. **S6, agent core in text:** LLM tool loop over the local OpenAI-compatible server; text eval harness in CI. Gate: scenario evals pass.
 8. **S7, voice:** LiveKit Node agent with local STT and voice, push-to-talk web client. Gate: end-to-end voice demo on the PC.
-9. **S8, browser SDK:** captions, confirm card, screen context, two-way UI actions, React hooks.
+9. **S8, browser SDK:** captions, confirm card, screen context, two-way UI actions, React hooks. Gate: browser SDK and host confirmation scenarios pass.
 10. **S9, hands-free:** turn detection, barge-in, fillers, prefetch, latency breakdown in traces.
 11. **S10, sample app and hosted demo:** free hosted config, deploy.
 12. **S11, benchmark and README:** public benchmark, demo video, quickstart.

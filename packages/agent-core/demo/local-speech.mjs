@@ -1,8 +1,7 @@
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { localModel, runTextTurn } from "../dist/index.js";
 
-export async function localSpeech(endpoint) {
+export async function localSpeech() {
   const asset = (...parts) => resolve(".notes/bench", ...parts);
   const require = createRequire(asset("package.json"));
   const whisper = await require("@fugood/whisper.node").initWhisper(
@@ -28,10 +27,9 @@ export async function localSpeech(endpoint) {
     maxNumSentences: 1,
   });
   const policy = Object.freeze({ trainsOnData: false, retainsData: false });
-  const model = localModel({ endpoint, model: "local-qwen", policy });
   return {
     policy,
-    async reply(samples) {
+    async transcribe(samples, signal) {
       const { result, isAborted } = await whisper.transcribeData(
         samples.buffer,
         {
@@ -40,23 +38,16 @@ export async function localSpeech(endpoint) {
           maxThreads: 4,
         },
       ).promise;
-      if (isAborted || !result?.trim()) throw new Error("No transcript");
-      const answer = await runTextTurn({
-        turnId: crypto.randomUUID(),
-        model,
-        tools: [],
-        spokenReply: true,
-        conversation: [{ role: "user", content: result.trim() }],
-        send: () => {
-          throw new Error("Demo has no host actions");
-        },
-      });
-      if (answer.kind !== "reply") throw new Error("Expected a spoken reply");
+      signal.throwIfAborted();
+      return isAborted ? "" : (result ?? "");
+    },
+    async synthesize(text, signal) {
       const audio = await tts.generateAsync({
-        text: answer.text,
+        text,
         sid: 0,
         speed: 1,
       });
+      signal.throwIfAborted();
       if (audio.sampleRate !== 24000 || !audio.samples.length)
         throw new Error("Invalid speech output");
       return Int16Array.from(audio.samples, (x) =>

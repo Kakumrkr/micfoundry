@@ -35,3 +35,9 @@ This replaces the agent-core skeleton without introducing a third-party runtime 
 Use LiveKit Server, livekit-client and @livekit/rtc-node for a private room on the demo PC. The worker uses LiveKit’s RTC primitives so the button controls the turn boundary directly.
 Reuse the benchmark speech bindings and the text worker. The demo grants access to one local listener and exposes no host actions.
 The license check accepts the zero-clause BSD license and conjunctions only when every required license is allowed.
+
+## 2026-11-29 — Browser session and React hooks
+
+Use typed LiveKit data messages for captions, screen context and UI calls. The browser submits confirmation through the existing trusted host route.
+Agent core imports the browser SDK's dependency-free protocol entry point so both sides validate the same messages.
+React is an optional peer. React and its TypeScript types are development dependencies for building and checking hooks over the vanilla SDK store.

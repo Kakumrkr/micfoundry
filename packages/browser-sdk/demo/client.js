@@ -1,150 +1,151 @@
-const { Room, RoomEvent, createLocalAudioTrack } = globalThis.LivekitClient;
+import {
+  createLiveKitTransport,
+  createVoiceClient,
+  mountConfirmationCard,
+} from "/sdk/index.js";
+
 const connect = document.querySelector("#connect");
 const talk = document.querySelector("#talk");
 const status = document.querySelector("#status");
+const user = document.querySelector("#user-caption");
+const assistant = document.querySelector("#assistant-caption");
+const label = document.querySelector("#board");
+const decisionResult = document.querySelector("#decision-result");
+const views = [...document.querySelectorAll("[data-view]")];
+let view = "Today";
+let keyboardHeld = false;
 const access = location.hash.slice(1);
 history.replaceState(null, "", "/");
-const room = new Room();
-let mic;
-let held = false;
-let starting = false;
-let recording = false;
-let timer;
-const pending = new Map();
-room.on(RoomEvent.DataReceived, (bytes, peer, _, topic) => {
-  if (peer?.identity !== "worker" || topic !== "ptt") return;
-  const [id, ...words] = new TextDecoder().decode(bytes).split(" ");
-  pending.get(id)?.(words.join(" "));
-});
-async function rpc(command) {
-  const id = crypto.randomUUID();
-  let timeout;
-  try {
-    return await new Promise((resolve, reject) => {
-      pending.set(id, resolve);
-      timeout = setTimeout(
-        () => reject(new Error("Voice worker timed out.")),
-        command === "finish" ? 90000 : 5000,
-      );
-      room.localParticipant
-        .publishData(new TextEncoder().encode(`${id} ${command}`), {
-          reliable: true,
-          destinationIdentities: ["worker"],
-          topic: "ptt",
-        })
-        .catch(reject);
-    });
-  } finally {
-    clearTimeout(timeout);
-    pending.delete(id);
-  }
+const headers = { authorization: `Bearer ${access}` };
+
+function showView(next) {
+  view = next;
+  for (const button of views)
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  return { view };
 }
-room.on(RoomEvent.TrackSubscribed, (track, _, peer) => {
-  if (peer.identity === "worker" && track.kind === "audio")
-    document.body.append(track.attach());
-});
-room.on(RoomEvent.TrackUnsubscribed, (track) => {
-  for (const element of track.detach()) element.remove();
-});
-room.on(RoomEvent.Disconnected, () => {
-  clearTimeout(timer);
-  held = false;
-  recording = false;
-  starting = false;
-  for (const settle of pending.values()) settle("Disconnected");
-  talk.setAttribute("aria-pressed", "false");
-  mic?.stop();
-  talk.hidden = true;
-  connect.hidden = false;
-  connect.disabled = false;
-  status.textContent = "Disconnected. Connect to try again.";
-});
-connect.onclick = async () => {
-  connect.disabled = true;
-  status.textContent = "Connecting…";
-  try {
-    const res = await fetch("/join", {
+for (const button of views)
+  button.onclick = () => showView(button.dataset.view);
+
+const client = createVoiceClient({
+  transport: createLiveKitTransport({
+    audio: document.querySelector("#audio"),
+    workerIdentity: "worker",
+    async getCredentials(signal) {
+      const res = await fetch("/join", { method: "POST", headers, signal });
+      if (!res.ok)
+        throw new Error("Open the full link printed by the launcher.");
+      const session = await res.json();
+      signal.throwIfAborted();
+      label.textContent = session.label;
+      return session;
+    },
+  }),
+  getScreenContext: () => ({ view, boardLabel: label.textContent }),
+  uiActions: new Map([
+    [
+      "showView",
+      (input, signal) => {
+        signal.throwIfAborted();
+        if (input.view !== "Today" && input.view !== "Tomorrow")
+          throw new Error("Unknown board view");
+        return showView(input.view);
+      },
+    ],
+  ]),
+  async decide(card, decision, signal) {
+    const { request, proposal } = card;
+    const res = await fetch("/decision", {
       method: "POST",
-      headers: { authorization: `Bearer ${access}` },
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({
+        operation: "decide",
+        request,
+        proposal,
+        decision,
+      }),
+      signal,
     });
-    if (!res.ok) throw new Error("Open the full link printed by the launcher.");
-    const { url, token } = await res.json();
-    await room.startAudio();
-    await room.connect(url, token);
-    mic = await createLocalAudioTrack();
-    mic.mediaStreamTrack.enabled = false;
-    await room.localParticipant.publishTrack(mic);
-    for (let i = 0; (await rpc("ready")) !== "ready"; i++) {
-      if (i === 50) throw new Error("Microphone subscription timed out.");
-      await new Promise((resolve) => setTimeout(resolve, 100));
+    if (!res.ok) throw new Error("Host could not verify the decision");
+    const state = await res.json();
+    signal.throwIfAborted();
+    if (state.status === "done" && typeof state.result?.label === "string") {
+      label.textContent = state.result.label;
+      decisionResult.textContent = `Board renamed to ${state.result.label}.`;
+    } else {
+      decisionResult.textContent =
+        state.status === "cancelled"
+          ? "Rename declined."
+          : `Host reports ${state.status}.`;
     }
-    connect.hidden = true;
-    talk.hidden = false;
-    talk.disabled = false;
-    talk.focus();
-    status.textContent = "Ready";
-  } catch (error) {
-    mic?.stop();
-    await room.disconnect();
-    connect.disabled = false;
-    status.textContent = error.message;
-  }
+  },
+});
+
+mountConfirmationCard(document.querySelector("#confirmation"), client);
+client.subscribe(() => {
+  const state = client.getSnapshot();
+  const disconnected = state.phase === "disconnected";
+  const connecting = state.phase === "connecting";
+  const listening = state.phase === "listening";
+  connect.hidden = !(disconnected || connecting);
+  connect.disabled = connecting;
+  talk.hidden = disconnected || connecting;
+  talk.disabled = state.phase === "thinking" || !!state.deciding;
+  talk.setAttribute("aria-pressed", String(listening));
+  if (status.textContent !== state.status) status.textContent = state.status;
+  if (user.textContent !== (state.userCaption ?? ""))
+    user.textContent = state.userCaption ?? "";
+  if (assistant.textContent !== (state.assistantCaption ?? ""))
+    assistant.textContent = state.assistantCaption ?? "";
+  if (state.phase === "starting") decisionResult.textContent = "";
+  if (disconnected) keyboardHeld = false;
+});
+
+connect.onclick = async () => {
+  await client.connect();
+  if (!talk.hidden) talk.focus();
 };
-async function finish() {
-  held = false;
-  if (!recording) return;
-  recording = false;
-  clearTimeout(timer);
-  mic.mediaStreamTrack.enabled = false;
-  talk.setAttribute("aria-pressed", "false");
-  talk.disabled = true;
-  status.textContent = "Waiting for reply…";
-  try {
-    status.textContent = await rpc("finish");
-  } catch {
-    status.textContent = "Turn failed. Hold to try again.";
-  } finally {
-    talk.disabled = false;
-  }
-}
-async function start() {
-  if (talk.hidden || talk.disabled || held || starting || recording) return;
-  held = true;
-  starting = true;
-  try {
-    if ((await rpc("start")) !== "recording") throw new Error("Worker busy");
-    recording = true;
-    if (!held) {
-      await finish();
-      return;
-    }
-    mic.mediaStreamTrack.enabled = true;
-    status.textContent = "Listening…";
-    talk.setAttribute("aria-pressed", "true");
-    timer = setTimeout(finish, 30000);
-  } catch {
-    held = false;
-    status.textContent = "Could not start. Try again.";
-  } finally {
-    starting = false;
-  }
-}
 talk.onpointerdown = (event) => {
   if (event.button !== 0) return;
   talk.setPointerCapture(event.pointerId);
-  void start();
+  void client.start();
 };
-talk.onpointerup = talk.onpointercancel = talk.onlostpointercapture = finish;
-window.addEventListener("blur", finish);
+talk.onpointerup =
+  talk.onpointercancel =
+  talk.onlostpointercapture =
+    client.finish;
+// A keyboard or assistive-technology click can start and stop a turn without a hold.
+talk.onclick = (event) => {
+  if (event.detail !== 0) return;
+  if (["starting", "listening"].includes(client.getSnapshot().phase))
+    void client.finish();
+  else void client.start();
+};
+function release() {
+  keyboardHeld = false;
+  void client.finish();
+}
+window.addEventListener("blur", release);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) void finish();
+  if (document.hidden) release();
 });
-window.onkeydown = (event) => {
-  if (event.code === "Space" && !talk.hidden) {
-    event.preventDefault();
-    if (!event.repeat) void start();
+window.addEventListener("keydown", (event) => {
+  if (
+    event.code !== "Space" ||
+    talk.hidden ||
+    talk.disabled ||
+    (event.target !== talk && event.target !== document.body)
+  )
+    return;
+  event.preventDefault();
+  if (!event.repeat) {
+    keyboardHeld = true;
+    void client.start();
   }
-};
-window.onkeyup = (event) => {
-  if (event.code === "Space") void finish();
-};
+});
+window.addEventListener("keyup", (event) => {
+  if (event.code === "Space" && keyboardHeld) {
+    event.preventDefault();
+    release();
+  }
+});

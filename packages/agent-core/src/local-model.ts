@@ -92,11 +92,16 @@ export function localModel(options: {
     throw new Error("Declare retention and a never-train policy");
   return {
     policy: Object.freeze({ ...options.policy }),
-    async complete(messages: Message[], tools: readonly Tool[]) {
+    async complete(
+      messages: Message[],
+      tools: readonly Tool[],
+      signal?: AbortSignal,
+    ) {
+      const timeout = AbortSignal.timeout(60_000);
       const request = new Request(url, {
         method: "POST",
         redirect: "error",
-        signal: AbortSignal.timeout(60_000),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           model: options.model,
