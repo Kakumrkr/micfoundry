@@ -22,3 +22,17 @@ jobs:
       - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - name: Smoke test the hosted sample image
+        if: runner.os == 'Linux'
+        run: |
+          docker build --tag voice-toolkit-demo .
+          docker run --detach --name voice-toolkit-demo --publish 127.0.0.1:7870:7870 \
+            --env PUBLIC_ORIGIN=https://example.invalid \
+            --env LIVEKIT_URL=wss://example.invalid --env LIVEKIT_API_KEY=test --env LIVEKIT_API_SECRET=test \
+            --env DEEPGRAM_API_KEY=test --env GROQ_API_KEY=test --env GROQ_ZERO_DATA_RETENTION=true \
+            --env DEMO_INVITE=demo-test-invite-00000000000000000000 voice-toolkit-demo
+          trap 'docker logs voice-toolkit-demo; docker rm --force voice-toolkit-demo' EXIT
+          curl --fail --retry 10 --retry-connrefused http://127.0.0.1:7870/health
+          curl --fail --silent http://127.0.0.1:7870/ | grep 'Sample board'
+          curl --fail --silent http://127.0.0.1:7870/sdk/index.js --output /dev/null
+          curl --fail --silent http://127.0.0.1:7870/livekit.js --output /dev/null

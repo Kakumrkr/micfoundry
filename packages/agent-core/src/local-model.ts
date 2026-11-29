@@ -86,6 +86,44 @@ export function localModel(options: {
     url.password
   )
     throw new Error("Expected a loopback chat completions endpoint");
+  return chatModel({
+    url,
+    body: { model: options.model },
+    policy: options.policy,
+    transport: options.transport ?? fetch,
+  });
+}
+
+export function groqModel(options: {
+  apiKey: string;
+  zeroDataRetention: true;
+  transport?: (request: Request) => Promise<Response>;
+}) {
+  if (!options.apiKey || options.zeroDataRetention !== true)
+    throw new Error(
+      "Groq requires an API key and verified Zero Data Retention",
+    );
+  return chatModel({
+    url: new URL("https://api.groq.com/openai/v1/chat/completions"),
+    authorization: `Bearer ${options.apiKey}`,
+    body: {
+      model: "openai/gpt-oss-20b",
+      reasoning_effort: "low",
+      include_reasoning: false,
+      max_completion_tokens: 512,
+    },
+    policy: { trainsOnData: false, retainsData: false },
+    transport: options.transport ?? fetch,
+  });
+}
+
+function chatModel(options: {
+  url: URL;
+  authorization?: string;
+  body: Record<string, string | number | boolean>;
+  policy: { trainsOnData: false; retainsData: boolean };
+  transport: (request: Request) => Promise<Response>;
+}) {
   if (
     options.policy?.trainsOnData !== false ||
     typeof options.policy.retainsData !== "boolean"
@@ -100,13 +138,18 @@ export function localModel(options: {
       firstToken?: () => void,
     ) {
       const timeout = AbortSignal.timeout(60_000);
-      const request = new Request(url, {
+      const request = new Request(options.url, {
         method: "POST",
         redirect: "error",
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          ...(options.authorization && {
+            authorization: options.authorization,
+          }),
+        },
         body: JSON.stringify({
-          model: options.model,
+          ...options.body,
           messages,
           temperature: 0,
           parallel_tool_calls: false,
@@ -117,9 +160,9 @@ export function localModel(options: {
           })),
         }),
       });
-      const response = await (options.transport ?? fetch)(request);
+      const response = await options.transport(request);
       if (!response.ok)
-        throw new Error(`Local model returned HTTP ${response.status}`);
+        throw new Error(`Chat model returned HTTP ${response.status}`);
       const streamed =
         firstToken &&
         response.headers.get("content-type")?.startsWith("text/event-stream");

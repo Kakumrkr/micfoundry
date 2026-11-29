@@ -1,0 +1,25 @@
+FROM node:24-bookworm-slim AS workspace
+WORKDIR /app
+RUN npm install --global pnpm@11.25.0
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY packages/action-server/package.json packages/action-server/package.json
+COPY packages/agent-core/package.json packages/agent-core/package.json
+COPY packages/browser-sdk/package.json packages/browser-sdk/package.json
+
+FROM workspace AS build
+RUN pnpm install --frozen-lockfile
+COPY tsconfig.json tsconfig.base.json ./
+COPY packages/ packages/
+COPY scripts/ scripts/
+RUN pnpm build
+
+FROM workspace AS runtime
+ENV NODE_ENV=production
+RUN pnpm install --frozen-lockfile --prod
+COPY --from=build /app/packages/action-server/dist packages/action-server/dist
+COPY --from=build /app/packages/agent-core/dist packages/agent-core/dist
+COPY --from=build /app/packages/browser-sdk/dist packages/browser-sdk/dist
+COPY packages/agent-core/demo/ packages/agent-core/demo/
+COPY packages/browser-sdk/demo/ packages/browser-sdk/demo/
+USER node
+CMD ["node", "packages/agent-core/demo/hosted.mjs"]

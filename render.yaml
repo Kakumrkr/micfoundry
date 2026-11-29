@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: voice-toolkit-demo
+    runtime: docker
+    branch: main
+    plan: free
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: DEEPGRAM_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_ZERO_DATA_RETENTION
+        value: 'true'
+      - key: DEMO_INVITE
+        sync: false

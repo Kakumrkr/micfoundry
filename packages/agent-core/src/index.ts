@@ -3,7 +3,7 @@ import type { JsonObject, UiResult } from "@voice-toolkit/browser-sdk/protocol";
 import { once } from "node:events";
 import { isDeepStrictEqual } from "node:util";
 import type { localModel, Message, Tool } from "./local-model.js";
-export { localModel, type Tool } from "./local-model.js";
+export { groqModel, localModel, type Tool } from "./local-model.js";
 
 type Command =
   | {

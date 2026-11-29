@@ -2,7 +2,7 @@
 
 ## What is our goal?
 
-Voice Toolkit lets a signed-in staff member speak to a web app and asks the app to carry out work using that person's access. Pepper is the first intended host. A separate sample app and hosted demo will let developers try the toolkit before integrating it.
+Voice Toolkit lets a signed-in staff member speak to a web app and asks the app to carry out work using that person's access. Pepper is the first intended host. Developers can try those same tools in an isolated sample board.
 
 Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches records visible to that staff member and interprets times in their workplace’s time zone. It asks a follow-up question if two records match. When the details are clear, it displays and reads back the exact proposed move. The user confirms, the host applies the change once, and the app can offer undo when the action supports it.
 
@@ -12,7 +12,7 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 | LiveKit and WebRTC | Connect the browser and voice worker. Audio travels as a media stream. Small messages carry captions, screen context and UI calls. |
 | Voice worker | Silero detects speech and pauses in hands-free mode. Whisper turns finished phrases into text. Qwen, served by llama.cpp, reads the request and proposes tools. Kokoro turns the reply into audio. Whisper and Qwen use the Radeon GPU through Vulkan. Silero and Kokoro use the CPU. |
 | Host action server | Runs inside the app's backend. The host defines permitted actions with JSON Schema, which Ajv checks. The server binds actions to the authenticated user and workplace. SQLite records each exact proposal, execution claim, outcome and undo window. |
-| Planned public demo | Cloudflare Pages serves the website, LiveKit Cloud connects media, and Deepgram and Groq are the planned hosted speech and model providers. |
+| Hosted sample | Render runs the page, voice worker and confirmation server together. LiveKit Cloud carries the audio, Deepgram recognizes and speaks English, and Groq runs the model that proposes actions. |
 
 **What makes a change safe?** The model can propose a change. Only the authenticated host can execute it, after an explicit decision bound to the exact proposal. Edits need a new decision. Retries reuse the same request and proposal. Screen fields, tool results and record names are treated as data. Audio and captions stay in memory by default. A retaining adapter requires host opt-in, and adapters must declare a never-train policy.
 
@@ -20,7 +20,7 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 
 ## What have we built so far?
 
-**Try the local demo.** On the benchmark PC, use Node 24 and the pinned pnpm. Run `pnpm install --frozen-lockfile` and `pnpm build`, then run `.\bench\windows.ps1 -VoiceDemo` with `-Prepare` the first time or after upgrading from Session 8. Open the printed link in Chrome or Edge and connect the microphone. Hold the talk button or space bar, or select **Hands-free listening** and pause after speaking. Speak again to interrupt a reply. Select the same toggle to mute. [Demo setup](README.md#run-the-local-voice-demo-on-windows)
+**Try the Windows sample.** On the benchmark PC, install the workspace with Node 24 and the pinned pnpm, then run `pnpm demo`. Open the printed invitation link in Chrome or Edge and connect your microphone. Hold the talk button or space bar, or select **Hands-free listening** and pause after speaking. Speak again to interrupt a reply. [Sample setup](README.md#run-the-sample-app-on-windows)
 
 1. Ask “What is the name of this board?” The browser captures the active view at speech onset. While Whisper recognizes the request, the worker asks the host to read that board. Qwen can use the result when it requests those exact inputs and the host still grants access.
 2. Say “Show tomorrow.” The browser runs its registered view switch and returns the view it actually displayed. Qwen uses the result in its answer. Both speakers’ captions appear as their text completes.
@@ -28,17 +28,17 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 
 ```mermaid
 flowchart LR
-    B[Browser SDK] -->|Opt-in microphone audio| V[Silero speech detector]
-    V -->|Speech starts, cancel prior reply| W[LiveKit voice worker]
-    B -->|Screen snapshot on speech onset| W
-    V -->|Pause, send recorded phrase| W
-    W -->|Prefetch likely read during recognition| H[Host action server]
-    W -->|Whisper text and screen data| M[Qwen tool loop]
+    B[Sample page and browser SDK] -->|Invite link starts a session| J[Sample HTTP server]
+    J -->|Private room and session credentials| B
+    J -->|One board and journal per hosted session| H[Host action server]
+    B -->|Microphone audio and screen context through LiveKit| W[Voice worker]
+    W -->|Local Whisper and Kokoro or hosted Deepgram| S[Speech recognition and synthesis]
+    W -->|Text and screen data| M[Local Qwen or hosted Groq]
     M -->|Registered UI action| B
     B -->|UI result| M
     M -->|Host action proposal| H
     H -->|Exact pending proposal| W
-    W -->|Captions, card, filler and Kokoro audio| B
+    W -->|Captions, confirmation card and reply audio| B
     B -->|Confirm or decline the displayed proposal| H
     H -->|Authenticated execution and recorded outcome| A[Host app data]
     H -->|Recorded status| B
@@ -53,13 +53,13 @@ flowchart LR
 
 **How we verify it.** At the root, `pnpm check` checks the docs and dependency licenses, lints and builds the TypeScript packages, and runs the tests. The tests cover stale cards, lost responses, repeat clicks, UI round trips, tenant isolation, ambiguous names and dates, undo, and recovery when a worker exits after changing data. [GitHub Actions](https://github.com/Kakumrkr/voice-toolkit/actions)
 
-**What we tried in Session 9.** Synthetic Chrome speech completed five hands-free turns and interrupted a sixth during spoken confirmation. The run hit the prefetched board read, switched the view, applied one confirmed rename and preserved it after a decline and an interruption. A separate five-turn push-to-talk rerun reached first decoded browser audio 2.70–3.35 seconds after release.
+**Hosted sample.** The Docker configuration starts the sample on Render Free. An invitation starts a five-minute push-to-talk session with a new board. The browser uses its own short-lived room token for media and a separate session credential for confirmation. The hosted route tests reject stale and cross-session decisions and verify that repeating a confirmation returns the recorded result. [Deploy instructions](README.md#deploy-the-hosted-demo)
 
-**How fast hands-free felt in Chrome.** Across the five completed hands-free turns, the decoded filler started 1.32–1.41 seconds after the synthetic clip ended. The substantive reply started at 3.42–4.15 seconds. Worker traces show 450–458 ms between estimated speech end and detection of the quiet pause. The traces also include model and tool timings, time to first synthesis audio and a screen-message round trip for control traffic.
+**What the browser tests showed.** A local Chrome rerun with synthetic speech read the board, switched the view, applied a confirmed rename, preserved it after a decline and interrupted a spoken confirmation. In the previous timing run, decoded filler arrived 1.32–1.41 seconds after the synthetic clip ended, and the substantive reply took 3.42–4.15 seconds. The trace breaks out pause detection, model and tool time, synthesis and a screen-message round trip.
 
 **What the stopwatch showed.** The earlier offline benchmark used four English commands and twenty recognition trials per engine. Whisper matched all 20 and Nemotron matched 15. Whisper, Qwen and Kokoro reached first audio in 2.54 s at the median and 3.28 s at p95, before browser playback or host actions. Kokoro accounted for most of the delay. [Raw benchmark](bench/results/rx-9070-xt.json)
 
-**Next milestone.** Session 10 packages the sample app and deploys the free hosted demo. Physical microphone and speaker testing remains open, including whether speaker echo triggers a new turn. The local demo still recognizes each finished phrase as a batch. Starting recognition and model work on stable partial speech remains future latency work. Pepper integration follows in Pepper’s repository.
+**Next milestone.** Verify the live hosted route with a browser voice turn and confirmation to finish Session 10. Session 11 publishes the rerunnable benchmark, demo video and integration quickstart. Physical microphone and speaker testing remains open, including whether echo triggers a hands-free turn. Recognition still processes finished phrases, and the first-audio target remains open. Pepper integration follows in Pepper’s repository.
 
 ### Repository file guide
 
@@ -69,8 +69,8 @@ Paths in the table are relative to the folder shown. Generated `dist/` files, in
 | --- | --- |
 | Root | `README.md` holds the design, setup, rules and session gates. `PROJECT.md` is this guide. `AGENTS.md` gives Codex the workflow. |
 | Root | `package.json` pins the tools and defines commands. `pnpm-workspace.yaml` locates packages. `pnpm-lock.yaml` fixes resolved dependencies. `.node-version` selects Node 24 for CI. |
-| Root | `tsconfig.json` builds the workspace projects. `tsconfig.base.json` sets strict TypeScript defaults. `biome.json` configures linting. `.gitignore` excludes generated files, local notes and credentials. |
-| `.github/workflows/` | `ci.yml` installs from the lockfile and runs checks on Linux and Windows. |
+| Root | `tsconfig.json` builds the workspace projects. `tsconfig.base.json` sets strict TypeScript defaults. `biome.json` configures linting. `Dockerfile` and `render.yaml` package the hosted service. `.env.example` lists provider settings. |
+| `.github/workflows/` | `ci.yml` runs checks on Linux and Windows and smoke-tests the hosted image on Linux. |
 | `docs/` | `DECISIONS.md` records why dependencies and architectural choices were introduced. |
 | `scripts/` | `check-docs.ts` enforces allowed Markdown paths and sizes. `check-licenses.ts` enforces the license allowlist. `policy.test.ts` tests both policies. `tsconfig.json` typechecks the scripts. |
 | `scripts/bench/` | `local.ts` runs paired recognizer trials and times speech, model and voice output. `report.test.ts` checks the published statistics against the raw trials. |
@@ -83,7 +83,7 @@ Paths in the table are relative to the folder shown. Generated `dist/` files, in
 | `packages/agent-core/` | `README.md` shows text and voice integration. `package.json` declares exports and worker dependencies. `tsconfig.json` builds the package against the host and browser contracts. |
 | `packages/agent-core/src/` | `index.ts` runs the conversation, prefetch and tool loop. `local-model.ts` and `model-stream.ts` check model replies and time the first streamed token. |
 | `packages/agent-core/src/` | `voice-room.ts` coordinates LiveKit audio, speech boundaries, interruption and fillers. `voice-recording.ts` builds turn traces. `voice-turn.ts` connects recognition, captions, tools, confirmation read-back and synthesis. |
-| `packages/agent-core/demo/` | `server.mjs` launches the private room, serves the browser and issues tokens. `local-speech.mjs` loads Silero, Whisper and Kokoro. `host.mjs` declares the sample board actions and handles trusted card decisions. |
+| `packages/agent-core/demo/` | `server.mjs` starts the Windows sample. `hosted.mjs` and `hosted-http.mjs` start isolated hosted rooms. `http.mjs` serves the page and signs room tokens. `host.mjs` declares board actions and handles card decisions. `local-speech.mjs` and `cloud-speech.mjs` connect the speech providers. |
 | `packages/agent-core/test/` | `text.test.mjs` replays model and tool turns against a real host journal. `hands-free.test.mjs` checks prefetch permissions, exact arguments, retries and streamed tool calls. |
 | `packages/browser-sdk/` | `README.md` shows JavaScript and React integration. `package.json` declares public entry points and dependencies. `tsconfig.json` builds the SDK with browser types. |
 | `packages/browser-sdk/src/` | `index.ts` exports the browser API. `client.ts` manages microphone modes, captions and decisions. `connection.ts` handles requests and UI responses. `protocol.ts` checks and encodes room messages. |

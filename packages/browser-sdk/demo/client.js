@@ -5,6 +5,7 @@ import {
 } from "/sdk/index.js";
 
 const connect = document.querySelector("#connect");
+const disconnect = document.querySelector("#disconnect");
 const talk = document.querySelector("#talk");
 const handsFree = document.querySelector("#hands-free");
 const status = document.querySelector("#status");
@@ -18,6 +19,8 @@ let keyboardHeld = false;
 const access = location.hash.slice(1);
 history.replaceState(null, "", "/");
 const headers = { authorization: `Bearer ${access}` };
+let sessionAccess = access;
+let hosted = false;
 
 function showView(next) {
   view = next;
@@ -34,10 +37,14 @@ const client = createVoiceClient({
     workerIdentity: "worker",
     async getCredentials(signal) {
       const res = await fetch("/join", { method: "POST", headers, signal });
-      if (!res.ok)
-        throw new Error("Open the full link printed by the launcher.");
+      if (!res.ok) {
+        const { message } = await res.json().catch(() => ({}));
+        throw new Error(message ?? "Open the full demo link.");
+      }
       const session = await res.json();
       signal.throwIfAborted();
+      sessionAccess = session.access ?? access;
+      hosted = session.hosted === true;
       label.textContent = session.label;
       return session;
     },
@@ -58,7 +65,10 @@ const client = createVoiceClient({
     const { request, proposal } = card;
     const res = await fetch("/decision", {
       method: "POST",
-      headers: { ...headers, "content-type": "application/json" },
+      headers: {
+        authorization: `Bearer ${sessionAccess}`,
+        "content-type": "application/json",
+      },
       body: JSON.stringify({
         operation: "decide",
         request,
@@ -90,15 +100,20 @@ client.subscribe(() => {
   const listening = state.phase === "listening";
   connect.hidden = !(disconnected || connecting);
   connect.disabled = connecting;
+  disconnect.hidden = disconnected || connecting;
   talk.hidden = disconnected || connecting || !!state.handsFree;
   talk.disabled =
     state.phase === "thinking" || !!state.deciding || !!state.switchingMode;
   talk.setAttribute("aria-pressed", String(listening));
-  handsFree.hidden = disconnected || connecting;
+  handsFree.hidden = hosted || disconnected || connecting;
   handsFree.disabled =
     !!state.switchingMode || (!state.handsFree && state.phase !== "ready");
   handsFree.setAttribute("aria-pressed", String(!!state.handsFree));
-  if (status.textContent !== state.status) status.textContent = state.status;
+  const message =
+    hosted && state.status === "Turn failed. Try again."
+      ? "Voice reply unavailable. Try again, or reconnect if this session has reached its limit."
+      : state.status;
+  if (status.textContent !== message) status.textContent = message;
   if (user.textContent !== (state.userCaption ?? ""))
     user.textContent = state.userCaption ?? "";
   if (assistant.textContent !== (state.assistantCaption ?? ""))
@@ -112,6 +127,11 @@ connect.onclick = async () => {
   await client.connect();
   if (!talk.hidden) talk.focus();
 };
+disconnect.onclick = () => {
+  client.disconnect();
+  connect.focus();
+};
+window.addEventListener("pagehide", client.disconnect);
 handsFree.onclick = () =>
   void client.setHandsFree(!client.getSnapshot().handsFree);
 talk.onpointerdown = (event) => {

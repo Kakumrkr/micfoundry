@@ -2,7 +2,8 @@ import {
   createActionServer,
   defineActions,
 } from "@voice-toolkit/action-server";
-import { mkdtempSync, readdirSync, rmdirSync, unlinkSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export const uiTools = [
@@ -19,16 +20,9 @@ export const uiTools = [
   },
 ];
 
-export function createDemoHost({ base, access }) {
+export function createDemoHost({ base, access, tenantId = "demo" }) {
   let label = "Front desk";
-  const journalDirectory = mkdtempSync(".notes/demo-journal-");
-  process.once("exit", () => {
-    try {
-      for (const file of readdirSync(journalDirectory))
-        unlinkSync(join(journalDirectory, file));
-      rmdirSync(journalDirectory);
-    } catch {}
-  });
+  const journalDirectory = mkdtempSync(join(tmpdir(), "voice-toolkit-board-"));
   const manifest = defineActions([
     {
       name: "readBoard",
@@ -62,7 +56,7 @@ export function createDemoHost({ base, access }) {
     authenticate: (request) =>
       authorized(request.headers)
         ? {
-            tenantId: "demo",
+            tenantId,
             userId: "listener",
             permissions: ["readBoard", "renameBoard"],
           }
@@ -85,6 +79,7 @@ export function createDemoHost({ base, access }) {
   });
   const hostUrl = `${base}/decision`;
   return {
+    close: () => rmSync(journalDirectory, { recursive: true, force: true }),
     get label() {
       return label;
     },

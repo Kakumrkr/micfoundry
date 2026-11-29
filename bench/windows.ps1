@@ -9,9 +9,14 @@ Set-Location "$PSScriptRoot/.."
 $cache = (New-Item -ItemType Directory -Force '.notes/bench').FullName
 $node24 = Get-Command node.exe -All | Where-Object { (& $_.Source --version) -like 'v24.*' } | Select-Object -First 1
 if (!$node24) { throw 'Put Node 24 on PATH before starting the benchmark.' }
+$voiceFiles = @('livekit-server.exe', 'llama-server.exe', 'silero_vad.onnx', 'ggml-base.en.bin', 'qwen.gguf', 'lexicon-en-us.txt', 'kokoro-int8-en-v0_19/model.int8.onnx', 'kokoro-int8-en-v0_19/voices.bin', 'kokoro-int8-en-v0_19/tokens.txt', 'node_modules/sherpa-onnx-win-x64', 'node_modules/@fugood/node-whisper-win32-x64-vulkan')
+if ($VoiceDemo -and ($voiceFiles | Where-Object { !(Test-Path (Join-Path $cache $_)) })) {
+    $Prepare = $true
+}
 if ($Prepare) {
     foreach ($asset in (Get-Content -Raw bench/windows-assets.json | ConvertFrom-Json)) {
         if ($asset.file -in @('livekit.zip', 'silero_vad.onnx') -and !$VoiceDemo) { continue }
+        if ($asset.file -eq 'asr.tar.bz2' -and $VoiceDemo) { continue }
         $path = Join-Path $cache $asset.file
         if (!(Test-Path $path) -or (Get-FileHash $path).Hash -ne $asset.sha256) {
             curl.exe --fail --location --silent --show-error --retry 2 --output "$path.partial" $asset.url
@@ -29,9 +34,6 @@ if ($Prepare) {
     if ($LASTEXITCODE -ne 0) { throw 'Native benchmark tool installation failed.' }
 }
 
-if ($VoiceDemo -and (!(Test-Path "$cache/livekit-server.exe") -or !(Test-Path "$cache/silero_vad.onnx"))) {
-    throw 'Run .\bench\windows.ps1 -VoiceDemo -Prepare to install the local room server and speech detector.'
-}
 $gpu = Get-CimInstance Win32_VideoController | Where-Object Name -match 'RX 9070 XT' | Select-Object -First 1
 if (!$gpu) { throw 'This baseline requires the RX 9070 XT.' }
 $devices = & "$cache/llama-server.exe" --list-devices 2>&1 | Out-String

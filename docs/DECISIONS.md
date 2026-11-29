@@ -46,3 +46,9 @@ React is an optional peer. React and its TypeScript types are development depend
 
 Use the MIT-licensed Silero ONNX model through the existing sherpa-onnx binding for hands-free speech boundaries and barge-in on CPU. Pin its download by SHA-256.
 The worker keeps button-driven recording available and uses a short silence threshold in hands-free mode. [Silero license](https://github.com/snakers4/silero-vad/blob/master/LICENSE)
+
+## 2026-11-29 — Single-service hosted sample
+
+Use Render Free Docker hosting for the page, persistent room connection and trusted decision route. LiveKit Cloud carries media, Deepgram handles speech with model improvement disabled, and Groq runs GPT-OSS 20B with Zero Data Retention.
+Invite links, room and journal isolation, and short session limits keep the sample board usable on limited free quotas.
+Replaces the planned Cloudflare Pages and LiveKit Cloud agent split. Reuses the workspace packages and Node APIs without adding dependencies.

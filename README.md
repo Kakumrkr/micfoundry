@@ -91,30 +91,36 @@ The table records the design assumptions about providers and cost. Local timing 
 | Slot | Local default (RX 9070 XT, Windows) | Public demo (free hosted) |
 | --- | --- | --- |
 | VAD and turn taking | Silero voice activity detection and a short silence threshold, on CPU | Same |
-| Speech to text | whisper.cpp base.en on Vulkan for short English commands. Nemotron 0.6B on CPU remains the streaming comparison. | Deepgram ($200 free credit) |
-| LLM | llama.cpp server on Vulkan, Qwen3.5-9B (about 62 tokens/s on this card in one benchmark) | Groq free tier |
-| Voice | Kokoro on CPU | Kokoro or Deepgram (not Cartesia: its free plan bars commercial use) |
-| Media and agent | LiveKit Server and Node voice worker on the home PC | Agent deployed on LiveKit Cloud free plan (1,000 agent minutes a month, 5 concurrent, 10 to 20 s cold start) |
-| Frontend | Local dev server | Cloudflare Pages |
+| Speech to text | whisper.cpp base.en on Vulkan for short English commands. Nemotron 0.6B on CPU remains the streaming comparison. | Deepgram Nova-3 on signup credit |
+| LLM | llama.cpp server on Vulkan, Qwen3.5-9B (about 62 tokens/s on this card in one benchmark) | Groq free tier with GPT-OSS 20B and Zero Data Retention |
+| Voice | Kokoro on CPU | Deepgram Aura-2 on signup credit |
+| Media and agent | LiveKit Server and Node voice worker on the home PC | LiveKit Cloud Build for media, with the worker in the Render service |
+| Frontend and sample host | Local Node server | Render Free Docker web service, including the trusted confirmation route |
 | CI | GitHub Actions, free for a public repo, no GPU | Evals use tiny CPU models or Groq free |
 
 AMD notes: Vulkan needs no ROCm and works on Windows. ROCm on Windows is partial; use WSL2 or Linux only if PyTorch or vLLM is needed. faster-whisper is CPU-only on AMD. Never attach the home PC as a CI runner to a public repo.
 
-### Run the local voice demo on Windows
+### Run the sample app on Windows
 
-With Node 24 and the pinned pnpm, run from the repository root on the RX 9070 XT PC:
+After the [frozen workspace install](#working-from-this-brief), use PowerShell 7 on the RX 9070 XT PC. From the repository root:
 
 ```powershell
-pnpm install --frozen-lockfile
-pnpm build
-.\bench\windows.ps1 -VoiceDemo -Prepare
+pnpm demo
 ```
 
-On later launches use `.\bench\windows.ps1 -VoiceDemo`. Run with `-Prepare` once if upgrading a cache created before Session 9. Open the full local link printed by the launcher in Chrome or Edge, select **Connect microphone**, and allow access. Hold **Hold to talk** or the space bar, speak, then release. To keep listening between turns, select **Hands-free listening**, speak and pause. Speak again during a reply to interrupt it. Select the hands-free button again to mute, or leave the tab to disconnect. Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
+The command builds the packages and fetches the pinned local speech, model and media assets the first time. Open the full link printed by the launcher in Chrome or Edge and select **Connect microphone**. Hold **Hold to talk** or the space bar, speak, then release. To keep listening between turns, select **Hands-free listening**, speak and pause. Speak again during a reply to interrupt it. Select the hands-free button again to mute. Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
 
 Try “What is the name of this board?” to use a prefetched host read, “Show tomorrow” to switch tabs and return the displayed view to the model, or “Rename the board to Reception” to see and hear the proposed change. Select **Confirm** or **Decline** on the exact proposal. A slow hands-free reply can start with a short “One moment.” The launcher prints each turn's trace, including endpoint delay, recognition, model tokens, tool time, synthesis, worker audio and a screen-message round trip. The board and its journal are for the local demo. The page shows both speakers' captions as text becomes available.
 
-The launcher starts Qwen, a private LiveKit room, the Node voice worker and a page for one local listener. The browser and worker exchange audio and turn messages through LiveKit. The demo sends card decisions to the local host action server. Use ports 7870 and 7880–7882 on the demo PC. First-time preparation also installs the [benchmark assets](#reproduce-the-local-benchmark). For app setup, see the [browser SDK guide](packages/browser-sdk/README.md).
+The launcher starts Qwen, a private LiveKit room, the Node voice worker and a page for one local listener. The browser and worker exchange audio and turn messages through LiveKit. The demo sends card decisions to the local host action server. Use ports 7870 and 7880–7882 on the demo PC. For app setup, see the [browser SDK guide](packages/browser-sdk/README.md).
+
+### Deploy the hosted demo
+
+1. Use [LiveKit Cloud Build](https://livekit.com/pricing) for media, [Deepgram signup credit](https://developers.deepgram.com/guides/fundamentals/make-your-first-api-request) for speech, and [Groq Free](https://console.groq.com/docs/rate-limits) for tool calls. Enable [Groq Zero Data Retention](https://console.groq.com/docs/your-data) in Data Controls before using its key. Deepgram requests opt out of model improvement and content retention.
+2. Create a [Render Blueprint](https://render.com/docs/infrastructure-as-code) from the repository's `main` branch. The [Blueprint](render.yaml) requests one Free Docker web service. Set the required service environment variables using [.env.example](.env.example) as a reference. `DEMO_INVITE` is a random URL-safe string of at least 32 characters. The service takes its public origin from Render.
+3. Visit `/health` on the Render URL to check that the service is running. Open the root URL with `#` followed by the invite value. Select **Connect microphone** and try a board read, view switch, and confirmed rename using sample data. Share the invitation link privately. For a loopback preview with the same hosted providers, fill an ignored `.env`, build, and run `pnpm demo:hosted`.
+
+The hosted demo uses push-to-talk and has two concurrent sessions, each limited to five minutes and 12 voice turns. Each session starts with a fresh board, a private media room and its own temporary action journal. Render may take about a minute to wake. An exhausted speech credit or provider usage limit can make replies unavailable. [Render Free limits](https://render.com/docs/free)
 
 ### Reproduce the local benchmark
 

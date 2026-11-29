@@ -58,6 +58,7 @@ export async function joinVoiceRoom(options: {
   detector?: SpeechDetector;
   filler?: Int16Array;
   trace?: (trace: VoiceLatencyTrace) => void;
+  onSessionEnd?: () => void;
 }) {
   const room = new Room();
   const source = new AudioSource(24000, 1, 120);
@@ -96,8 +97,12 @@ export async function joinVoiceRoom(options: {
     if (participant.identity !== options.listener) return;
     handsFree = false;
     reset();
+    options.onSessionEnd?.();
   });
-  room.on(RoomEvent.Disconnected, reset);
+  room.on(RoomEvent.Disconnected, () => {
+    reset();
+    options.onSessionEnd?.();
+  });
   room.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
     if (
       track.kind !== TrackKind.KIND_AUDIO ||
@@ -124,25 +129,39 @@ export async function joinVoiceRoom(options: {
       .catch(() => {});
   });
 
-  await room.connect(options.url, options.token, {
-    autoSubscribe: true,
-    dynacast: false,
-    e2ee: {
-      encryptionType: EncryptionType.NONE,
-      keyProviderOptions: {
-        ratchetSalt: new Uint8Array(16),
-        ratchetWindowSize: 16,
-        failureTolerance: -1,
+  let local: Room["localParticipant"];
+  async function close() {
+    reset();
+    try {
+      await room.disconnect();
+      await playback;
+    } finally {
+      await source.close();
+    }
+  }
+  try {
+    await room.connect(options.url, options.token, {
+      autoSubscribe: true,
+      dynacast: false,
+      e2ee: {
+        encryptionType: EncryptionType.NONE,
+        keyProviderOptions: {
+          ratchetSalt: new Uint8Array(16),
+          ratchetWindowSize: 16,
+          failureTolerance: -1,
+        },
       },
-    },
-  });
-  const local = room.localParticipant;
-  if (!local) throw new Error("Missing local participant");
-  await local.publishTrack(
-    LocalAudioTrack.createAudioTrack("reply", source),
-    new TrackPublishOptions(),
-  );
-
+    });
+    local = room.localParticipant;
+    if (!local) throw new Error("Missing local participant");
+    await local.publishTrack(
+      LocalAudioTrack.createAudioTrack("reply", source),
+      new TrackPublishOptions(),
+    );
+  } catch (error) {
+    await close().catch(() => {});
+    throw error;
+  }
   async function publish(packet: WorkerPacket) {
     if (!local) throw new Error("Voice room is closed");
     await local.publishData(encodePacket(packet), {
@@ -377,10 +396,5 @@ export async function joinVoiceRoom(options: {
       .then((status) => publish({ type: "receipt", id: packet.id, status }))
       .catch(() => {});
   });
-  return async () => {
-    reset();
-    await room.disconnect();
-    await playback;
-    await source.close();
-  };
+  return close;
 }
