@@ -1,3 +1,4 @@
+import { dispose } from "@livekit/rtc-node";
 import { groqModel } from "../dist/index.js";
 import { createVoiceReply, joinVoiceRoom } from "../dist/voice-room.js";
 import { deepgramSpeech } from "./cloud-speech.mjs";
@@ -62,6 +63,12 @@ const demo = hostedDemo({
         remaining--;
         return reply(samples, turn);
       },
+    }).catch((error) => {
+      const detail = String(error?.message ?? "Unknown error")
+        .replaceAll(room.token, "[redacted]")
+        .replaceAll(room.url, "[LiveKit URL]");
+      console.error("LiveKit room startup failed", detail.slice(0, 240));
+      throw error;
     });
   },
 });
@@ -69,5 +76,11 @@ const address = origin.protocol === "https:" ? "0.0.0.0" : "127.0.0.1";
 demo.server.listen(port, address, () =>
   console.log(`Demo available at ${origin.origin}`),
 );
+let stopping = false;
+function stop() {
+  if (stopping) return;
+  stopping = true;
+  void demo.close().then(dispose);
+}
 for (const signal of ["SIGINT", "SIGTERM"])
-  process.once(signal, () => void demo.close());
+  process.once(signal, stop);

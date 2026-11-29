@@ -37,3 +37,5 @@ jobs:
           curl --fail --silent http://127.0.0.1:7870/ | grep 'Sample board'
           curl --fail --silent http://127.0.0.1:7870/sdk/index.js --output /dev/null
           curl --fail --silent http://127.0.0.1:7870/livekit.js --output /dev/null
+          docker stop --time 10 voice-toolkit-demo
+          test "$(docker inspect --format '{{.State.ExitCode}}' voice-toolkit-demo)" = 0
