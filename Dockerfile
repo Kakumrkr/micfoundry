@@ -16,6 +16,9 @@ RUN pnpm build
 FROM workspace AS runtime
 ENV NODE_ENV=production
 RUN pnpm install --frozen-lockfile --prod
+# The native LiveKit client needs a PEM file to verify secure WebSocket peers.
+ENV SSL_CERT_FILE=/app/ca-certificates.pem
+RUN node --input-type=module -e 'import { writeFileSync } from "node:fs"; import { rootCertificates } from "node:tls"; writeFileSync(process.env.SSL_CERT_FILE, rootCertificates.join("\n") + "\n");'
 COPY --from=build /app/packages/action-server/dist packages/action-server/dist
 COPY --from=build /app/packages/agent-core/dist packages/agent-core/dist
 COPY --from=build /app/packages/browser-sdk/dist packages/browser-sdk/dist
