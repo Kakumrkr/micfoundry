@@ -57,6 +57,9 @@ try {
         Start-Sleep -Milliseconds 500
     } while ($true)
     if ($VoiceDemo) {
+        if ($env:VOICE_TOOLKIT_BENCH -eq '1') {
+            @{ benchmarkHardware = @{ gpu = $gpu.Name; driver = $gpu.DriverVersion } } | ConvertTo-Json -Compress
+        }
         & $node24.Source packages/agent-core/demo/server.mjs "$base/v1/chat/completions"
     } elseif ($TextEval) {
         $previousEndpoint = $env:TEXT_EVAL_ENDPOINT

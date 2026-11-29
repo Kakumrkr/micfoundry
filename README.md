@@ -124,6 +124,28 @@ The [hosted sample page](https://voice-toolkit-demo.onrender.com) is public. Ope
 
 The hosted demo uses push-to-talk and has two concurrent sessions, each limited to five minutes and 12 voice turns. Each session starts with a fresh board, a private media room and its own temporary action journal. Render may take about a minute to wake. An exhausted speech credit or provider usage limit can make replies unavailable. [Render Free limits](https://render.com/docs/free)
 
+Watch the local sample read the board, switch views, and handle both confirmation and decline. The recording uses synthetic speech and the sample board. [Demo video (MP4)](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-11-demo/voice-toolkit-demo.mp4)
+
+### Add voice to your app in about 10 minutes
+
+Start with one read-only action after your local models or hosted providers are ready. The packages are private workspace packages. Add your app to this checkout's [pnpm workspace](pnpm-workspace.yaml) and use `workspace:*` for the toolkit packages.
+
+1. Run [the local sample](#run-the-sample-app-on-windows). Say “What is the name of this board?” and “Show tomorrow.” Use the sample as the working template for the three pieces below.
+2. **Backend.** Copy the shape of `readBoard`, replace its handler with an existing query, and pass your authenticated user to that query. Supply current permissions and a private, durable journal directory to `createActionServer`. Mount its `handle` route in your backend. [Host guide](packages/action-server/README.md#mount-in-the-host-backend) · [Sample host](packages/agent-core/demo/host.mjs)
+3. **Worker.** Give the browser and worker separate short-lived LiveKit credentials for the same private room. Bind the expected listener, filtered host tools and signed host requests to the same authenticated session. Start `joinVoiceRoom` with your speech and model adapters. [Worker guide](packages/agent-core/README.md#add-voice-and-screen-actions) · [Local worker](packages/agent-core/demo/server.mjs)
+4. **Browser.** Add Connect, Hold to talk, an audio container and captions. Fetch the room credentials from your backend in `getCredentials` and wire `createVoiceClient` to the controls. Ask for your read and check that the caption and audio reflect the signed-in user's records. [Browser and React guide](packages/browser-sdk/README.md) · [Sample client](packages/browser-sdk/demo/client.js)
+5. **First write.** Add a write action with a strict input schema. Mount `handleUser` behind your trusted, authenticated, CSRF-protected interaction route and send card decisions there. Check that the record stays unchanged while the card is pending, then confirm and retry the same decision. [Confirmation contract](packages/action-server/README.md#mount-in-the-host-backend)
+
+### Benchmark the sample board in a browser
+
+On the Windows benchmark PC, install Node 24, pinned pnpm, PowerShell 7 and Chrome or Edge. After the workspace install, run `pnpm bench:voice` from the root with the sample ports free. The launcher prepares any missing assets. Use `pnpm bench:voice --rounds 1` for a smoke run or `--browser "C:\path\to\chrome.exe"` to pick a browser. The report is written to `.notes/bench/voice-results.json`. [Published browser trials](bench/results/voice-rx-9070-xt.json)
+
+An isolated browser feeds synthetic speech into the sample's microphone track. After one warm-up, five rounds test an exact board read, a browser view switch, a confirmed rename and a declined rename. A turn scores only if the model called the expected tool with the expected fields and the visible board and card outcomes match. The command exits unsuccessfully for incorrect actions or missing reply audio and still writes the trial results when the rounds complete.
+
+The browser times each clip end and button release to the first decoded reply audio on the incoming WebRTC track. Worker traces time endpoint handling, speech recognition, model work, tools and synthesis. Percentiles use nearest rank. The clip-end metric includes push-to-talk release delay and WebRTC to the decoder. Physical mic, speaker output, echo and hands-free latency are separate measurements.
+
+The RX 9070 XT reference run matched all 20 action outcomes and decoded reply audio on every turn. Clip end to decoded audio was **3.84 s p50 and 4.13 s p95**. From button release it was 3.66 s and 3.93 s. Synthesis took 2.36 s to its first chunk at the median. The rename fixtures use lowercase labels, and every proposed and applied value is compared exactly.
+
 ### Reproduce the local benchmark
 
 On Windows x64 with Node 24, npm, PowerShell and the RX 9070 XT available as Vulkan0, run from the repository root:
@@ -138,7 +160,7 @@ Each recognizer gets one uncounted warm-up turn, then five rounds of the same fo
 
 ## Speed targets
 
-Goal: under 800 ms from end of user speech to first audio (p50), under 1.5 s at p95. Track per stage: turn end, STT final, LLM first token, tool time, TTS first audio, network. The local model baseline covers recognition, reply generation and synthesis. CI verifies its published statistics from the raw trials. The full voice benchmark should fail CI if p95 regresses past budget.
+Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5 s at p95. CI checks the published benchmark statistics against the raw trials and exercises deterministic action scenarios. The GPU browser benchmark runs locally. The first-audio target remains open.
 
 ## Pepper as first host
 
@@ -181,9 +203,9 @@ A suggested order. Codex can split, merge or reorder sessions, but each one ends
 9. **S8, browser SDK:** captions, confirm card, screen context, two-way UI actions, React hooks. Gate: browser SDK and host confirmation scenarios pass.
 10. **S9, hands-free:** turn detection, barge-in, fillers, prefetch, latency breakdown in traces. The gate requires synthetic browser speech to complete a hands-free turn, interrupt an active reply and preserve confirmation, with stage timings recorded.
 11. **S10, sample app and hosted demo:** free hosted config, deploy.
-12. **S11, benchmark and README:** public benchmark, demo video, quickstart.
+12. **S11, benchmark and README:** public benchmark, demo video, quickstart. Gate is a rerun with scored actions and per-stage timings, plus the video and quickstart linked here.
 
-Pepper integration follows in the Pepper repo.
+**Next gate:** verify physical microphone and speaker behavior, including hands-free echo and interruption, and work toward the first-audio budget. Pepper integration takes place in the Pepper repo.
 
 Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
 

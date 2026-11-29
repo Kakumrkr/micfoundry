@@ -58,6 +58,22 @@ const filler = await speech.synthesize(
 );
 const host = createDemoHost({ base, access });
 process.once("exit", host.close);
+const model = localModel({
+  endpoint: process.argv[2],
+  model: "local-qwen",
+  policy: speech.policy,
+});
+if (process.env.VOICE_TOOLKIT_BENCH === "1") {
+  const complete = model.complete;
+  model.complete = async (...args) => {
+    const result = await complete(...args);
+    if ("call" in result) {
+      const { name, arguments: input } = result.call.function;
+      console.log(JSON.stringify({ benchmarkCall: { name, input } }));
+    }
+    return result;
+  };
+}
 await joinVoiceRoom({
   url,
   token: token("worker"),
@@ -67,11 +83,7 @@ await joinVoiceRoom({
   trace: (record) => console.log(JSON.stringify(record)),
   reply: createVoiceReply({
     speech,
-    model: localModel({
-      endpoint: process.argv[2],
-      model: "local-qwen",
-      policy: speech.policy,
-    }),
+    model,
     tools: host.tools,
     uiTools,
     send: host.send,
