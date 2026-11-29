@@ -31,6 +31,18 @@ export function createDemoHost({ base, access }) {
   });
   const manifest = defineActions([
     {
+      name: "readBoard",
+      description:
+        "Read the latest name of the board for the current Today or Tomorrow view. Use the visible view field.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        properties: { view: { enum: ["Today", "Tomorrow"] } },
+        required: ["view"],
+        additionalProperties: false,
+      },
+    },
+    {
       name: "renameBoard",
       description: "Change the name of the demo board after user confirmation.",
       effect: "write",
@@ -49,9 +61,17 @@ export function createDemoHost({ base, access }) {
     journalDirectory,
     authenticate: (request) =>
       authorized(request.headers)
-        ? { tenantId: "demo", userId: "listener", permissions: ["renameBoard"] }
+        ? {
+            tenantId: "demo",
+            userId: "listener",
+            permissions: ["readBoard", "renameBoard"],
+          }
         : null,
     handlers: new Map([
+      [
+        "readBoard",
+        { execute: (_user, { view }) => ({ result: { label, view } }) },
+      ],
       [
         "renameBoard",
         {
@@ -69,7 +89,7 @@ export function createDemoHost({ base, access }) {
       return label;
     },
     tools: manifest.toMcpTools().tools,
-    send: (command) =>
+    send: (command, signal) =>
       host.handle(
         new Request(hostUrl, {
           method: "POST",
@@ -78,6 +98,7 @@ export function createDemoHost({ base, access }) {
             "content-type": "application/json",
           },
           body: JSON.stringify(command),
+          signal,
         }),
       ),
     async decide(req, res) {

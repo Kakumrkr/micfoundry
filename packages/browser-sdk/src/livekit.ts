@@ -56,7 +56,11 @@ export function createLiveKitTransport(options: {
         signal.throwIfAborted();
         await room.connect(url, token);
         signal.throwIfAborted();
-        mic = await createLocalAudioTrack();
+        mic = await createLocalAudioTrack({
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        });
         signal.throwIfAborted();
         mic.mediaStreamTrack.enabled = false;
         await room.localParticipant.publishTrack(mic);

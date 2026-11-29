@@ -6,6 +6,7 @@ import {
 
 const connect = document.querySelector("#connect");
 const talk = document.querySelector("#talk");
+const handsFree = document.querySelector("#hands-free");
 const status = document.querySelector("#status");
 const user = document.querySelector("#user-caption");
 const assistant = document.querySelector("#assistant-caption");
@@ -41,7 +42,7 @@ const client = createVoiceClient({
       return session;
     },
   }),
-  getScreenContext: () => ({ view, boardLabel: label.textContent }),
+  getScreenContext: () => ({ view }),
   uiActions: new Map([
     [
       "showView",
@@ -89,15 +90,21 @@ client.subscribe(() => {
   const listening = state.phase === "listening";
   connect.hidden = !(disconnected || connecting);
   connect.disabled = connecting;
-  talk.hidden = disconnected || connecting;
-  talk.disabled = state.phase === "thinking" || !!state.deciding;
+  talk.hidden = disconnected || connecting || !!state.handsFree;
+  talk.disabled =
+    state.phase === "thinking" || !!state.deciding || !!state.switchingMode;
   talk.setAttribute("aria-pressed", String(listening));
+  handsFree.hidden = disconnected || connecting;
+  handsFree.disabled =
+    !!state.switchingMode || (!state.handsFree && state.phase !== "ready");
+  handsFree.setAttribute("aria-pressed", String(!!state.handsFree));
   if (status.textContent !== state.status) status.textContent = state.status;
   if (user.textContent !== (state.userCaption ?? ""))
     user.textContent = state.userCaption ?? "";
   if (assistant.textContent !== (state.assistantCaption ?? ""))
     assistant.textContent = state.assistantCaption ?? "";
-  if (state.phase === "starting") decisionResult.textContent = "";
+  if (state.phase === "starting" || (state.handsFree && listening))
+    decisionResult.textContent = "";
   if (disconnected) keyboardHeld = false;
 });
 
@@ -105,6 +112,8 @@ connect.onclick = async () => {
   await client.connect();
   if (!talk.hidden) talk.focus();
 };
+handsFree.onclick = () =>
+  void client.setHandsFree(!client.getSnapshot().handsFree);
 talk.onpointerdown = (event) => {
   if (event.button !== 0) return;
   talk.setPointerCapture(event.pointerId);
@@ -127,7 +136,10 @@ function release() {
 }
 window.addEventListener("blur", release);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) release();
+  if (!document.hidden) return;
+  const state = client.getSnapshot();
+  if (state.handsFree || state.switchingMode) client.disconnect();
+  else release();
 });
 window.addEventListener("keydown", (event) => {
   if (

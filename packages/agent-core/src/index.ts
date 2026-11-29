@@ -1,5 +1,7 @@
 import type { ExecutionStatus } from "@voice-toolkit/action-server";
 import type { JsonObject, UiResult } from "@voice-toolkit/browser-sdk/protocol";
+import { once } from "node:events";
+import { isDeepStrictEqual } from "node:util";
 import type { localModel, Message, Tool } from "./local-model.js";
 export { localModel, type Tool } from "./local-model.js";
 
@@ -10,7 +12,115 @@ type Command =
       action: string;
       input: ExecutionStatus["input"];
     }
-  | { operation: "execute"; request: string; proposal: string };
+  | { operation: "execute"; request: string; proposal: string }
+  | {
+      operation: "prefetch";
+      request: string;
+      action: string;
+      input: JsonObject;
+    }
+  | { operation: "status"; request: string };
+
+export interface ReadPrediction {
+  action: string;
+  input: JsonObject;
+}
+
+type Send = (command: Command, signal?: AbortSignal) => Promise<Response>;
+export type TurnStage =
+  | "stt-final"
+  | "llm-first-token"
+  | "llm-complete"
+  | "tool"
+  | "prefetch"
+  | "prefetch-hit"
+  | "tts-first-audio";
+type Mark = (stage: TurnStage, startedAt?: number) => void;
+
+export function prefetchRead(options: {
+  turnId: string;
+  read: ReadPrediction;
+  send: Send;
+  signal: AbortSignal;
+  mark?: Mark;
+}) {
+  const { turnId, send, mark } = options;
+  const { action: predictedAction, input: predictedInput } = structuredClone(
+    options.read,
+  );
+  const request = JSON.stringify([turnId, "prefetch"]);
+  const signal = AbortSignal.any([options.signal, AbortSignal.timeout(2_000)]);
+  const start = performance.now();
+  const ready = (async () => {
+    try {
+      signal.throwIfAborted();
+      const state = await sendCommand(
+        send,
+        {
+          operation: "prefetch",
+          request,
+          action: predictedAction,
+          input: predictedInput,
+        },
+        signal,
+      );
+      return !signal.aborted && reusable(state) ? state : undefined;
+    } catch {
+      return undefined;
+    } finally {
+      mark?.("prefetch", start);
+    }
+  })();
+
+  function reusable(state: ExecutionStatus) {
+    return (
+      state.status === "done" &&
+      state.request === request &&
+      state.confirmation === "none" &&
+      state.action === predictedAction &&
+      isDeepStrictEqual(state.input, predictedInput)
+    );
+  }
+
+  const pending = signal.aborted
+    ? Promise.resolve(undefined)
+    : Promise.race([ready, once(signal, "abort").then(() => undefined)]);
+  let used = false;
+  return async (action: string, input: JsonObject) => {
+    if (
+      used ||
+      action !== predictedAction ||
+      !isDeepStrictEqual(input, predictedInput)
+    )
+      return;
+    used = true;
+    try {
+      const prefetched = await pending;
+      // Recheck the current principal and exact recorded revision before using the result.
+      if (prefetched) {
+        const state = await sendCommand(
+          send,
+          { operation: "status", request },
+          options.signal,
+        );
+        if (reusable(state) && state.proposal === prefetched.proposal) {
+          mark?.("prefetch-hit");
+          return { request, state };
+        }
+      }
+    } catch {}
+    // A lost response can still have started the read. Use the same journal key on fallback.
+    return { request };
+  };
+}
+
+async function sendCommand(send: Send, command: Command, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  const response = await send(command, signal);
+  if (!response.ok)
+    throw new Error(`Action server returned HTTP ${response.status}`);
+  return response.json() as Promise<ExecutionStatus>;
+}
 
 type Outcome =
   | { kind: "reply"; text: string }
@@ -30,7 +140,9 @@ export async function runTextTurn(options: {
     invoke(name: string, input: JsonObject): Promise<UiResult>;
   };
   signal?: AbortSignal;
-  send: (command: Command) => Promise<Response>;
+  send: Send;
+  prefetched?: ReturnType<typeof prefetchRead>;
+  mark?: Mark;
 }): Promise<Outcome> {
   if (
     options.model.policy?.trainsOnData !== false ||
@@ -68,16 +180,20 @@ export async function runTextTurn(options: {
           : content,
     });
   }
-  async function send(command: Command): Promise<ExecutionStatus> {
-    const response = await options.send(command);
-    if (!response.ok)
-      throw new Error(`Action server returned HTTP ${response.status}`);
-    return response.json() as Promise<ExecutionStatus>;
-  }
+  const send = (command: Command) =>
+    sendCommand(options.send, command, options.signal);
   for (let step = 0; ; step++) {
     options.signal?.throwIfAborted();
-    const reply = await options.model.complete(messages, tools, options.signal);
+    const started = performance.now();
+    const mark = options.mark;
+    const reply = await options.model.complete(
+      messages,
+      tools,
+      options.signal,
+      mark ? () => mark("llm-first-token", started) : undefined,
+    );
     options.signal?.throwIfAborted();
+    mark?.("llm-complete", started);
     if ("text" in reply) return { kind: "reply", text: reply.text };
     if (step === 8) throw new Error("Text turn exceeded eight tool calls");
     const { call } = reply;
@@ -90,27 +206,37 @@ export async function runTextTurn(options: {
     const input = JSON.parse(call.function.arguments);
     if (input === null || typeof input !== "object" || Array.isArray(input))
       throw new Error("Expected an object for action arguments");
+    const toolStarted = performance.now();
     let result: unknown;
-    if (options.ui && uiTools.has(action)) {
-      result = await options.ui.invoke(action, input);
-    } else {
-      const request = JSON.stringify([options.turnId, step]);
-      let state = await send({ operation: "propose", request, action, input });
-      options.signal?.throwIfAborted();
-      if (state.confirmation === "required")
-        return {
-          kind: state.status === "pending" ? "confirmation" : "status",
-          state,
-        };
-      if (state.status === "pending" && state.confirmation === "none")
-        state = await send({
-          operation: "execute",
-          request,
-          proposal: state.proposal,
-        });
-      if (state.status !== "done") return { kind: "status", state };
-      result = state.result;
+    try {
+      if (options.ui && uiTools.has(action)) {
+        result = await options.ui.invoke(action, input);
+      } else {
+        const prefetched = await options.prefetched?.(action, input);
+        const request =
+          prefetched?.request ?? JSON.stringify([options.turnId, step]);
+        let state =
+          prefetched?.state ??
+          (await send({ operation: "propose", request, action, input }));
+        options.signal?.throwIfAborted();
+        if (state.confirmation === "required")
+          return {
+            kind: state.status === "pending" ? "confirmation" : "status",
+            state,
+          };
+        if (state.status === "pending" && state.confirmation === "none")
+          state = await send({
+            operation: "execute",
+            request,
+            proposal: state.proposal,
+          });
+        if (state.status !== "done") return { kind: "status", state };
+        result = state.result;
+      }
+    } finally {
+      mark?.("tool", toolStarted);
     }
+    options.signal?.throwIfAborted();
     messages.push(
       { role: "assistant", content: null, tool_calls: [call] },
       {

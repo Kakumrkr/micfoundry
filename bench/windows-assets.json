@@ -6,6 +6,11 @@
     "unpack": true
   },
   {
+    "file": "silero_vad.onnx",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+    "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
+  },
+  {
     "file": "llama.zip",
     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12818/llama-b12818-bin-win-vulkan-x64.zip",
     "sha256": "b4ae261e98b2d74a2fa2167175d5f5441a3219fb2592228d207223cb5e961982",

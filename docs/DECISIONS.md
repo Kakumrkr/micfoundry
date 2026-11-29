@@ -41,3 +41,8 @@ The license check accepts the zero-clause BSD license and conjunctions only when
 Use typed LiveKit data messages for captions, screen context and UI calls. The browser submits confirmation through the existing trusted host route.
 Agent core imports the browser SDK's dependency-free protocol entry point so both sides validate the same messages.
 React is an optional peer. React and its TypeScript types are development dependencies for building and checking hooks over the vanilla SDK store.
+
+## 2026-11-29 — Local speech detection
+
+Use the MIT-licensed Silero ONNX model through the existing sherpa-onnx binding for hands-free speech boundaries and barge-in on CPU. Pin its download by SHA-256.
+The worker keeps button-driven recording available and uses a short silence threshold in hands-free mode. [Silero license](https://github.com/snakers4/silero-vad/blob/master/LICENSE)

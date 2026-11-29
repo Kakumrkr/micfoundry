@@ -53,6 +53,114 @@ function fixture(options = {}) {
   };
 }
 
+test("hands-free turns take fresh screen context and abort stale UI handlers", async () => {
+  let view = "Today";
+  let actionSignal;
+  const { client, packets, microphone, deliver, reply } = fixture({
+    getScreenContext: () => ({ view }),
+    uiActions: new Map([
+      [
+        "showView",
+        (_input, signal) => {
+          actionSignal = signal;
+          return new Promise((resolve) =>
+            signal.addEventListener("abort", () => resolve(null), {
+              once: true,
+            }),
+          );
+        },
+      ],
+    ]),
+  });
+  await client.connect();
+  const enabling = client.setHandsFree(true);
+  assert.equal(packets.at(-1).type, "mode");
+  assert.deepEqual(microphone, []);
+  reply(packets.at(-1), "ready");
+  await enabling;
+  assert.deepEqual(microphone, [true]);
+  await client.start();
+  assert.equal(packets.at(-1).type, "mode");
+  deliver({ type: "speech-start", turn: "one" });
+  assert.deepEqual(packets.at(-1).screen, { view: "Today" });
+  deliver({ type: "speech-end", turn: "one" });
+  assert.equal(client.getSnapshot().phase, "thinking");
+  deliver({
+    type: "ui-call",
+    turn: "one",
+    id: "ui",
+    name: "showView",
+    input: {},
+  });
+  view = "Tomorrow";
+  deliver({ type: "speech-start", turn: "two" });
+  assert.equal(actionSignal.aborted, true);
+  assert.equal(packets.at(-1).turn, "two");
+  assert.deepEqual(packets.at(-1).screen, { view: "Tomorrow" });
+  deliver({ type: "turn-end", turn: "one", status: "interrupted" });
+  assert.equal(client.getSnapshot().phase, "listening");
+  deliver({ type: "speech-end", turn: "two" });
+  deliver({
+    type: "caption",
+    turn: "one",
+    role: "assistant",
+    text: "Old reply",
+  });
+  assert.equal(client.getSnapshot().assistantCaption, undefined);
+  deliver({ type: "caption", turn: "two", role: "user", text: "New request" });
+  assert.equal(client.getSnapshot().userCaption, "New request");
+  const disabling = client.setHandsFree(false);
+  assert.deepEqual(microphone, [true, false]);
+  reply(packets.at(-1), "ready");
+  await disabling;
+  deliver({ type: "speech-start", turn: "three" });
+  assert.equal(client.getSnapshot().phase, "ready");
+  assert.equal(
+    packets.some((packet) => packet.type === "ui-result"),
+    false,
+  );
+  client.disconnect();
+});
+
+test("a new hands-free confirmation can arrive during an earlier decision", async () => {
+  let finishDecision;
+  const { client, packets, deliver, reply } = fixture({
+    decide: () =>
+      new Promise((resolve) => {
+        finishDecision = resolve;
+      }),
+  });
+  await client.connect();
+  const enabling = client.setHandsFree(true);
+  reply(packets.at(-1), "ready");
+  await enabling;
+  function confirm(turn, label) {
+    deliver({ type: "speech-start", turn });
+    deliver({ type: "speech-end", turn });
+    deliver({
+      type: "confirmation",
+      turn,
+      confirmation: {
+        action: "renameBoard",
+        request: turn,
+        proposal: label,
+        input: { label },
+      },
+    });
+    return client.getSnapshot().confirmation;
+  }
+  const first = confirm("first", "Reception");
+  const deciding = client.decide(first, "yes");
+  const second = confirm("second", "Office");
+  assert.equal(second.input.label, "Office");
+  assert.equal(client.getSnapshot().deciding, true);
+  finishDecision();
+  await deciding;
+  assert.equal(client.getSnapshot().confirmation, second);
+  assert.equal(client.getSnapshot().deciding, false);
+  client.disconnect();
+});
+
 test("captures the screen per turn and releases before microphone start", async () => {
   let view = "Today";
   const { client, packets, microphone, reply } = fixture({

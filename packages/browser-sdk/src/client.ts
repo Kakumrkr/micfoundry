@@ -1,13 +1,16 @@
 import {
-  type BrowserPacket,
+  type Connection,
+  request,
+  sendScreen,
+  sendUiResult,
+} from "./connection.js";
+import {
   type Confirmation,
   type Decision,
-  encodePacket,
   type JsonObject,
   type JsonValue,
   readWorkerPacket,
-  type Receipt,
-  type UiResult,
+  type TurnStatus,
 } from "./protocol.js";
 
 export type VoicePhase =
@@ -26,6 +29,8 @@ export interface VoiceSnapshot {
   readonly confirmation?: Confirmation;
   readonly deciding?: boolean;
   readonly decisionError?: string;
+  readonly handsFree?: boolean;
+  readonly switchingMode?: boolean;
 }
 
 export interface VoiceTransport {
@@ -43,12 +48,6 @@ export type UiHandler = (
   input: JsonObject,
   signal: AbortSignal,
 ) => JsonValue | Promise<JsonValue>;
-
-type Connection = {
-  controller: AbortController;
-  link?: Awaited<ReturnType<VoiceTransport["open"]>>;
-  pending: Map<string, (status: Receipt) => void>;
-};
 
 type Turn = {
   id: string;
@@ -100,36 +99,6 @@ export function createVoiceClient(options: {
     update({ phase: "disconnected", status });
   }
 
-  async function request(
-    session: Connection,
-    packet: Exclude<BrowserPacket, { type: "ui-result" }>,
-    timeoutMs: number,
-  ) {
-    const { signal } = session.controller;
-    signal.throwIfAborted();
-    const link = session.link;
-    if (!link) throw new Error("Voice transport is closed");
-    const bytes = encodePacket(packet);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let onAbort: (() => void) | undefined;
-    try {
-      return await new Promise<Receipt>((resolve, reject) => {
-        onAbort = () => reject(signal.reason);
-        signal.addEventListener("abort", onAbort, { once: true });
-        timer = setTimeout(
-          () => reject(new Error("Voice worker timed out")),
-          timeoutMs,
-        );
-        session.pending.set(packet.id, resolve);
-        link.send(bytes).catch(reject);
-      });
-    } finally {
-      clearTimeout(timer);
-      session.pending.delete(packet.id);
-      if (onAbort) signal.removeEventListener("abort", onAbort);
-    }
-  }
-
   function receive(session: Connection, bytes: Uint8Array) {
     if (connection !== session) return;
     const packet = readWorkerPacket(bytes);
@@ -138,9 +107,38 @@ export function createVoiceClient(options: {
       session.pending.get(packet.id)?.(packet.status);
       return;
     }
-    const active = turn;
-    if (!active || packet.turn !== active.id || snapshot.phase !== "thinking")
+    if (packet.type === "speech-start") {
+      const link = session.link;
+      if (!link || !snapshot.handsFree || snapshot.switchingMode) return;
+      clearTurn();
+      turn = newTurn(packet.turn);
+      const { confirmation, deciding } = snapshot;
+      update({
+        handsFree: true,
+        phase: "listening",
+        status: "Listening…",
+        ...(deciding && confirmation && { deciding, confirmation }),
+      });
+      if (connection !== session || turn?.id !== packet.turn) return;
+      void sendScreen(link, packet.turn, options.getScreenContext);
       return;
+    }
+    const active = turn;
+    if (!active || packet.turn !== active.id) return;
+    if (packet.type === "speech-end") {
+      if (snapshot.handsFree)
+        update({
+          ...snapshot,
+          phase: "thinking",
+          status: "Waiting for reply…",
+        });
+      return;
+    }
+    if (packet.type === "turn-end") {
+      if (snapshot.handsFree) endTurn(packet.status);
+      return;
+    }
+    if (snapshot.phase !== "thinking") return;
     if (packet.type === "caption") {
       update(
         packet.role === "user"
@@ -156,42 +154,17 @@ export function createVoiceClient(options: {
         update({
           ...snapshot,
           confirmation: packet.confirmation,
-          deciding: false,
           decisionError: "",
         });
     } else if (active.uiCalls.size < 8 && !active.uiCalls.has(packet.id)) {
       active.uiCalls.add(packet.id);
-      void runUiAction(session, active, packet);
+      void sendUiResult(
+        session,
+        active.controller.signal,
+        actions.get(packet.name),
+        packet,
+      );
     }
-  }
-
-  async function runUiAction(
-    session: Connection,
-    active: Turn,
-    packet: { id: string; name: string; input: JsonObject },
-  ) {
-    const signal = AbortSignal.any([
-      active.controller.signal,
-      AbortSignal.timeout(4_000),
-    ]);
-    const envelope = {
-      type: "ui-result",
-      turn: active.id,
-      id: packet.id,
-    } as const;
-    let bytes: Uint8Array<ArrayBuffer>;
-    try {
-      const handler = actions.get(packet.name);
-      if (!handler) throw new Error("UI action unavailable");
-      signal.throwIfAborted();
-      const value = await handler(packet.input, signal);
-      signal.throwIfAborted();
-      const result: UiResult = { ok: true, value };
-      bytes = encodePacket({ ...envelope, result });
-    } catch {
-      bytes = encodePacket({ ...envelope, result: { ok: false } });
-    }
-    if (turn === active) await session.link?.send(bytes).catch(() => {});
   }
 
   async function connect() {
@@ -232,7 +205,7 @@ export function createVoiceClient(options: {
   async function finish() {
     const session = connection;
     const active = turn;
-    if (!session || !active) return;
+    if (!session || !active || snapshot.handsFree) return;
     active.released = true;
     if (snapshot.phase !== "listening") return;
     clearTimeout(active.timer);
@@ -251,29 +224,95 @@ export function createVoiceClient(options: {
       if (turn !== active) return;
       if (receipt !== "done" && receipt !== "silence" && receipt !== "failed")
         throw new Error("Unexpected turn receipt");
-      clearTurn();
-      const status = {
-        done: "Ready",
-        silence: "No speech detected",
-        failed: "Turn failed. Hold to try again.",
-      }[receipt];
-      update({ ...snapshot, phase: "ready", status });
+      endTurn(receipt);
     } catch {
       if (turn === active)
         close("Turn ended unexpectedly. Connect to try again.");
     }
   }
 
-  async function start() {
-    const session = connection;
-    if (!session?.link || snapshot.phase !== "ready" || snapshot.deciding)
-      return;
-    const active: Turn = {
-      id: crypto.randomUUID(),
+  function endTurn(result: TurnStatus) {
+    clearTurn();
+    const status = {
+      done: snapshot.handsFree ? "Hands-free ready" : "Ready",
+      silence: "No speech detected",
+      failed: "Turn failed. Try again.",
+      interrupted: "Reply interrupted",
+    }[result];
+    update({ ...snapshot, phase: "ready", status });
+  }
+
+  function newTurn(id: string): Turn {
+    return {
+      id,
       released: false,
       controller: new AbortController(),
       uiCalls: new Set(),
     };
+  }
+
+  async function setHandsFree(enabled: boolean) {
+    const session = connection;
+    const link = session?.link;
+    if (
+      !session ||
+      !link ||
+      snapshot.switchingMode ||
+      enabled === !!snapshot.handsFree ||
+      (enabled && snapshot.phase !== "ready")
+    )
+      return;
+    if (!enabled) {
+      link.microphone(false);
+      clearTurn();
+    }
+    update({
+      ...snapshot,
+      switchingMode: true,
+      status: enabled ? "Starting hands-free…" : "Stopping hands-free…",
+    });
+    try {
+      const status = await request(
+        session,
+        { type: "mode", id: crypto.randomUUID(), handsFree: enabled },
+        5_000,
+      );
+      if (connection !== session) return;
+      if (status === "ready") {
+        update({
+          ...snapshot,
+          handsFree: enabled,
+          switchingMode: false,
+          phase: "ready",
+          status: enabled ? "Hands-free ready" : "Ready",
+        });
+        if (connection === session) link.microphone(enabled);
+      } else if (enabled && status === "failed") {
+        update({
+          ...snapshot,
+          switchingMode: false,
+          status: "Hands-free unavailable",
+        });
+      } else {
+        throw new Error("Mode change rejected");
+      }
+    } catch {
+      if (connection === session)
+        close("Could not change microphone mode. Connect to try again.");
+    }
+  }
+
+  async function start() {
+    const session = connection;
+    if (
+      !session?.link ||
+      snapshot.phase !== "ready" ||
+      snapshot.deciding ||
+      snapshot.handsFree ||
+      snapshot.switchingMode
+    )
+      return;
+    const active = newTurn(crypto.randomUUID());
     turn = active;
     update({ phase: "starting", status: "Starting microphone…" });
     try {
@@ -313,7 +352,9 @@ export function createVoiceClient(options: {
     update({ ...snapshot, deciding: true, decisionError: "" });
     try {
       await options.decide(card, decision, session.controller.signal);
-      if (snapshot.confirmation !== card || connection !== session) return;
+      if (connection !== session) return;
+      if (snapshot.confirmation !== card)
+        return update({ ...snapshot, deciding: false });
       const {
         confirmation: _card,
         deciding: _busy,
@@ -322,11 +363,14 @@ export function createVoiceClient(options: {
       } = snapshot;
       update(state);
     } catch {
-      if (snapshot.confirmation === card && connection === session)
+      if (connection === session)
         update({
           ...snapshot,
           deciding: false,
-          decisionError: "Decision could not be verified. Try this card again.",
+          decisionError:
+            snapshot.confirmation === card
+              ? "Decision could not be verified. Try this card again."
+              : "",
         });
     }
   }
@@ -336,6 +380,7 @@ export function createVoiceClient(options: {
     disconnect: () => close("Disconnected. Connect to try again."),
     start,
     finish,
+    setHandsFree,
     decide,
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) {

@@ -39,3 +39,7 @@ const leave = await joinVoiceRoom({
 ```
 
 The speech adapter declares its training and retention policy and supplies `transcribe` and `synthesize`. The worker receives mono 16 kHz PCM and plays mono 24 kHz PCM. It emits captions as text is ready. It passes the screen snapshot to the model as data and waits for browser results before continuing UI tool turns. The worker emits the host's exact confirmation and reads it back. Cards submit the decision directly to the authenticated host. Call `leave()` when this worker session ends. [Local wiring](demo/server.mjs)
+
+Supply a room-local `SpeechDetector` to accept hands-free turns. On speech onset the worker drops queued playback and cancels the previous turn. Supply optional 24 kHz PCM `filler` for waits after recognition, and a `trace` callback for timing-only events. The screen round trip measures control traffic. The worker's reply audio mark measures frames queued for LiveKit.
+
+Provide `predictRead(screen)` to start a likely host read alongside recognition. The host allows only reads that require no confirmation, and the worker checks the live grant and recorded proposal when the model asks for the same action and inputs. Forward the optional `signal` from `send(command, signal)` to the host request so interruption can cancel pending transport work. [Host contract](../action-server/README.md)

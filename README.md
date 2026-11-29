@@ -90,7 +90,7 @@ The table records the design assumptions about providers and cost. Local timing 
 
 | Slot | Local default (RX 9070 XT, Windows) | Public demo (free hosted) |
 | --- | --- | --- |
-| VAD and turn taking | Silero VAD plus a small turn model, on CPU | Same |
+| VAD and turn taking | Silero voice activity detection and a short silence threshold, on CPU | Same |
 | Speech to text | whisper.cpp base.en on Vulkan for short English commands. Nemotron 0.6B on CPU remains the streaming comparison. | Deepgram ($200 free credit) |
 | LLM | llama.cpp server on Vulkan, Qwen3.5-9B (about 62 tokens/s on this card in one benchmark) | Groq free tier |
 | Voice | Kokoro on CPU | Kokoro or Deepgram (not Cartesia: its free plan bars commercial use) |
@@ -100,7 +100,7 @@ The table records the design assumptions about providers and cost. Local timing 
 
 AMD notes: Vulkan needs no ROCm and works on Windows. ROCm on Windows is partial; use WSL2 or Linux only if PyTorch or vLLM is needed. faster-whisper is CPU-only on AMD. Never attach the home PC as a CI runner to a public repo.
 
-### Run the push-to-talk demo on Windows
+### Run the local voice demo on Windows
 
 With Node 24 and the pinned pnpm, run from the repository root on the RX 9070 XT PC:
 
@@ -110,9 +110,9 @@ pnpm build
 .\bench\windows.ps1 -VoiceDemo -Prepare
 ```
 
-On later launches use `.\bench\windows.ps1 -VoiceDemo`. Open the full local link printed by the launcher in Chrome or Edge, select **Connect microphone**, and allow access. Hold **Hold to talk** or the space bar, speak, then release. Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
+On later launches use `.\bench\windows.ps1 -VoiceDemo`. Run with `-Prepare` once if upgrading a cache created before Session 9. Open the full local link printed by the launcher in Chrome or Edge, select **Connect microphone**, and allow access. Hold **Hold to talk** or the space bar, speak, then release. To keep listening between turns, select **Hands-free listening**, speak and pause. Speak again during a reply to interrupt it. Select the hands-free button again to mute, or leave the tab to disconnect. Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
 
-Try “What view is open?” to use screen context, “Show tomorrow” to switch tabs and return the displayed view to the model, or “Rename the board to Reception” to see and hear the proposed change. Select **Confirm** or **Decline** on the exact proposal. The board and its journal are for the local demo. The page shows both speakers' captions as text becomes available.
+Try “What is the name of this board?” to use a prefetched host read, “Show tomorrow” to switch tabs and return the displayed view to the model, or “Rename the board to Reception” to see and hear the proposed change. Select **Confirm** or **Decline** on the exact proposal. A slow hands-free reply can start with a short “One moment.” The launcher prints each turn's trace, including endpoint delay, recognition, model tokens, tool time, synthesis, worker audio and a screen-message round trip. The board and its journal are for the local demo. The page shows both speakers' captions as text becomes available.
 
 The launcher starts Qwen, a private LiveKit room, the Node voice worker and a page for one local listener. The browser and worker exchange audio and turn messages through LiveKit. The demo sends card decisions to the local host action server. Use ports 7870 and 7880–7882 on the demo PC. First-time preparation also installs the [benchmark assets](#reproduce-the-local-benchmark). For app setup, see the [browser SDK guide](packages/browser-sdk/README.md).
 
@@ -171,7 +171,7 @@ A suggested order. Codex can split, merge or reorder sessions, but each one ends
 7. **S6, agent core in text:** LLM tool loop over the local OpenAI-compatible server; text eval harness in CI. Gate: scenario evals pass.
 8. **S7, voice:** LiveKit Node agent with local STT and voice, push-to-talk web client. Gate: end-to-end voice demo on the PC.
 9. **S8, browser SDK:** captions, confirm card, screen context, two-way UI actions, React hooks. Gate: browser SDK and host confirmation scenarios pass.
-10. **S9, hands-free:** turn detection, barge-in, fillers, prefetch, latency breakdown in traces.
+10. **S9, hands-free:** turn detection, barge-in, fillers, prefetch, latency breakdown in traces. The gate requires synthetic browser speech to complete a hands-free turn, interrupt an active reply and preserve confirmation, with stage timings recorded.
 11. **S10, sample app and hosted demo:** free hosted config, deploy.
 12. **S11, benchmark and README:** public benchmark, demo video, quickstart.
 

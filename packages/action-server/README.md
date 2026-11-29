@@ -53,7 +53,7 @@ Mount `server.handle` as a Fetch-style POST handler. Authenticate each call usin
 
 Send JSON such as `{"operation":"propose","request":"r1","action":"renameItem","input":{"itemId":"42","newName":"Desk lamp"}}`. Display the returned action and input. Mount `server.handleUser` behind the host’s trusted interaction route with its session and CSRF checks. Restrict that route to the user interaction channel. After an explicit yes or no, send `decide` there with the request key, displayed proposal ID and decision. A confirmed `undo` uses the same fields and requires yes.
 
-Use `revise` with the current proposal ID, action and new input to get a fresh prompt. An ordinary read uses `execute` with the proposal ID. Reuse the request key on retries. `status` and `audit` take only the operation and request key. Check the returned execution and undo states for the host outcome.
+Use `revise` with the current proposal ID, action and new input to get a fresh prompt. An ordinary read uses `execute` with the proposal ID. The worker can send `prefetch` with the fields of `propose` to execute an authorized read whose confirmation policy is `"none"`. Reuse the request key on retries. `status` and `audit` take the operation and request key. Check the returned execution and undo states for the host outcome.
 
 Each authenticated tenant/user pair has its own SQLite file. Preserve it across restarts. For existing dedicated journals, migrate each closed file to the hex SHA-256 of UTF-8 `JSON.stringify([tenantId, userId])` with a `.sqlite` suffix before accepting retries. The low-level `openActionExecutor` API remains available for trusted host code and recovery after worker loss.
 

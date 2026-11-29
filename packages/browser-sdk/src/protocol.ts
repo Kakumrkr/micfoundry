@@ -24,6 +24,8 @@ export type BrowserPacket =
   | { type: "ready"; id: string }
   | { type: "finish"; id: string; turn: string }
   | { type: "start"; id: string; screen: JsonObject }
+  | { type: "mode"; id: string; handsFree: boolean }
+  | { type: "screen"; id: string; turn: string; screen: JsonObject }
   | { type: "ui-result"; turn: string; id: string; result: UiResult };
 
 export type Receipt =
@@ -40,6 +42,9 @@ export type WorkerEvent =
 
 export type WorkerPacket =
   | { type: "receipt"; id: string; status: Receipt }
+  | { type: "speech-start"; turn: string }
+  | { type: "speech-end"; turn: string }
+  | { type: "turn-end"; turn: string; status: TurnStatus }
   | (WorkerEvent & { turn: string })
   | {
       type: "ui-call";
@@ -48,6 +53,17 @@ export type WorkerPacket =
       name: string;
       input: JsonObject;
     };
+
+export type TurnStatus = "done" | "silence" | "failed" | "interrupted";
+
+function turnStatus(value: unknown): value is TurnStatus {
+  return (
+    value === "done" ||
+    value === "silence" ||
+    value === "failed" ||
+    value === "interrupted"
+  );
+}
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -91,6 +107,19 @@ export function readBrowserPacket(data: Uint8Array): BrowserPacket | undefined {
   switch (value.type) {
     case "ready":
       return { type: value.type, id: value.id };
+    case "mode":
+      if (typeof value.handsFree === "boolean")
+        return { type: "mode", id: value.id, handsFree: value.handsFree };
+      return;
+    case "screen":
+      if (id(value.turn) && object(value.screen))
+        return {
+          type: "screen",
+          id: value.id,
+          turn: value.turn,
+          screen: value.screen as JsonObject,
+        };
+      return;
     case "finish":
       if (id(value.turn))
         return { type: "finish", id: value.id, turn: value.turn };
@@ -140,6 +169,13 @@ export function readWorkerPacket(data: Uint8Array): WorkerPacket | undefined {
   }
   if (!id(value.turn)) return;
   switch (value.type) {
+    case "speech-start":
+    case "speech-end":
+      return { type: value.type, turn: value.turn };
+    case "turn-end":
+      if (turnStatus(value.status))
+        return { type: "turn-end", turn: value.turn, status: value.status };
+      return;
     case "caption":
       if (
         (value.role === "user" || value.role === "assistant") &&

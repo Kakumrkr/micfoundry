@@ -1,4 +1,5 @@
 import type { ActionInputSchema } from "@voice-toolkit/action-server";
+import { readModelStream } from "./model-stream.js";
 
 export interface Tool {
   name: string;
@@ -96,6 +97,7 @@ export function localModel(options: {
       messages: Message[],
       tools: readonly Tool[],
       signal?: AbortSignal,
+      firstToken?: () => void,
     ) {
       const timeout = AbortSignal.timeout(60_000);
       const request = new Request(url, {
@@ -108,6 +110,7 @@ export function localModel(options: {
           messages,
           temperature: 0,
           parallel_tool_calls: false,
+          ...(firstToken && { stream: true }),
           tools: tools.map(({ name, description, inputSchema }) => ({
             type: "function",
             function: { name, description, parameters: inputSchema },
@@ -117,7 +120,14 @@ export function localModel(options: {
       const response = await (options.transport ?? fetch)(request);
       if (!response.ok)
         throw new Error(`Local model returned HTTP ${response.status}`);
-      return parseReply(await response.json());
+      const streamed =
+        firstToken &&
+        response.headers.get("content-type")?.startsWith("text/event-stream");
+      return parseReply(
+        streamed
+          ? await readModelStream(response, firstToken)
+          : await response.json(),
+      );
     },
   };
 }

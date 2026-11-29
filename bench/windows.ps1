@@ -11,7 +11,7 @@ $node24 = Get-Command node.exe -All | Where-Object { (& $_.Source --version) -li
 if (!$node24) { throw 'Put Node 24 on PATH before starting the benchmark.' }
 if ($Prepare) {
     foreach ($asset in (Get-Content -Raw bench/windows-assets.json | ConvertFrom-Json)) {
-        if ($asset.file -eq 'livekit.zip' -and !$VoiceDemo) { continue }
+        if ($asset.file -in @('livekit.zip', 'silero_vad.onnx') -and !$VoiceDemo) { continue }
         $path = Join-Path $cache $asset.file
         if (!(Test-Path $path) -or (Get-FileHash $path).Hash -ne $asset.sha256) {
             curl.exe --fail --location --silent --show-error --retry 2 --output "$path.partial" $asset.url
@@ -29,8 +29,8 @@ if ($Prepare) {
     if ($LASTEXITCODE -ne 0) { throw 'Native benchmark tool installation failed.' }
 }
 
-if ($VoiceDemo -and !(Test-Path "$cache/livekit-server.exe")) {
-    throw 'Run .\bench\windows.ps1 -VoiceDemo -Prepare to install the local room server.'
+if ($VoiceDemo -and (!(Test-Path "$cache/livekit-server.exe") -or !(Test-Path "$cache/silero_vad.onnx"))) {
+    throw 'Run .\bench\windows.ps1 -VoiceDemo -Prepare to install the local room server and speech detector.'
 }
 $gpu = Get-CimInstance Win32_VideoController | Where-Object Name -match 'RX 9070 XT' | Select-Object -First 1
 if (!$gpu) { throw 'This baseline requires the RX 9070 XT.' }

@@ -1,0 +1,113 @@
+import { createInterface } from "node:readline";
+import { Readable } from "node:stream";
+
+type Delta = {
+  role?: string;
+  content?: string | null;
+  tool_calls?: {
+    index: number;
+    id?: string;
+    type?: string;
+    function?: { name?: string; arguments?: string };
+  }[];
+};
+
+export async function readModelStream(
+  response: Response,
+  firstToken: () => void,
+) {
+  if (!response.body) throw new Error("Missing model response stream");
+  const input = Readable.fromWeb(response.body);
+  const lines = createInterface({ input, crlfDelay: Infinity });
+  let done = false;
+  let tokenSeen = false;
+  let finish: string | undefined;
+  let content = "";
+  let call:
+    | {
+        id: string;
+        type?: string;
+        function: { name: string; arguments: string };
+      }
+    | undefined;
+  try {
+    for await (const line of lines) {
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (data === "[DONE]") {
+        done = true;
+        break;
+      }
+      const packet = JSON.parse(data) as {
+        choices: {
+          index: number;
+          delta: Delta;
+          finish_reason?: string | null;
+        }[];
+      };
+      if (
+        !Array.isArray(packet?.choices) ||
+        packet.choices.length > 1 ||
+        packet.choices.some(({ index }) => index !== 0)
+      )
+        throw new Error("Invalid streamed model choice");
+      const choice = packet.choices[0];
+      if (!choice) continue;
+      const { delta, finish_reason: reason } = choice;
+      if (
+        finish ||
+        !delta ||
+        (delta.role !== undefined && delta.role !== "assistant") ||
+        (delta.content != null && typeof delta.content !== "string")
+      )
+        throw new Error("Invalid streamed model delta");
+      content += delta.content ?? "";
+      let hasToken = !!delta.content;
+      if (delta.tool_calls !== undefined) {
+        if (!Array.isArray(delta.tool_calls) || delta.tool_calls.length > 1)
+          throw new Error("Expected one streamed tool call");
+        for (const fragment of delta.tool_calls) {
+          if (
+            fragment.index !== 0 ||
+            (fragment.type !== undefined && fragment.type !== "function") ||
+            (fragment.id !== undefined && typeof fragment.id !== "string") ||
+            (fragment.function?.name !== undefined &&
+              typeof fragment.function.name !== "string") ||
+            (fragment.function?.arguments !== undefined &&
+              typeof fragment.function.arguments !== "string")
+          )
+            throw new Error("Invalid streamed tool call");
+          call ??= { id: "", function: { name: "", arguments: "" } };
+          if (fragment.type) call.type = fragment.type;
+          call.id += fragment.id ?? "";
+          call.function.name += fragment.function?.name ?? "";
+          call.function.arguments += fragment.function?.arguments ?? "";
+          hasToken ||= !!(
+            fragment.function?.name || fragment.function?.arguments
+          );
+        }
+      }
+      if (!tokenSeen && hasToken) {
+        tokenSeen = true;
+        firstToken();
+      }
+      if (reason) finish = reason;
+    }
+  } finally {
+    lines.close();
+    input.destroy();
+  }
+  if (!done || !finish) throw new Error("Incomplete model response stream");
+  return {
+    choices: [
+      {
+        finish_reason: finish,
+        message: {
+          role: "assistant",
+          content,
+          tool_calls: call ? [call] : undefined,
+        },
+      },
+    ],
+  };
+}

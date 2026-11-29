@@ -109,6 +109,7 @@ export function createActionServer(options: Options) {
       if (!nonempty(key)) throw new Rejection(400, "Request key required");
       const fields = ["operation", "request"];
       switch (operation) {
+        case "prefetch":
         case "revise":
         case "propose":
           if (!nonempty(action) || !object(input))
@@ -135,6 +136,7 @@ export function createActionServer(options: Options) {
           throw new Rejection(400, "Invalid operation");
       }
       if (
+        operation !== "prefetch" &&
         operation !== "propose" &&
         operation !== "status" &&
         operation !== "audit"
@@ -145,6 +147,11 @@ export function createActionServer(options: Options) {
       }
       if (!Object.keys(data).every((field) => fields.includes(field)))
         throw new Rejection(400, "Unexpected field");
+      if (operation === "prefetch") {
+        const policy = options.manifest.checkProposal(action as string, input);
+        if (policy.effect !== "read" || policy.confirmation !== "none")
+          throw new Rejection(403, "Prefetch requires an unconfirmed read");
+      }
 
       const owner = createHash("sha256")
         .update(JSON.stringify([user.tenantId, user.userId]))
@@ -170,6 +177,11 @@ export function createActionServer(options: Options) {
           return respond(
             executor.propose(key, action as string, input as Input),
           );
+        if (operation === "prefetch") {
+          request.signal.throwIfAborted();
+          const state = executor.propose(key, action as string, input as Input);
+          return respond(await executor.execute(key, state.proposal));
+        }
         const state = executor.status(key);
         allows(state.action);
         // Pin authorization to the exact revision even when another connection revises it.

@@ -7,7 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { localModel } from "../dist/index.js";
 import { createVoiceReply, joinVoiceRoom } from "../dist/voice-room.js";
 import { createDemoHost, uiTools } from "./host.mjs";
-import { localSpeech } from "./local-speech.mjs";
+import { localDetector, localSpeech } from "./local-speech.mjs";
 
 const base = "http://127.0.0.1:7870";
 const url = "ws://127.0.0.1:7880";
@@ -57,11 +57,18 @@ for (let attempt = 0; ; attempt++) {
   await delay(100);
 }
 const speech = await localSpeech();
+const filler = await speech.synthesize(
+  "One moment.",
+  AbortSignal.timeout(10_000),
+);
 const host = createDemoHost({ base, access });
 await joinVoiceRoom({
   url,
   token: token("worker"),
   listener: "listener",
+  detector: localDetector(),
+  filler,
+  trace: (record) => console.log(JSON.stringify(record)),
   reply: createVoiceReply({
     speech,
     model: localModel({
@@ -72,6 +79,10 @@ await joinVoiceRoom({
     tools: host.tools,
     uiTools,
     send: host.send,
+    predictRead: (screen) =>
+      typeof screen.view === "string"
+        ? { action: "readBoard", input: { view: screen.view } }
+        : undefined,
   }),
 });
 const files = new Map([
@@ -89,6 +100,7 @@ const files = new Map([
 for (const module of [
   "index",
   "client",
+  "connection",
   "confirmation-card",
   "livekit",
   "protocol",
