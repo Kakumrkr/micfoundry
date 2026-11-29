@@ -37,7 +37,7 @@ Cloudflare Pages, LiveKit Cloud, Deepgram and Groq | Planned demo setup. Pages s
 
 **Package** | **What works today**
 --- | ---
-`action-server` | Checks the host session and action permissions on each request. Keeps separate proposal, result and audit records for each user in each workplace.
+`action-server` | Checks the host session and permissions. Hosts can match a name against visible records, clarify which record was meant and turn workplace dates and times into exact instants. Each user’s proposals, results and audit history stay within their workplace.
 `agent-core` | Package skeleton. The separate local benchmark can already recognize a synthetic staff request, generate a reply and speak it.
 `browser-sdk` | Package skeleton. The staff microphone and confirmation card are planned.
 
@@ -57,7 +57,10 @@ Kokoro and ONNX Runtime | Generate the test voices and speak the model’s reply
 
 ```mermaid
 flowchart LR
-    H["Host verifies the session and current permissions"] --> A
+    H["Host verifies the session and current permissions"] --> R["Look up visible records and resolve workplace time when needed"]
+    R -->|Multiple matches| Q["Ask which record or time the user means"]
+    Q --> R
+    R -->|Details resolved| A
     A["Save the proposal in this workplace and user’s journal"] --> B["Show the exact inputs"]
     B -->|Correction| A
     B -->|No| C["Cancel"]
@@ -70,6 +73,8 @@ flowchart LR
 **What the safety tests checked.** Two connections retried the same confirmed rename and undo. The handler changed the item once and restored its original name once. A correction invalidated the previous confirmation. Tests also checked decline, sensitive reads, undo expiry and the order of audit events. In a separate test a worker exited after changing a file. The surviving host could report the uncertain outcome and a retry left the file untouched. [Safety tests](packages/action-server/test/execution.test.mjs)
 
 **What the access tests checked.** A second workplace reused the same user ID and request key. It could start its own proposal, while the first workplace’s status, audit and confirmation stayed private. Another user in the same workplace was also denied. Removing an action permission blocked a pending confirmation. The example host rejected a record ID from the other workplace and left the record untouched. [Mounted server tests](packages/action-server/test/server.test.mjs)
+
+**What the resolver tests checked.** Two people named Priya produce two choices. “The second one” selects the person shown second even if the list has since reordered. A person who disappears from the user’s records cannot be selected. At the same instant, “today” can mean Sunday in Chicago and Monday in Kathmandu. When clocks change, a skipped time needs a correction and a repeated time gives two possible instants. [Resolver tests](packages/action-server/test/resolvers.test.mjs)
 
 **How we measured a turn on this PC**
 
@@ -92,4 +97,4 @@ flowchart LR
 
 Voice generation accounts for most of the wait. The local run already exceeds our 0.8 s median and 1.5 s p95 goals, before browser audio, turn detection or app actions enter the picture. [Measured trials](bench/results/rx-9070-xt.json) · [Run it again](README.md#reproduce-the-local-benchmark)
 
-**Next milestone.** Session 5 will match spoken names to workplace records, ask when two records match, and interpret dates and times in the workplace’s time zone. Resolver tests are the next gate. The synthesis delay remains open for voice integration.
+**Next milestone.** Session 6 will connect the local language model to the action server in a text conversation. The gate is a set of replayable scenarios that check which action the model proposes and what happens in the host app. Speech synthesis latency remains open for voice integration.
