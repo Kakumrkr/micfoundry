@@ -28,7 +28,6 @@ jobs:
         run: |
           docker build --tag voice-toolkit-demo .
           docker run --detach --name voice-toolkit-demo --publish 127.0.0.1:7870:7870 \
-            --env PUBLIC_ORIGIN=https://example.invalid \
             --env LIVEKIT_URL=wss://example.invalid --env LIVEKIT_API_KEY=test --env LIVEKIT_API_SECRET=test \
             --env DEEPGRAM_API_KEY=test --env GROQ_API_KEY=test --env GROQ_ZERO_DATA_RETENTION=true \
             --env DEMO_INVITE=demo-test-invite-00000000000000000000 voice-toolkit-demo

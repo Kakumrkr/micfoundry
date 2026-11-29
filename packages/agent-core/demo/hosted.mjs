@@ -72,7 +72,9 @@ const demo = hostedDemo({
     });
   },
 });
-const address = origin.protocol === "https:" ? "0.0.0.0" : "127.0.0.1";
+const address =
+  process.env.BIND_ADDRESS ??
+  (origin.protocol === "https:" ? "0.0.0.0" : "127.0.0.1");
 demo.server.listen(port, address, () =>
   console.log(`Demo available at ${origin.origin}`),
 );
