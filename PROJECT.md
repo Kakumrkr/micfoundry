@@ -33,31 +33,33 @@ Cloudflare Pages, LiveKit Cloud, Deepgram and Groq | Planned demo setup. Pages s
 
 ## What have we built so far?
 
-**A signed-in staff member can now carry out a confirmed change in text through their host app.** An inventory app can show the proposed item and new name, record the user's yes and rename the item once. If the user edits the name, the earlier yes no longer works. After a reconnect, the host can look up what happened and offer undo when the action supports it. [Host integration example](packages/action-server/README.md)
+**You can now hold a button in a browser on this PC, ask a question and hear the local model answer.** The demo runs one private room with microphone access and no host actions. [Launch the demo](README.md#run-the-push-to-talk-demo-on-windows)
+
+A signed-in staff member can also carry out a confirmed change in text through their host app. An inventory app can show the proposed item and new name, record the user's yes and rename the item once. If the user edits the name, the earlier yes no longer works. After a reconnect, the host can look up what happened and offer undo when the action supports it. [Host integration example](packages/action-server/README.md)
 
 **Package** | **What works today**
 --- | ---
 `action-server` | Checks the host session and permissions. Hosts can match a name against visible records, clarify which record was meant and turn workplace dates and times into exact instants. Each user’s proposals, results and audit history stay within their workplace.
 `agent-core` | Sends a staff member’s text and available actions to local Qwen. It can look up an item, use the returned ID in a rename proposal and hand the exact change to the host for confirmation. [Run a text turn](packages/agent-core/README.md)
-`browser-sdk` | Package skeleton. The staff microphone and confirmation card are planned.
+`browser-sdk` | The demo page connects a microphone, sends speech while the button or space bar is held and plays the reply.
 
 **Technology in use today** | **What it already does for us**
 --- | ---
-pnpm 11.25 and its lockfile | Manage all three packages in one repository and install the same dependency versions locally and in CI.
-TypeScript and `@types/node` | Check the types used in the code before it runs. TypeScript compiles the packages to JavaScript. The Node definitions also catch mistakes when our check scripts use Node’s APIs.
-Node.js 24 and its test runner | Run the scripts and check the documentation rules, dependency licenses and published benchmark calculations.
+Node 24, TypeScript and pnpm | Build the packages and run the same checks locally and in CI.
 JSON Schema and Ajv | The app describes the fields an action accepts. Ajv reads those rules and checks proposed values against them.
 SQLite in Node.js | Keeps a local record of each proposal, its current status and its audit history. A worker reopening the same file can see whether execution already started.
 Model Context Protocol (MCP) | Gives clients a standard way to discover an action’s name, description and accepted fields.
-Biome | Checks the code for lint problems, such as suspicious or error-prone patterns.
-Git, GitHub and GitHub Actions | Git records changes, GitHub hosts the repository, and Actions runs the same checks on fresh Windows and Linux machines.
 whisper.cpp and Nemotron | Recognize the same four synthetic appointment requests. Whisper uses the Radeon GPU through Vulkan. Nemotron listens in small chunks on the Ryzen CPU through sherpa-onnx, a local speech runtime.
 llama.cpp and Qwen3.5-9B | Run the language model on the Radeon GPU. For this test it asks a short clarifying question about the recognized request.
 Kokoro and ONNX Runtime | Generate the test voices and speak the model’s reply on the CPU. The script records when the first audio becomes available and discards the audio after the run.
 
 ```mermaid
 flowchart LR
-    T["Staff member types a request"] --> M["Local model proposes a lookup"]
+    V["Hold to talk in browser"] --> L["LiveKit carries microphone audio to worker"]
+    L --> W["Whisper recognizes the request"]
+    W --> QW["Qwen answers the local demo question"]
+    QW --> K["Kokoro speaks through LiveKit to browser"]
+    T["Staff member types a host request"] --> M["Local model proposes a lookup"]
     M --> H["Host verifies the session and current permissions"]
     H --> R["Look up visible records and resolve workplace time when needed"]
     R -->|Multiple matches| Q["Ask which record or time the user means"]
@@ -93,4 +95,6 @@ Voice generation accounts for most of the wait. The local run already exceeds ou
 
 **What the text scenarios checked.** On this PC, Qwen looked up “Desk lamp” and used the returned item ID to propose “Reading lamp.” The test host checked the exact proposal, confirmed it twice and observed one rename. CI replays scripted model replies through the same worker and host. It also checks that declining leaves the item unchanged and an ordinary lookup returns text. [Text scenarios](packages/agent-core/test/text.test.mjs)
 
-**Next milestone.** Session 7 connects the LiveKit worker, local speech recognition and synthesis to a push-to-talk web client. The gate is an end-to-end voice demo on this PC. Speech synthesis latency remains open.
+**What the voice demo checked.** Chrome sent a synthetic microphone saying “Say hello.” The browser received “Hello, how can I assist you today?” A second turn worked on the same connection. Release to first decoded reply audio took 3.57 s and 3.52 s. Physical microphone and speaker quality remain untested.
+
+**Next milestone.** Session 8 turns the browser demo into a reusable SDK with captions, a confirmation card, screen context, two-way UI actions and React hooks. Speech synthesis latency remains open.

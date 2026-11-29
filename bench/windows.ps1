@@ -1,6 +1,7 @@
 param(
     [switch]$Prepare,
     [switch]$TextEval,
+    [switch]$VoiceDemo,
     [ValidateRange(1, 100)][int]$Rounds = 5
 )
 $ErrorActionPreference = 'Stop'
@@ -10,6 +11,7 @@ $node24 = Get-Command node.exe -All | Where-Object { (& $_.Source --version) -li
 if (!$node24) { throw 'Put Node 24 on PATH before starting the benchmark.' }
 if ($Prepare) {
     foreach ($asset in (Get-Content -Raw bench/windows-assets.json | ConvertFrom-Json)) {
+        if ($asset.file -eq 'livekit.zip' -and !$VoiceDemo) { continue }
         $path = Join-Path $cache $asset.file
         if (!(Test-Path $path) -or (Get-FileHash $path).Hash -ne $asset.sha256) {
             curl.exe --fail --location --silent --show-error --retry 2 --output "$path.partial" $asset.url
@@ -27,6 +29,9 @@ if ($Prepare) {
     if ($LASTEXITCODE -ne 0) { throw 'Native benchmark tool installation failed.' }
 }
 
+if ($VoiceDemo -and !(Test-Path "$cache/livekit-server.exe")) {
+    throw 'Run .\bench\windows.ps1 -VoiceDemo -Prepare to install the local room server.'
+}
 $gpu = Get-CimInstance Win32_VideoController | Where-Object Name -match 'RX 9070 XT' | Select-Object -First 1
 if (!$gpu) { throw 'This baseline requires the RX 9070 XT.' }
 $devices = & "$cache/llama-server.exe" --list-devices 2>&1 | Out-String
@@ -35,7 +40,7 @@ $portFinder = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loop
 $portFinder.Start()
 $port = $portFinder.LocalEndpoint.Port
 $portFinder.Stop()
-$modelOptions = if ($TextEval) { @('--jinja', '-c', '4096') } else { @('-c', '2048') }
+$modelOptions = if ($VoiceDemo) { @('--jinja', '-c', '4096', '--log-disable') } elseif ($TextEval) { @('--jinja', '-c', '4096') } else { @('-c', '2048') }
 $server = Start-Process -FilePath "$cache/llama-server.exe" -WorkingDirectory $cache -WindowStyle Hidden -PassThru `
     -ArgumentList (@('-m','qwen.gguf','--alias','local-qwen','--host','127.0.0.1','--port',$port,'--device','Vulkan0','-ngl','99','-np','1','--reasoning','off') + $modelOptions) `
     -RedirectStandardError "$cache/server-$port.log" -RedirectStandardOutput "$cache/server-$port.out"
@@ -49,7 +54,9 @@ try {
         if ([DateTime]::UtcNow -gt $deadline) { throw 'Model server startup timed out.' }
         Start-Sleep -Milliseconds 500
     } while ($true)
-    if ($TextEval) {
+    if ($VoiceDemo) {
+        & $node24.Source packages/agent-core/demo/server.mjs "$base/v1/chat/completions"
+    } elseif ($TextEval) {
         $previousEndpoint = $env:TEXT_EVAL_ENDPOINT
         try {
             $env:TEXT_EVAL_ENDPOINT = "$base/v1/chat/completions"

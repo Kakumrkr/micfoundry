@@ -29,3 +29,9 @@ This settles the storage choice for Session 3 without adding a package.
 The worker uses the action-server workspace package for shared proposal and schema types. Node fetch carries model and host requests.
 Replay model responses against the real host journal in CI and run the same inventory scenario against local Qwen for inference evidence.
 This replaces the agent-core skeleton without introducing a third-party runtime dependency.
+
+## 2026-11-29 — Local push-to-talk media
+
+Use LiveKit Server, livekit-client and @livekit/rtc-node for a private room on the demo PC. The worker uses LiveKit’s RTC primitives so the button controls the turn boundary directly.
+Reuse the benchmark speech bindings and the text worker. The demo grants access to one local listener and exposes no host actions.
+The license check accepts the zero-clause BSD license and conjunctions only when every required license is allowed.

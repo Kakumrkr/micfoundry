@@ -1,5 +1,11 @@
 [
   {
+    "file": "livekit.zip",
+    "url": "https://github.com/livekit/livekit/releases/download/v1.13.11/livekit_1.13.11_windows_amd64.zip",
+    "sha256": "5d071ea43339f0140d24a66f0b2ff8a7bf6c4d0dceb19b30abca835670213667",
+    "unpack": true
+  },
+  {
     "file": "llama.zip",
     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12818/llama-b12818-bin-win-vulkan-x64.zip",
     "sha256": "b4ae261e98b2d74a2fa2167175d5f5441a3219fb2592228d207223cb5e961982",

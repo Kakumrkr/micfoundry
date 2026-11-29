@@ -94,11 +94,25 @@ The table records the design assumptions about providers and cost. Local timing 
 | Speech to text | whisper.cpp base.en on Vulkan for short English commands. Nemotron 0.6B on CPU remains the streaming comparison. | Deepgram ($200 free credit) |
 | LLM | llama.cpp server on Vulkan, Qwen3.5-9B (about 62 tokens/s on this card in one benchmark) | Groq free tier |
 | Voice | Kokoro on CPU | Kokoro or Deepgram (not Cartesia: its free plan bars commercial use) |
-| Media and agent | LiveKit Cloud free plan; agent worker on the home PC | Agent deployed on LiveKit Cloud free plan (1,000 agent minutes a month, 5 concurrent, 10 to 20 s cold start) |
+| Media and agent | LiveKit Server and Node voice worker on the home PC | Agent deployed on LiveKit Cloud free plan (1,000 agent minutes a month, 5 concurrent, 10 to 20 s cold start) |
 | Frontend | Local dev server | Cloudflare Pages |
 | CI | GitHub Actions, free for a public repo, no GPU | Evals use tiny CPU models or Groq free |
 
 AMD notes: Vulkan needs no ROCm and works on Windows. ROCm on Windows is partial; use WSL2 or Linux only if PyTorch or vLLM is needed. faster-whisper is CPU-only on AMD. Never attach the home PC as a CI runner to a public repo.
+
+### Run the push-to-talk demo on Windows
+
+With Node 24 and the pinned pnpm, run from the repository root on the RX 9070 XT PC:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm build
+.\bench\windows.ps1 -VoiceDemo -Prepare
+```
+
+On later launches use `.\bench\windows.ps1 -VoiceDemo`. Open the full local link printed by the launcher in Chrome or Edge, select **Connect microphone**, and allow access. Hold **Hold to talk** or the space bar, say “Say hello.”, then release and listen. Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
+
+The launcher starts Qwen, a private LiveKit room, the Node voice worker and a page for one local listener. The browser and worker exchange microphone and reply audio over WebRTC. The worker keeps the turn in memory and uses the text pipeline with an empty action list. Use ports 7870 and 7880–7882 on the demo PC. First-time preparation also installs the [benchmark assets](#reproduce-the-local-benchmark).
 
 ### Reproduce the local benchmark
 

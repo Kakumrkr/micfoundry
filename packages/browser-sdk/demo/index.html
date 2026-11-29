@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice toolkit · Local demo</title>
+<style>
+:root{color-scheme:dark;font:18px/1.5 "Segoe UI",sans-serif;background:#17231f;color:#f0f5ea}
+main{max-width:32rem;margin:16vh auto;padding:2rem}h1{font-size:2.7rem;line-height:1.1}
+button{font:inherit;font-weight:600;padding:.8rem 1.3rem;border:0;border-radius:.5rem;background:#c3ef99;color:#11251e;touch-action:none;user-select:none}
+button:disabled{opacity:.55}button[aria-pressed=true]{background:#ffc493}#status{min-height:1.5em}audio{display:none}
+</style></head><body><main><h1>Push to talk</h1><p>Connect your microphone, then hold the button or space bar while you speak. Try “Say hello.”</p>
+<button type="button" id="connect">Connect microphone</button><button type="button" id="talk" hidden aria-pressed="false">Hold to talk</button>
+<p id="status" role="status">Local voice demo</p></main><script src="/livekit.js"></script><script type="module" src="/client.js"></script></body></html>

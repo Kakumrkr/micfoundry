@@ -52,6 +52,8 @@ test("dependency licenses require an approved grant", () => {
     "BSD-2-Clause",
     "BSD-3-Clause",
     "(MIT OR Apache-2.0)",
+    "(Apache-2.0 AND BSD-3-Clause)",
+    "0BSD",
   ]) {
     assert.deepEqual(checkLicenses({ [license]: packages }), []);
   }
