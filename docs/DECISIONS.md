@@ -52,3 +52,9 @@ The worker keeps button-driven recording available and uses a short silence thre
 Use Render Free Docker hosting for the page, persistent room connection and trusted decision route. LiveKit Cloud carries media, Deepgram handles speech with model improvement disabled, and Groq runs GPT-OSS 20B with Zero Data Retention.
 Invite links, room and journal isolation, and short session limits keep the sample board usable on limited free quotas.
 Replaces the planned Cloudflare Pages and LiveKit Cloud agent split. Reuses the workspace packages and Node APIs without adding dependencies.
+
+## 2026-11-30 — Standalone open-source v2
+
+The toolkit stands alone as an open-source project, with a salon desk sample in a private `salon-desk` workspace package (seeded in-memory `node:sqlite` practice data, no new dependency), memory for one page session, spoken confirmation and streaming replies. It adds ghost previews, spoken undo, voice devtools and a manifest safety check.
+The owner's budget stays at $0 (local models, free plans and the Deepgram signup credit); adopters bring their own provider keys.
+Replaces the goal of serving one specific product as the first host, and the board as the main sample.

@@ -11,6 +11,9 @@
       "path": "./packages/browser-sdk"
     },
     {
+      "path": "./packages/salon-desk"
+    },
+    {
       "path": "./scripts"
     }
   ]

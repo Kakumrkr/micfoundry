@@ -1,10 +1,10 @@
 # Voice toolkit
 
-Nov 27, 2026 · @Rama Krishna Rao Kakumani
+Nov 30, 2026 · @Rama Krishna Rao Kakumani
 
 Build an open, TypeScript-first toolkit that lets a web app's signed-in users talk to it, and lets it safely do real work in that app as that user. The voice pipe is mostly solved in open source; the gap is the action layer around it. This brief fixes the decisions and the boundaries. Implementation details are left for Codex to work out, session by session.
 
-**Keep v1 small:** Pepper staff commands, one sample app, a live demo and a public benchmark. Scope is the main risk on this project.
+**v1 is done:** the safe action layer, voice, the browser SDK, a board sample, a hosted demo and a benchmark. **Keep v2 small:** a salon desk sample with practice data, memory for the page session, spoken confirmation, streaming replies, the four signature features below and an open-source release. Scope is the main risk on this project.
 
 ## Working from this brief
 
@@ -23,11 +23,12 @@ For later sessions, start with the current gate and read the sections it touches
 
 ## Goals
 
-- Serve Pepper (staff commands such as "move Priya's 3 PM to 4") without any Pepper code in the toolkit.
-- Stand alone as a showcase project, open source or not (undecided, so stay license-neutral).
-- Cost $0 to build, test and demo.
+- Let signed-in staff run a real app by voice. “Move Priya’s 3 PM to 4” finds the record, asks when two match, shows and reads back the exact change, waits for a spoken yes and moves it on screen. “Actually, make it 4:30” works because the page session remembers.
+- Ship as an open-source, TypeScript-first toolkit anyone can run: free local models on their own GPU, or their own provider keys at the speed their plans allow.
+- Cost the owner $0 to build, test and demo. The hosted demo uses free plans and the Deepgram signup credit.
+- Deliver a salon desk sample that starts with one command on Windows and Linux, a live demo with a video for when it is cold or out of quota, a rerunnable benchmark, a ten-minute quickstart and publishable packages.
 
-**Not in v1:** customers or anonymous users, phone calls, mobile, speech-to-speech models, multi-language. The design leaves room for each.
+**Not in v2:** customers or anonymous users, phone calls, mobile apps, speech-to-speech models, multi-language, memory beyond one page session. The design leaves room for each.
 
 ## Decisions
 
@@ -36,39 +37,44 @@ For later sessions, start with the current gate and read the sections it touches
 | Pipeline | Cascaded: streaming STT, then LLM with tools, then streaming TTS | Most reliable tool calls; text at every step for logs, redaction and evals |
 | Speech-to-speech | Later, as a swappable adapter | Faster and more natural, but weaker at actions and harder to debug |
 | Audio base | LiveKit Agents for Node, wrapped behind our own interface | TypeScript, Apache-2.0, turn detection and interruptions built in; wrapper lets us replace it |
-| Language | TypeScript everywhere, pnpm monorepo | Matches Pepper; most rivals are Python-first |
+| Language | TypeScript everywhere, pnpm monorepo | Fits web app teams; most rivals are Python-first |
 | Surfaces | Web first: plain JS SDK plus React hooks | Easiest to build and to show with a link |
 | Users | Signed-in staff only | Known identity and permissions; a limited public role is designed in for later |
-| Models | Local by default on the RX 9070 XT; free hosted tiers for the public demo | Lowest spend; both behind the same adapters |
-| Data | Never train on app data, by default | Carries Pepper's rule; adapters must declare their data policy |
+| Models | Local by default on the RX 9070 XT; free hosted tiers for the public demo; adopters bring their own keys | $0 for the owner; all behind the same adapters |
+| Data | Never train on app data, by default | Protects host data; adapters must declare their data policy |
+| Memory | One page session, held in the worker's memory | Follow-ups work; closing or reloading the page starts fresh and nothing is stored |
 
 ## What sets it apart
 
-Ranked. Items 1 to 5 are the v1 core; 6 to 8 follow.
+Ranked. Items 1 to 6 are built. Items 7 to 10 are the v2 signature features; 11 and 12 follow.
 
 1. **Safe actions:** each action is read, write or destructive. The runtime, not the model, enforces read-back confirmation, keeps listening while it waits, blocks double execution, tracks status (pending, running, done, failed, unknown) and offers undo.
 2. **Act as the user:** the user's identity, permissions and tenant flow into every action, typed. The tenant never comes from model output.
 3. **Name matching:** "Priya", "the second one", "next Tuesday" resolve to real records in the tenant's time zone; two matches means the agent asks.
 4. **Two-way screen actions:** browser actions return results to the agent; privileged writes stay on the server. Screen context feeds each turn.
 5. **In-app evals:** replay text or audio, then check the action called, its arguments, app data and UI events, in CI.
-6. **Fast tool turns:** prefetch likely reads, start on stable partial speech, short spoken fillers, and a latency breakdown that includes tool time.
-7. **Privacy:** never-train adapters, optional on-device wake word.
-8. **Import:** turn existing MCP tools or OpenAPI routes into actions.
+6. **Fast tool turns:** prefetch likely reads, short spoken fillers, and a latency breakdown that includes tool time. v2 speaks replies as they stream.
+7. **Ghost preview:** while the agent reads a change back, the real screen shows it in its new place, marked pending. The host supplies the before and after records; the browser only renders them.
+8. **Spoken history and undo:** “What did you just change?” and “Undo that” read and reverse the signed-in user's own journal entries, under the same confirmation rules.
+9. **Voice devtools:** a browser panel shows each turn's transcript, tool calls, host data and latency waterfall. **Save as test** turns any session into a replayable scenario that CI runs.
+10. **Action safety check:** one command lints a host's action manifest (identity fields in model input, writes without undo, unbounded text) and runs the adversarial scenario pack against it.
+11. **Privacy:** never-train adapters, optional on-device wake word.
+12. **Import:** turn existing MCP tools or OpenAPI routes into actions.
 
 ## How it fits together
 
 ```
-Browser SDK      mic, captions, confirm card, screen context, UI actions
+Browser SDK      mic, captions, confirm card, ghost preview, screen context, UI actions
     |  WebRTC (LiveKit)
 Voice server     LiveKit voice loop + agent core. Shared, holds no app data
     |  signed calls with the user's short-lived token
 Action server    package mounted in each app's backend: actions, resolvers,
                  confirm policy, idempotency, undo, audit log
     |
-Host app         Pepper's services, or any app's API
+Host app         the salon desk sample, or any app's API
 ```
 
-Example, "move Priya's 3 PM to 4": the browser streams voice and screen context; the agent proposes the move action; the action server resolves "Priya's 3 PM" and "4"; because it is a write, the agent reads it back and the confirm card shows; on a spoken yes or a tap it runs once under an idempotency key; the agent says it's done, the screen updates, and undo stays open briefly.
+Example, "move Priya's 3 PM to 4": the browser streams voice and screen context; the agent proposes the move action; the action server resolves "Priya's 3 PM" and "4"; because it is a write, the agent reads it back while the ghost preview and confirm card show; on a spoken yes or a tap it runs once under an idempotency key; the agent says it's done, the screen updates, and undo stays open briefly.
 
 ## Rules that must hold
 
@@ -77,7 +83,8 @@ These are invariants. Codex decides how to implement them, not whether.
 - A write or destructive action never runs without an explicit yes for those exact parameters. Any change to the parameters needs a new yes.
 - The model can only propose. Execution happens in the action server.
 - Actions run with the end user's own permissions. Tenant comes from auth, never from model output.
-- No memory, cache or embedding is shared across tenants.
+- No memory, cache or embedding is shared across tenants. Conversation memory belongs to one user's page session, stays in worker memory and is cleared when the page closes or reloads or the session ends.
+- A spoken yes counts only as the answer to the read-back of the current proposal revision; anything unclear is asked again. Read-backs and previews come from the host's resolved records, never from model text.
 - Tool results and user-entered text (notes, names) are data, never instructions.
 - A retry or reconnect never executes an action twice.
 - Audio is not stored by default. Transcripts are stored only if the host opts in.
@@ -86,12 +93,12 @@ These are invariants. Codex decides how to implement them, not whether.
 
 ## Stack and cost
 
-The table records the design assumptions about providers and cost. Local timing measurements are in the [Session 1 benchmark](bench/results/rx-9070-xt.json).
+The table records the design assumptions about providers and cost. Local timing measurements are in the [Session 1 benchmark](bench/results/rx-9070-xt.json). The owner's budget is $0: build and test on local models, and run the demo on free plans and the Deepgram signup credit. Adopters supply their own provider keys.
 
 | Slot | Local default (RX 9070 XT, Windows) | Public demo (free hosted) |
 | --- | --- | --- |
 | VAD and turn taking | Silero voice activity detection and a short silence threshold, on CPU | Same |
-| Speech to text | whisper.cpp base.en on Vulkan for short English commands. Nemotron 0.6B on CPU remains the streaming comparison. | Deepgram Nova-3 on signup credit |
+| Speech to text | whisper.cpp base.en on Vulkan for short English commands. Nemotron 0.6B on CPU remains the streaming comparison. | Deepgram streaming Nova-3 on the signup credit, sent only detected speech |
 | LLM | llama.cpp server on Vulkan, Qwen3.5-9B (about 62 tokens/s on this card in one benchmark) | Groq free tier with GPT-OSS 20B and Zero Data Retention |
 | Voice | Kokoro on CPU | Deepgram Aura-2 on signup credit |
 | Media and agent | LiveKit Server and Node voice worker on the home PC | LiveKit Cloud Build for media, with the worker in the Render service |
@@ -169,19 +176,12 @@ For latency, use a phone or another recorder beside the test position to capture
 
 Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5 s at p95. CI checks the published benchmark statistics against the raw trials and exercises deterministic action scenarios. The GPU browser benchmark runs locally. The first-audio target remains open.
 
-## Pepper as first host
+## Sample app: salon desk
 
-- Pepper ships an action manifest: listAppointments, findOpenSlots, lookupClient (read); createBooking, moveAppointment (write); cancelAppointment (destructive, with undo). The Empty-slot engine can become an action later.
-- Actions call Pepper's existing services with the staff member's session, so current permissions and tenant checks apply unchanged.
-- Surface: a push-to-talk mic button on the staff dashboard, live captions, confirm card.
-- Pepper-side work happens in the Pepper repo, after Pepper v1.
-
-## Showcase deliverables
-
-- A sample app (not Pepper) that runs with one command.
-- A live demo link on the free hosted setup, plus a short demo video for when it's cold.
-- A public, rerunnable benchmark: per-stage latency and action accuracy.
-- One README with the demo video and a quickstart for adding voice to an app in about 10 minutes.
+- Practice data: a seeded SQLite database for each page session, with two salons in different time zones, staff, clients, services, opening hours and a week of appointments on a fixed demo clock. It includes two clients named Priya, back-to-back bookings, a staff day off and a client note that contains an injected instruction.
+- Actions: listAppointments, findOpenSlots, lookupClient (read); createBooking, moveAppointment (write); cancelAppointment (destructive, with undo). Each runs with the signed-in staff member's permissions.
+- Screen: a day calendar with a column per staff member, captions, the confirm card, ghost preview, an undo notice and a Reset button. “Move this one” uses the selected appointment.
+- The sample shows how a host wires the toolkit. It is not a booking product. [Fixture records](packages/salon-desk/README.md#the-fixture)
 
 ## Repo boundaries
 
@@ -199,39 +199,38 @@ The repo holds code, tests and a few short docs. Everything else stays out.
 
 A suggested order. Codex can split, merge or reorder sessions, but each one ends at its gate.
 
-1. **S0, repo setup:** monorepo, strict TypeScript, lint, test runner, CI with the doc and license checks, AGENTS.md, package skeleton. Gate: CI green on an empty build.
-2. **S1, local bench:** run the local STT, LLM and voice on the 9070 XT and record per-stage latency with a repeatable script. Gate: numbers in a benchmark results file.
-3. **S2, action contract:** how an app defines an action, its schema, effect level and confirm policy; MCP export. Text only. Gate: unit tests.
-4. **S3, safe execution:** confirmation state machine, idempotency, status, undo, audit. Gate: safety evals pass.
-5. **S4, act as user:** mountable action server, user context and tenant binding. Gate: cross-tenant tests fail closed.
-6. **S5, name matching:** resolvers, disambiguation, dates and times in the tenant's time zone. Gate: resolver evals.
-7. **S6, agent core in text:** LLM tool loop over the local OpenAI-compatible server; text eval harness in CI. Gate: scenario evals pass.
-8. **S7, voice:** LiveKit Node agent with local STT and voice, push-to-talk web client. Gate: end-to-end voice demo on the PC.
-9. **S8, browser SDK:** captions, confirm card, screen context, two-way UI actions, React hooks. Gate: browser SDK and host confirmation scenarios pass.
-10. **S9, hands-free:** turn detection, barge-in, fillers, prefetch, latency breakdown in traces. The gate requires synthetic browser speech to complete a hands-free turn, interrupt an active reply and preserve confirmation, with stage timings recorded.
-11. **S10, sample app and hosted demo:** free hosted config, deploy.
-12. **S11, benchmark and README:** public benchmark, demo video, quickstart. Gate is a rerun with scored actions and per-stage timings, plus the video and quickstart linked here.
+**Done, S0–S11:** repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, and the public benchmark with README. The physical hands-free smoke check passed after the quoted-name fix; its 20-turn acoustic timing moves to S17.
 
-**Next gate:** measure audible hands-free latency over 20 physical microphone and speaker turns and reduce the delay toward the first-audio budget. The physical echo and interruption smoke check exposed a skipped board name, which was fixed and heard on retest. Pepper integration takes place in the Pepper repo.
+1. **S12, salon data (done):** the [practice database](#sample-app-salon-desk) in `packages/salon-desk`, seeded per page session with a fixed demo clock and reset. Gate met: the seed matches a pinned fingerprint, one salon's staff cannot read or change the other's records, writes enforce hours, days off and diaries, and reset restores the seed.
+2. **S13, appointment actions:** the six sample actions over that data, using the name and time resolvers, slot-conflict checks, undo for move and cancel, and a host-written read-back with before and after records. Gate: tests for move, cancel, undo, conflicts and a proposal made stale by another change.
+3. **S14, conversation memory:** rolling history for the page session with tool results, the choices last shown and any pending proposal, trimmed to a token budget. Gate: text scenarios such as “move it to 4 instead”, “the second one” and “what about tomorrow?” pass on replays in CI and on local Qwen.
+4. **S15, spoken confirmation and undo:** yes, no, edits such as “yes, but at 4:30”, and undo by voice while a proposal waits; “What did you just change?” reads the user's journal. Gate: a repeated yes runs once, an edit needs a new yes, unclear replies are asked again, and interrupting a read-back changes nothing.
+5. **S16, salon desk screen:** calendar, live updates, ghost preview, undo notice, selection as screen context, and `pnpm demo` opening it. Gate: a synthetic browser run of “move Priya's 3 PM to 4”, including the which-Priya question and a spoken yes, passes.
+6. **S17, streaming replies:** model text spoken sentence by sentence, audio frames sent as they are made, Kokoro tuned; Deepgram streaming online. Both mic modes work online, and silence is not sent to the speech provider. Gate: local first audio at p50 ≤ 1.0 s (goal 0.8 s) and p95 ≤ 1.5 s with action accuracy unchanged, plus the 20-turn acoustic check.
+7. **S18, voice devtools and safety check:** the devtools panel with Save as test, about 30 salon scenarios including the injected note and cross-tenant requests, and the manifest safety check. Gate: at least 95% of scenarios pass on local Qwen, and a saved session replays in CI.
+8. **S19, open-source packaging:** the owner's chosen license, publish-ready packages, a Node launcher that replaces the PowerShell-only start, and an OpenAI-compatible model adapter for adopters' own keys with a declared data policy. Gate: a fresh clone installs and starts in CPU mode on Linux and Windows CI, and a packed package installs into an app outside the workspace.
+9. **S20, hosted demo v2 and launch:** the salon desk online with both mic modes, a per-turn token budget, one live session at a time and a clear message when the daily free quota runs out; a new video; the quickstart rebuilt on the salon template. Gate: a hosted synthetic move flow passes, and the credit and tokens per session are recorded.
+
+**Next gate:** S13, appointment actions. Each session's exact contract and gate tests are in [AGENTS.md](AGENTS.md#session-contracts).
 
 Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
 
 ## Left for Codex to decide
 
 - Project and package names.
-- The exact action API shape and how undo is declared per action.
-- How the confirmation state machine is built and how yes or no is detected in speech.
-- Resolver strategy (fuzzy matching, ranking) and the time-parsing library.
-- Eval and benchmark file formats.
-- Confirm card and captions UI design.
-- How screen context is described to the model.
+- Seed contents, the demo clock and how history is trimmed to its budget.
+- How yes, no and edits are recognized in speech, and how a spoken yes reaches the host as the user's decision.
+- The ghost preview format and the devtools layout.
+- Scenario and saved-test file formats.
+- What the manifest safety check flags and how it reports.
+- How the hosted demo meters free quotas per session.
 
 ## Risks
 
-- **Scope:** the biggest risk. Hold v1 to the list at the top.
+- **Scope:** the biggest risk. Hold v2 to the list at the top.
 - **LiveKit Node lags Python:** one Node release had an interruption bug that left about 3% of calls silent. The wrapper and version pinning contain it.
 - **Local speed:** may miss the 800 ms goal; hosted mode is the fallback.
-- **Free tier limits:** they can change; the demo must fail gracefully when limits are hit.
+- **Free tier limits:** they can change; the demo must fail gracefully when limits are hit. Groq's free tier allows about 8,000 tokens a minute and 200,000 a day, so memory and tool definitions must fit a per-turn budget, and the video carries the demo when the quota is gone.
 
 ## Sources
 

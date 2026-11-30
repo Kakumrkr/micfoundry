@@ -5,6 +5,7 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/action-server/package.json packages/action-server/package.json
 COPY packages/agent-core/package.json packages/agent-core/package.json
 COPY packages/browser-sdk/package.json packages/browser-sdk/package.json
+COPY packages/salon-desk/package.json packages/salon-desk/package.json
 
 FROM workspace AS build
 RUN pnpm install --frozen-lockfile

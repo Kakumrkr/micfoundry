@@ -2,9 +2,9 @@
 
 ## What is our goal?
 
-Voice Toolkit lets a signed-in staff member speak to a web app and asks the app to carry out work using that person's access. Pepper is the first intended host. Developers can try those same tools in an isolated sample board.
+Voice Toolkit lets a signed-in staff member speak to a web app and have it carry out work with that person's access. It is meant to be open source: anyone can run it free on local models or with their own provider keys. It costs the owner nothing to build, test or demo. Version 2 adds a salon desk sample with its own practice database, which is a small file of made-up salons, staff, clients and appointments that resets for every visit.
 
-Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches records visible to that staff member and interprets times in their workplace’s time zone. It asks a follow-up question if two records match. When the details are clear, it displays and reads back the exact proposed move. The user confirms, the host applies the change once, and the app can offer undo when the action supports it.
+Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches records visible to that staff member and interprets times in their workplace’s time zone. It asks a follow-up question if two records match. It remembers the conversation until the page closes or reloads, so “actually, make it 4:30” works. When the details are clear, the calendar shows the move as a pending “ghost” while the agent reads it back. The user says yes or taps Confirm, and the host applies the change once. “Undo that” reverses it while undo is open.
 
 | Part | What it does |
 | --- | --- |
@@ -16,7 +16,7 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 
 **What makes a change safe?** The model can propose a change. Only the authenticated host can execute it, after an explicit decision bound to the exact proposal. Edits need a new decision. Retries reuse the same request and proposal. Screen fields, tool results and record names are treated as data. Audio and captions stay in memory by default. A retaining adapter requires host opt-in, and adapters must declare a never-train policy.
 
-**What counts as a finished first release?** A one-command sample app, a hosted demo and short video, a roughly ten-minute integration guide, and a rerunnable benchmark for action accuracy and latency. The goal is first audio within 0.8 seconds at the median and 1.5 seconds at the 95th percentile.
+**What counts as finished?** The first release is done: a one-command board sample, a hosted demo and short video, a roughly ten-minute integration guide, and a rerunnable benchmark. Version 2 is finished when the salon desk runs with one command and remembers the page session. It must also take a spoken yes, start speaking replies within about a second, and include the four signature features. Those are the ghost preview, spoken history and undo, voice devtools whose **Save as test** button turns a conversation into an automated test, and a safety check for an app's action list. The hosted demo offers both microphone modes, and the packages are ready to publish under an open-source license. The speed goal stays at first audio within 0.8 seconds at the median and 1.5 seconds at the 95th percentile.
 
 ## What have we built so far?
 
@@ -63,7 +63,9 @@ flowchart LR
 
 **What the stopwatch showed.** The earlier offline benchmark used four English commands and twenty recognition trials per engine. Whisper matched all 20 and Nemotron matched 15. Whisper, Qwen and Kokoro reached first audio in 2.54 s at the median and 3.28 s at p95, before browser playback or host actions. Kokoro accounted for most of the delay. [Raw benchmark](bench/results/rx-9070-xt.json)
 
-**Next milestone.** Collect 20 acoustic latency trials using a second recorder to capture speech and speaker output on one clock. Measure the filler and the substantive reply separately, then reduce the synthesis delay toward the median goal of 0.8 seconds and p95 goal of 1.5 seconds. Pepper integration belongs in Pepper’s repository.
+**The salon's practice data.** Session 12 added the salon desk's database. SQLite is a small database engine built into Node, and here it runs in memory, so each page session gets its own copy and nothing is saved to disk. It holds two made-up salons, Maple Street in New York time and Lotus Lane in London time, with staff, clients, services, opening hours, a day off and a week of appointments. The clock is fixed at Monday 7 December 2026, 9 AM in New York. The data includes the tricky cases: two clients named Priya at 3 PM, a free hour after one of them, back-to-back bookings, a cancelled visit and a note that tries to give the AI orders. A developer can open it from Node, query a salon and move, cancel, book or restore appointments. Every change checks the clock, opening hours, days off and the stylist's diary. There is no screen or voice for it yet. Seven tests check that the seed matches a pinned fingerprint and that the tricky cases are present. They also check that one salon can never read or change the other's records and that Reset restores the seed. [Fixture records](packages/salon-desk/README.md#the-fixture)
+
+**Next milestone.** Session 13 turns the data into six voice actions: list appointments, find open slots, look up a client, book, move and cancel. The host resolves names and times itself and writes the sentence the agent reads back, so the model never makes up the details shown for confirmation. A planning review also found two later gaps. Each voice turn sends the model only the latest sentence, so there is no memory yet. Replies wait for the whole answer to be synthesized: in the browser benchmark, recognition took 28 ms and the model 346 ms, but the first synthesized audio took 2.36 s. AGENTS.md now gives Codex an exact contract and gate tests for every session through S20. [Session plan](README.md#session-plan-for-codex) · [Session contracts](AGENTS.md#session-contracts)
 
 ### Repository file guide
 
@@ -71,7 +73,7 @@ Paths in the table are relative to the folder shown. Generated `dist/` files, in
 
 | Folder | Files and what they do |
 | --- | --- |
-| Root | `README.md` holds the design, setup, rules and session gates. `PROJECT.md` is this guide. `AGENTS.md` gives Codex the workflow. |
+| Root | `README.md` holds the design, setup, rules and session gates. `PROJECT.md` is this guide. `AGENTS.md` gives Codex the workflow, the v2 rules and each session's contract. |
 | Root | `package.json` pins the tools and defines commands. `pnpm-workspace.yaml` locates packages. `pnpm-lock.yaml` fixes resolved dependencies. `.node-version` selects Node 24 for CI. |
 | Root | `tsconfig.json` builds the workspace projects. `tsconfig.base.json` sets strict TypeScript defaults. `biome.json` configures linting. `Dockerfile` and `render.yaml` package the hosted service. `.env.example` lists provider settings. |
 | `.github/workflows/` | `ci.yml` runs checks on Linux and Windows and smoke-tests the hosted image on Linux. |
@@ -94,3 +96,4 @@ Paths in the table are relative to the folder shown. Generated `dist/` files, in
 | `packages/browser-sdk/src/` | `livekit.ts` connects the microphone, reply audio and room messages. `confirmation-card.ts` renders the action and binds its buttons to the displayed revision. `react.ts` exposes hooks over the SDK state. |
 | `packages/browser-sdk/demo/` | `index.html` lays out the local demo. `client.js` wires the board, keyboard, microphone and card. `livekit-global.js` lets the unbundled demo import the local LiveKit script. |
 | `packages/browser-sdk/test/` | `client.test.mjs` checks screen snapshots, captions, UI results, confirmation retries and invalid messages. |
+| `packages/salon-desk/` | `README.md` lists the fixture records. `src/seed.ts` holds the made-up salons. `src/store.ts` opens one in-memory database per page session and checks every change. `src/model.ts` names the records, roles and errors. `src/time.ts` converts salon times. `test/data.test.mjs` checks the seed, isolation, rules and reset. |
