@@ -1,4 +1,4 @@
-import type { ExecutionStatus } from "@voice-toolkit/action-server";
+import type { ExecutionStatus, ProposalResult } from "@voice-toolkit/action-server";
 import type { JsonObject, UiResult } from "@voice-toolkit/browser-sdk/protocol";
 import { once } from "node:events";
 import { isDeepStrictEqual } from "node:util";
@@ -20,6 +20,9 @@ type Command =
       input: JsonObject;
     }
   | { operation: "status"; request: string };
+
+type ProposalCommand = Extract<Command, { operation: "propose" | "prefetch" }>;
+type StateCommand = Exclude<Command, ProposalCommand>;
 
 export interface ReadPrediction {
   action: string;
@@ -64,7 +67,7 @@ export function prefetchRead(options: {
         },
         signal,
       );
-      return !signal.aborted && reusable(state) ? state : undefined;
+      return !signal.aborted && !("clarify" in state) && reusable(state) ? state : undefined;
     } catch {
       return undefined;
     } finally {
@@ -114,12 +117,20 @@ export function prefetchRead(options: {
   };
 }
 
-async function sendCommand(send: Send, command: Command, signal?: AbortSignal) {
+function sendCommand(
+  send: Send, command: ProposalCommand, signal?: AbortSignal,
+): Promise<ProposalResult>;
+function sendCommand(
+  send: Send, command: StateCommand, signal?: AbortSignal,
+): Promise<ExecutionStatus>;
+async function sendCommand(
+  send: Send, command: Command, signal?: AbortSignal,
+): Promise<ProposalResult> {
   signal?.throwIfAborted();
   const response = await send(command, signal);
   if (!response.ok)
     throw new Error(`Action server returned HTTP ${response.status}`);
-  return response.json() as Promise<ExecutionStatus>;
+  return response.json() as Promise<ProposalResult>;
 }
 
 type Outcome =
@@ -180,8 +191,6 @@ export async function runTextTurn(options: {
           : content,
     });
   }
-  const send = (command: Command) =>
-    sendCommand(options.send, command, options.signal);
   for (let step = 0; ; step++) {
     options.signal?.throwIfAborted();
     const started = performance.now();
@@ -215,23 +224,30 @@ export async function runTextTurn(options: {
         const prefetched = await options.prefetched?.(action, input);
         const request =
           prefetched?.request ?? JSON.stringify([options.turnId, step]);
-        let state =
+        const proposal =
           prefetched?.state ??
-          (await send({ operation: "propose", request, action, input }));
+          (await sendCommand(
+            options.send, { operation: "propose", request, action, input }, options.signal,
+          ));
         options.signal?.throwIfAborted();
-        if (state.confirmation === "required")
-          return {
-            kind: state.status === "pending" ? "confirmation" : "status",
-            state,
-          };
-        if (state.status === "pending" && state.confirmation === "none")
-          state = await send({
-            operation: "execute",
-            request,
-            proposal: state.proposal,
-          });
-        if (state.status !== "done") return { kind: "status", state };
-        result = state.result;
+        if ("clarify" in proposal) {
+          result = proposal;
+        } else {
+          if (proposal.confirmation === "required")
+            return {
+              kind: proposal.status === "pending" ? "confirmation" : "status",
+              state: proposal,
+            };
+          const state = proposal.status === "pending"
+            ? await sendCommand(
+                options.send,
+                { operation: "execute", request, proposal: proposal.proposal },
+                options.signal,
+              )
+            : proposal;
+          if (state.status !== "done") return { kind: "status", state };
+          result = state.result;
+        }
       }
     } finally {
       mark?.("tool", toolStarted);

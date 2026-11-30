@@ -1,18 +1,21 @@
 # Salon desk sample
 
-Practice data for the toolkit's salon sample. Later sessions add its host actions and page. Every person, phone number and note is made up, and this is not a booking product.
+Practice data and host actions for the toolkit's salon sample. Every person, phone number and note is made up. The sample uses a fixed demo clock.
 
 ```ts
-import { openSalonData, permissionsFor } from "@voice-toolkit/salon-desk";
+import { createSalonHost, openSalonData } from "@voice-toolkit/salon-desk";
 
 const data = openSalonData(); // one per page session, held in memory
-const monday = data.appointments("maple", {
-  from: "2026-12-07T05:00:00Z",
-  to: "2026-12-08T05:00:00Z",
+const host = createSalonHost({
+  data,
+  journalDirectory, // existing private directory for this page session
+  signedIn: { tenantId: "maple", staffId: "s1" }, // supplied by trusted authentication
 });
-data.reset(); // back to the seed, as on Reset or reload
-data.close();
+// Use host.tools with the worker and host.handle for its requests.
+// Close data when the page session ends.
 ```
+
+The three reads list bookings, find quarter-hour openings and look up clients. The three changes book, move and cancel appointments. The host resolves phrases to record IDs and local times, then returns a spoken read-back and a preview for confirmation. If booking staff is omitted, the first available staff member in diary order is shown for approval. Use `host.handleUser` on a trusted session-bound route for confirmations and undo. Start with fresh data and a fresh journal when resetting the page session. [Action server setup](../action-server/README.md#mount-in-the-host-backend)
 
 ## The fixture
 

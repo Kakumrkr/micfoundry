@@ -1,7 +1,7 @@
 import { ActionRequestError, UnknownRequestError } from "./errors.js";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { type ActionHandler, openActionExecutor } from "./execution.js";
+import { type ActionHandler, type ActionPreparation, openActionExecutor } from "./execution.js";
 import type { defineActions, JsonValue } from "./index.js";
 
 export interface UserContext {
@@ -15,6 +15,7 @@ type Input = { readonly [field: string]: JsonValue };
 type Reply = { result: JsonValue; undoData?: JsonValue };
 
 export interface UserActionHandler {
+  prepare?(user: UserContext, input: Input): ActionPreparation;
   execute(
     user: UserContext,
     input: Input,
@@ -163,6 +164,8 @@ export function createActionServer(options: Options) {
         const bound: ActionHandler = {
           execute: (args, id) => handler.execute(user, args, id),
         };
+        const prepare = handler.prepare?.bind(handler);
+        if (prepare) bound.prepare = (args) => prepare(user, args);
         const undo = handler.undo?.bind(handler);
         if (undo) bound.undo = (args, receipt, id) => undo(user, args, receipt, id);
         handlers.set(name, bound);
@@ -180,6 +183,7 @@ export function createActionServer(options: Options) {
         if (operation === "prefetch") {
           request.signal.throwIfAborted();
           const state = executor.propose(key, action as string, input as Input);
+          if ("clarify" in state) return respond(state);
           return respond(await executor.execute(key, state.proposal));
         }
         const state = executor.status(key);

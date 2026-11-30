@@ -179,8 +179,8 @@ Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5
 ## Sample app: salon desk
 
 - Practice data: a seeded SQLite database for each page session, with two salons in different time zones, staff, clients, services, opening hours and a week of appointments on a fixed demo clock. It includes two clients named Priya, back-to-back bookings, a staff day off and a client note that contains an injected instruction.
-- Actions: listAppointments, findOpenSlots, lookupClient (read); createBooking, moveAppointment (write); cancelAppointment (destructive, with undo). Each runs with the signed-in staff member's permissions.
-- Screen: a day calendar with a column per staff member, captions, the confirm card, ghost preview, an undo notice and a Reset button. “Move this one” uses the selected appointment.
+- The salon host exposes six actions to Node callers. Staff can list appointments, find openings and look up clients. Front desk staff can also book, move and cancel appointments after confirming the host's read-back. Version checks protect changes and undo. [Salon host setup](packages/salon-desk/README.md)
+- The day calendar, confirmation card with a ghost preview, undo notice and Reset button arrive in S16.
 - The sample shows how a host wires the toolkit. It is not a booking product. [Fixture records](packages/salon-desk/README.md#the-fixture)
 
 ## Repo boundaries
@@ -199,11 +199,11 @@ The repo holds code, tests and a few short docs. Everything else stays out.
 
 The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and owner checkpoints, and its status line names the current gate. Codex can split or merge sessions, but each one ends at its gate. Repository skills in `.agents/skills/` give Codex its session-close and UI review procedures.
 
-**Done, S0–S12:** repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, the public benchmark with README, and the [salon practice data](#sample-app-salon-desk).
+**Done, S0–S13.** Repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, public benchmark, salon practice data and appointment actions.
 
-**Ahead:** S13 appointment actions · S14 conversation memory · S15 spoken confirmation and undo · S16 the grand salon desk · S17 streaming replies · S18 voice devtools and safety check · S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
+**Ahead.** S14 conversation memory · S15 spoken confirmation and undo · S16 the grand salon desk · S17 streaming replies · S18 voice devtools and safety check · S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
 
-**Next gate:** S13, appointment actions.
+**Next gate is S14, conversation memory.**
 
 Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
 

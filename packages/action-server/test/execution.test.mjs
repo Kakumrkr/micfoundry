@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -66,6 +67,42 @@ function disk(t) {
     },
   };
 }
+
+test("old journal rows survive migration to prepared revisions and retries use the original inputs", async (t) => {
+  const { path, connect } = disk(t);
+  const legacy = new DatabaseSync(path);
+  legacy.exec(`
+    CREATE TABLE requests (
+      request TEXT PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, action TEXT NOT NULL,
+      input TEXT NOT NULL, confirmation TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+      result TEXT, receipt TEXT, undo TEXT NOT NULL DEFAULT 'unavailable', deadline INTEGER
+    ) STRICT;
+  `);
+  legacy.prepare(`INSERT INTO requests(request, proposal, action, input, confirmation)
+    VALUES ('legacy', 'prior', 'rename', ?, 'required')`).run(JSON.stringify(input()));
+  legacy.close();
+
+  let preparations = 0;
+  const handler = {
+    prepare({ item }) {
+      preparations++;
+      return { input: { id: item.id }, readBack: "Apply this change?", preview: { id: item.id } };
+    },
+    execute(args) { return { result: args }; },
+  };
+  const host = connect(handler);
+  assert.deepEqual(host.status("legacy").input, input());
+  assert.deepEqual((await host.decide("legacy", "prior", "yes")).result, input());
+  const prepared = host.propose("new", "rename", input());
+  const reopened = connect(handler);
+  const reordered = { item: { label: "Desk lamp", id: "42" } };
+  assert.deepEqual(reopened.propose("new", "rename", reordered), prepared);
+  assert.equal(preparations, 1);
+  const done = await reopened.decide("new", prepared.proposal, "yes");
+  assert.deepEqual(done.result, { id: "42" });
+  assert.equal(done.readBack, "Apply this change?");
+  assert.deepEqual(done.preview, { id: "42" });
+});
 
 test("only a yes to the current immutable proposal can run a change or a sensitive read", async (t) => {
   for (const name of ["rename", "remove", "inspect"]) {

@@ -1,5 +1,5 @@
 import { ActionRequestError } from "./errors.js";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { defineActions, JsonValue } from "./index.js";
 import { Journal } from "./journal.js";
@@ -9,7 +9,16 @@ type Input = { readonly [field: string]: JsonValue };
 type MaybePromise<T> = T | Promise<T>;
 type Decision = "yes" | "no";
 
+export type ActionClarification = {
+  clarify: { question: string; choices?: readonly JsonValue[] };
+};
+export type ActionPreparation =
+  | ActionClarification
+  | { input: Input; readBack: string; preview?: JsonValue };
+
 export interface ActionHandler {
+  /** Resolve the proposal using read-only host data. Runs synchronously before journaling. */
+  prepare?(input: Input): ActionPreparation;
   execute(
     input: Input,
     request: string,
@@ -25,12 +34,16 @@ export interface ExecutionStatus {
   proposal: string;
   action: string;
   input: Input;
+  readBack?: string;
+  preview?: JsonValue;
   confirmation: "required" | "none";
   status: Status;
   result: JsonValue;
   undo: UndoStatus;
   undoUntil: number | null;
 }
+
+export type ProposalResult = ExecutionStatus | ActionClarification;
 
 function encode(value: JsonValue): string {
   const encoded = JSON.stringify(value);
@@ -43,6 +56,17 @@ function encode(value: JsonValue): string {
 function checkDecision(decision: Decision) {
   if (decision !== "yes" && decision !== "no")
     throw new ActionRequestError("Expected an explicit yes or no");
+}
+
+function digestInput(input: Input) {
+  const sorted = JSON.stringify(input, (_field, value: JsonValue) =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.keys(value).sort().map((key) => [key, (value as Input)[key]]),
+        )
+      : value,
+  );
+  return createHash("sha256").update(sorted).digest("hex");
 }
 
 /** Open a dedicated execution journal selected by the authenticated host. */
@@ -68,6 +92,8 @@ export function openActionExecutor(
       proposal: row.proposal,
       action: row.action,
       input: JSON.parse(row.input),
+      ...(row.read_back !== null && { readBack: row.read_back }),
+      ...(row.preview !== null && { preview: JSON.parse(row.preview) }),
       confirmation: row.confirmation,
       status: row.status,
       result: row.result === null ? null : JSON.parse(row.result),
@@ -85,37 +111,62 @@ export function openActionExecutor(
     return handler;
   }
 
-  function prepare(action: string, input: Input) {
+  function validate(action: string, input: Input) {
     const encoded = encode(input);
     const { confirmation } = manifest.checkProposal(
       action,
       JSON.parse(encoded),
     );
-    handlerFor(action);
-    return { encoded, confirmation };
+    return { encoded, confirmation, handler: handlerFor(action) };
   }
 
-  function propose(request: string, action: string, input: Input) {
-    const { encoded, confirmation } = prepare(action, input);
+  function prepare(handler: ActionHandler, encoded: string) {
+    if (!handler.prepare)
+      return { input: encoded, source: null, readBack: null, preview: null };
+    const args: Input = JSON.parse(encoded);
+    const source = digestInput(args);
+    const result = handler.prepare(args);
+    if ("clarify" in result) return result;
+    if (
+      !result.input ||
+      typeof result.input !== "object" ||
+      Array.isArray(result.input) ||
+      typeof result.readBack !== "string" || !result.readBack.trim()
+    ) throw new Error("Invalid host preparation");
+    return {
+      input: encode(result.input),
+      source,
+      readBack: result.readBack,
+      preview: result.preview === undefined ? null : encode(result.preview),
+    };
+  }
+
+  function propose(request: string, action: string, input: Input): ProposalResult {
+    const { encoded, confirmation, handler } = validate(action, input);
     return journal.atomic(() => {
       const row = journal.find(request);
       if (row) {
-        if (
-          row.action !== action ||
-          !isDeepStrictEqual(JSON.parse(row.input), JSON.parse(encoded))
-        ) {
+        const sameInput = row.source_digest === null
+          ? isDeepStrictEqual(JSON.parse(row.input), JSON.parse(encoded))
+          : row.source_digest === digestInput(JSON.parse(encoded));
+        if (row.action !== action || !sameInput) {
           throw new ActionRequestError(
             "Request key already belongs to different inputs or action",
           );
         }
       } else {
-        db.prepare(`INSERT INTO requests(request, proposal, action, input, confirmation)
-          VALUES (?, ?, ?, ?, ?)`).run(
+        const prepared = prepare(handler, encoded);
+        if ("clarify" in prepared) return prepared;
+        db.prepare(`INSERT INTO requests(request, proposal, action, input, confirmation, source_digest, read_back, preview)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(
           request,
           randomUUID(),
           action,
-          encoded,
+          prepared.input,
           confirmation,
+          prepared.source,
+          prepared.readBack,
+          prepared.preview,
         );
         journal.record(request, "proposed");
       }
@@ -128,15 +179,21 @@ export function openActionExecutor(
     proposal: string,
     action: string,
     input: Input,
-  ) {
-    const { encoded, confirmation } = prepare(action, input);
+  ): ProposalResult {
+    const { encoded, confirmation, handler } = validate(action, input);
     return journal.atomic(() => {
       if (journal.exact(request, proposal).status !== "pending")
         throw new ActionRequestError("Proposal is closed");
+      const prepared = prepare(handler, encoded);
+      if ("clarify" in prepared) return prepared;
       journal.record(request, "superseded");
       db.prepare(
-        "UPDATE requests SET proposal = ?, action = ?, input = ?, confirmation = ? WHERE request = ?",
-      ).run(randomUUID(), action, encoded, confirmation, request);
+        `UPDATE requests SET proposal = ?, action = ?, input = ?, confirmation = ?,
+         source_digest = ?, read_back = ?, preview = ? WHERE request = ?`,
+      ).run(
+        randomUUID(), action, prepared.input, confirmation, prepared.source,
+        prepared.readBack, prepared.preview, request,
+      );
       journal.record(request, "proposed");
       return status(request);
     });
@@ -171,7 +228,9 @@ export function openActionExecutor(
         return;
       }
       const input: Input = JSON.parse(row.input);
-      const policy = manifest.checkProposal(row.action, input);
+      const policy = row.source_digest === null
+        ? manifest.checkProposal(row.action, input)
+        : manifest.policyFor(row.action);
       if (
         (row.confirmation === "required" ||
           policy.confirmation === "required") &&

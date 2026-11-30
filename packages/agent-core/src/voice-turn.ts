@@ -89,15 +89,18 @@ export function createVoiceReply(options: {
     if (outcome.kind === "reply") {
       answer = outcome.text;
     } else if (outcome.kind === "confirmation") {
-      const { request, proposal, action, input } = outcome.state;
+      const { request, proposal, action, input, readBack } = outcome.state;
       await turn.emit({
         type: "confirmation",
         confirmation: { request, proposal, action, input },
       });
-      const fields = Object.entries(input).map(
-        ([key, value]) => `${key}: ${JSON.stringify(value)}`,
-      );
-      answer = `Please confirm ${action}${fields.length ? ` with ${fields.join(", ")}` : ""}.`;
+      if (readBack) answer = readBack;
+      else {
+        const fields = Object.entries(input).map(
+          ([key, value]) => `${key}: ${JSON.stringify(value)}`,
+        );
+        answer = `Please confirm ${action}${fields.length ? ` with ${fields.join(", ")}` : ""}.`;
+      }
     } else {
       answer = `The host reports ${outcome.state.status}.`;
     }

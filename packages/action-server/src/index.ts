@@ -100,11 +100,22 @@ export function defineActions(declarations: readonly ActionDeclaration[]) {
     });
   }
 
+  function declaredAction(name: string) {
+    const action = actions.get(name);
+    if (!action) throw new ActionRequestError(`Unknown action: ${name}`);
+    return action;
+  }
+
   return {
+    /** Read the current policy for an action whose canonical inputs the host prepared. */
+    policyFor(name: string) {
+      const action = declaredAction(name);
+      return { effect: action.effect, confirmation: action.confirmation };
+    },
+
     /** Check decoded JSON arguments and return the host's policy for this proposal. */
     checkProposal(name: string, input: unknown) {
-      const action = actions.get(name);
-      if (!action) throw new ActionRequestError(`Unknown action: ${name}`);
+      const action = declaredAction(name);
       if (!action.accepts(input)) throw new ActionRequestError(`Invalid inputs for ${name}`);
       return { effect: action.effect, confirmation: action.confirmation };
     },

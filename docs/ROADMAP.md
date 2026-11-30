@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** S0–S12 done. **Current gate: S13, appointment actions.** Codex updates this line when it meets a gate.
+**Status:** S0–S13 done. **Current gate: S14, conversation memory.** Codex updates this line when it meets a gate.
 
 Each session below lists what to build, the rules that bind it and its gate tests. A gate is the minimum. **Owner checkpoint** lines mark where Codex stops and asks the owner instead of guessing. Codex can split or merge sessions, but every session ends at a gate with `pnpm check` and CI green.
 
@@ -8,28 +8,7 @@ Each session below lists what to build, the rules that bind it and its gate test
 
 - **S0–S11:** repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted board demo, public benchmark and quickstart.
 - **S12, salon data:** `packages/salon-desk` seeds two made-up salons into one in-memory `node:sqlite` database per page session on a fixed demo clock. Writes enforce the clock, hours, days off, diaries and record versions. Tests pin the seed fingerprint. [Fixture records](../packages/salon-desk/README.md#the-fixture)
-
-## S13, appointment actions
-
-- In action-server, add an optional `prepare(user, input)` handler hook that runs on `propose` and `revise` before anything is stored. It returns either `{ input, readBack, preview? }` or `{ clarify: { question, choices? } }`. The returned `input` is the canonical form that is shown, confirmed and executed. `clarify` stores nothing and goes back to the model as the tool result. Store `readBack` and `preview` with the revision and return them in `ExecutionStatus`. Document the hook in the action-server README.
-- In `packages/salon-desk/src/actions.ts`, declare the six actions. The model passes phrases. `prepare` and the read handlers resolve them with `resolveName`, `selectRecord` and `resolveDateTime` against `data.now` and the salon's zone:
-  - `listAppointments {day?, staffName?, clientName?, time?}`: `day` defaults to today. It returns up to 20 rows `{id, time, client, staff, service}` in display order, plus `choices` when several match.
-  - `findOpenSlots {day, serviceName, staffName?, after?}` returns up to 5 `{staff, time, startsAt}` that pass `checkSlot`.
-  - `lookupClient {name}` returns one client with phone and note, `choices`, or `unmatched`.
-  - `moveAppointment {appointmentId, day?, time, staffName?}` prepares `{appointmentId, version, startsAt, staffId}`.
-  - `createBooking {clientId, serviceName, day, time, staffName?}` prepares `{clientId, serviceId, staffId, startsAt}`.
-  - `cancelAppointment {appointmentId}` prepares `{appointmentId, version}`.
-- A read-back is one sentence a speaker can say, in the salon's zone, for example “Move Priya Sharma's 3 PM haircut with Alex Rivera to 4 PM today?” A preview is `{ kind: "appointment", before, after }` with display-ready fields.
-- Execution passes the prepared `version`. A changed record throws `ActionNotAppliedError`, and the status reports `failed`. Undo receipts restore the exact earlier start, staff member or status with a version check. Undoing `createBooking` removes the booking.
-- Add `src/host.ts` with `createSalonHost({ data, journalDirectory, signedIn })`. It builds the manifest, handlers and `createActionServer` for one page session. The tenant and `permissionsFor(role)` come from the signed-in staff record.
-- Gate tests:
-  - Moving `a05` to 4 PM works, and 4:30 is refused with a reason that names Chen Wei's 5 PM.
-  - “Priya” at 3 PM returns `a05` and `a09` as choices, and “the first one” selects `a05`.
-  - A stale version fails and nothing changes.
-  - Cancelling `a22` and undoing it works, and so does booking and undoing.
-  - Jordan's day off and Sunday are refused with their reasons.
-  - A stylist gets 403 for every write, and Lotus staff never see Maple rows.
-  - The injected note comes back as data only.
+- **S13, appointment actions:** The salon host offers six permission-scoped actions with local-time resolution, recorded read-backs and previews, version-checked changes and undo. [Salon gate tests](../packages/salon-desk/test/actions.test.mjs) · [Journal compatibility test](../packages/action-server/test/execution.test.mjs)
 
 ## S14, conversation memory
 
