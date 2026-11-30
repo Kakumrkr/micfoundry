@@ -1,6 +1,4 @@
 import {
-  AudioFrame,
-  AudioSource,
   AudioStream,
   EncryptionType,
   LocalAudioTrack,
@@ -22,6 +20,8 @@ import {
 } from "@voice-toolkit/browser-sdk/protocol";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import { createConversation, localConversationBudget } from "./conversation.js";
+import { createVoicePlayback } from "./voice-playback.js";
 import {
   buildTrace,
   mark,
@@ -54,19 +54,19 @@ export async function joinVoiceRoom(options: {
   url: string;
   token: string;
   listener: string;
+  budgetTokens?: number;
   reply: (samples: Int16Array, turn: VoiceTurn) => Promise<Int16Array>;
   detector?: SpeechDetector;
   filler?: Int16Array;
   trace?: (trace: VoiceLatencyTrace) => void;
   onSessionEnd?: () => void;
 }) {
+  const conversation = createConversation({ budgetTokens: options.budgetTokens ?? localConversationBudget });
   const room = new Room();
-  const source = new AudioSource(24000, 1, 120);
+  const playback = createVoicePlayback();
   let stream: AudioStream | undefined;
   let recording: Recording | undefined;
   let handsFree = false;
-  let playing: Recording | undefined;
-  let playback = Promise.resolve();
   const pending = new Map<string, (result: UiResult) => void>();
 
   function retire(active: Recording, status: TurnStatus) {
@@ -74,7 +74,7 @@ export async function joinVoiceRoom(options: {
     if (status === "interrupted") mark(active, "interrupted");
     recording = undefined;
     active.controller.abort();
-    if (playing === active) source.clearQueue();
+    playback.interrupt(active);
     try {
       options.trace?.(buildTrace(active, status));
     } catch {
@@ -97,10 +97,12 @@ export async function joinVoiceRoom(options: {
     if (participant.identity !== options.listener) return;
     handsFree = false;
     reset();
+    conversation.clear();
     options.onSessionEnd?.();
   });
   room.on(RoomEvent.Disconnected, () => {
     reset();
+    conversation.clear();
     options.onSessionEnd?.();
   });
   room.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
@@ -132,11 +134,11 @@ export async function joinVoiceRoom(options: {
   let local: Room["localParticipant"];
   async function close() {
     reset();
+    conversation.clear();
     try {
       await room.disconnect();
-      await playback;
     } finally {
-      await source.close();
+      await playback.close();
     }
   }
   try {
@@ -155,7 +157,7 @@ export async function joinVoiceRoom(options: {
     local = room.localParticipant;
     if (!local) throw new Error("Missing local participant");
     await local.publishTrack(
-      LocalAudioTrack.createAudioTrack("reply", source),
+      LocalAudioTrack.createAudioTrack("reply", playback.source),
       new TrackPublishOptions(),
     );
   } catch (error) {
@@ -202,40 +204,12 @@ export async function joinVoiceRoom(options: {
     }
   }
 
-  function play(
-    active: Recording,
-    samples: Int16Array,
-    stage: "filler-first-audio" | "reply-first-audio",
-  ) {
-    const signal = active.controller.signal;
-    const played = playback.then(async () => {
-      signal.throwIfAborted();
-      playing = active;
-      try {
-        for (let i = 0; i < samples.length; i += 480) {
-          signal.throwIfAborted();
-          const data = new Int16Array(480);
-          data.set(samples.subarray(i, i + 480));
-          await source.captureFrame(new AudioFrame(data, 24000, 1, 480));
-          if (i === 0) mark(active, stage);
-        }
-        await delay(Math.max(0, source.queuedDuration), undefined, { signal });
-      } finally {
-        if (signal.aborted) source.clearQueue();
-        await source.waitForPlayout();
-        playing = undefined;
-      }
-    });
-    playback = played.catch(() => {});
-    return played;
-  }
-
   async function respond(
     active: Recording,
-    samples: Int16Array,
+    input: Int16Array | string,
   ): Promise<Exclude<TurnStatus, "interrupted">> {
     const signal = active.controller.signal;
-    if (!samples.some((x) => Math.abs(x) > 80)) return "silence";
+    if (typeof input !== "string" && !input.some((x) => Math.abs(x) > 80)) return "silence";
     const screenTimeout = new AbortController();
     const screenSignal = AbortSignal.any([signal, screenTimeout.signal]);
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -250,12 +224,14 @@ export async function joinVoiceRoom(options: {
           ]);
       screenTimeout.abort();
       signal.throwIfAborted();
-      const reply = await options.reply(samples, {
+      const reply = await options.reply(typeof input === "string" ? new Int16Array() : input, {
         id: active.id,
         screen,
         signal,
+        conversation,
+        ...(typeof input === "string" && { text: input }),
         ...(options.trace && {
-          mark: (stage, startedAt) => mark(active, stage, startedAt),
+          mark: (stage, startedAt, promptTokens) => mark(active, stage, startedAt, undefined, promptTokens),
         }),
         async emit(event) {
           signal.throwIfAborted();
@@ -268,7 +244,7 @@ export async function joinVoiceRoom(options: {
             !signal.aborted
           ) {
             timer = setTimeout(() => {
-              filler = play(active, fillerAudio, "filler-first-audio").catch(
+              filler = playback.play(active, fillerAudio, "filler-first-audio").catch(
                 () => {},
               );
             }, 650);
@@ -280,7 +256,7 @@ export async function joinVoiceRoom(options: {
       await filler;
       signal.throwIfAborted();
       if (!reply.length) return "silence";
-      await play(active, reply, "reply-first-audio");
+      await playback.play(active, reply, "reply-first-audio");
       mark(active, "playout-end");
       return "done";
     } finally {
@@ -342,6 +318,14 @@ export async function joinVoiceRoom(options: {
     }
   }
 
+  function beginManualTurn(id: string, screen: JsonObject, typed = false) {
+    const active = newRecording(id, false, !!options.trace, typed);
+    active.hasScreen = true;
+    active.resolveScreen(screen);
+    recording = active;
+    return active;
+  }
+
   async function control(
     packet: Exclude<BrowserPacket, { type: "ui-result" | "screen" }>,
   ): Promise<Receipt> {
@@ -354,18 +338,28 @@ export async function joinVoiceRoom(options: {
       )
         return "failed";
       if (packet.handsFree !== handsFree) {
-        if (recording?.automatic) retire(recording, "interrupted");
+        if (recording?.automatic || recording?.typed) retire(recording, "interrupted");
         options.detector?.reset();
         handsFree = packet.handsFree;
       }
       return "ready";
     }
+    if (packet.type === "typed") {
+      if (recording) return "failed";
+      const active = beginManualTurn(packet.id, packet.screen, true);
+      active.processing = true;
+      let status: Exclude<TurnStatus, "interrupted"> = "failed";
+      try {
+        status = await respond(active, packet.text);
+        return status;
+      } finally {
+        retire(active, status);
+      }
+    }
     if (!stream || handsFree || recording?.processing) return "failed";
     if (packet.type === "start") {
       if (recording) return "failed";
-      recording = newRecording(packet.id, false, !!options.trace);
-      recording.hasScreen = true;
-      recording.resolveScreen(packet.screen);
+      beginManualTurn(packet.id, packet.screen);
       return "recording";
     }
     if (recording?.id !== packet.turn) return "failed";

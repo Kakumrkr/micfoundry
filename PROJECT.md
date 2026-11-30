@@ -9,7 +9,7 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 | Part | What it does |
 | --- | --- |
 | Browser SDK | Opens the microphone, plays the reply, shows captions and confirmation cards, and sends app-selected context such as the active view. Use it from JavaScript or React. |
-| LiveKit and WebRTC | Connect the browser and voice worker. Audio travels as a media stream. Small messages carry captions, screen context and UI calls. |
+| LiveKit and WebRTC | Connect the browser and voice worker. Audio travels as a media stream. Small messages carry typed requests, captions, screen context and UI calls. |
 | Voice worker | Silero detects speech and pauses in hands-free mode. Whisper turns finished phrases into text. Qwen, served by llama.cpp, reads the request and proposes tools. Kokoro turns the reply into audio. Whisper and Qwen use the Radeon GPU through Vulkan. Silero and Kokoro use the CPU. |
 | Host action server | Runs inside the app's backend. The host defines permitted actions with JSON Schema, which Ajv checks. The server binds actions to the authenticated user and workplace. SQLite records each exact proposal, execution claim, outcome and undo window. |
 | Hosted sample | Render runs the page, voice worker and confirmation server together. LiveKit Cloud carries the audio, Deepgram recognizes and speaks English, and Groq runs the model that proposes actions. |
@@ -31,18 +31,18 @@ flowchart LR
     B[Sample page and browser SDK] -->|Invite link starts a session| J[Sample HTTP server]
     J -->|Private room and session credentials| B
     J -->|One board and journal per hosted session| H[Host action server]
-    B -->|Microphone audio and screen context through LiveKit| W[Voice worker]
+    B -->|Audio or typed requests plus screen context| W[Voice worker]
     W -->|Local Whisper and Kokoro or hosted Deepgram| S[Speech recognition and synthesis]
-    W -->|Text and screen data| M[Local Qwen or hosted Groq]
-    M -->|Registered UI action| B
-    B -->|UI result| M
-    M -->|Tool name and requested details| H
+    W <-->|Turns, latest choices and pending proposal| C[Room memory]
+    W -->|Current request and relevant earlier turns| M[Local Qwen or hosted Groq]
+    W <-->|Registered UI action and result| B
+    W -->|Tool name and requested details| H
     H -->|Resolved proposal and read-back, or a question| W
     W -->|Captions, confirmation card and reply audio| B
     B -->|Confirm or decline the displayed proposal| H
     H -->|Authenticated execution and recorded outcome| A[Host app data]
     H -->|Recorded status| B
-    W -->|Stage timings| T[Turn trace]
+    W -->|Stage timings and prompt token counts| T[Turn trace]
 ```
 
 **How to integrate an app.** The quickstart walks through one read-only action using the sample as a template. Authenticate the host query and bind the worker’s private room and allowed tools to that staff session. In the browser, add the microphone controls, audio and captions. For a write, mount the host’s trusted user route and connect the review card to it. React apps can use `useVoice`, `useCaptions` and `useConfirmation` with the same client. [Integration quickstart](README.md#add-voice-to-your-app-in-about-10-minutes)
@@ -63,9 +63,9 @@ flowchart LR
 
 **What the stopwatch showed.** The earlier offline benchmark used four English commands and twenty recognition trials per engine. Whisper matched all 20 and Nemotron matched 15. Whisper, Qwen and Kokoro reached first audio in 2.54 s at the median and 3.28 s at p95, before browser playback or host actions. Kokoro accounted for most of the delay. [Raw benchmark](bench/results/rx-9070-xt.json)
 
-**Try the salon host from Node.** The sample uses SQLite, a database engine built into Node. Each page session gets a practice diary in memory and a private journal for confirmations. The fixed demo clock starts Monday 7 December 2026 at 9 AM at Maple Street in New York. Lotus Lane uses London time. Developers can list appointments, find openings, get client details and test booking, moving and cancelling through the confirmation route. Run `pnpm build`, then `node --test packages/salon-desk/test/actions.test.mjs`. The 12 tests cover both Priyas at 3 PM, a confirmed 4 PM move, the 4:30 conflict with Chen Wei, version-checked undo, staff permissions, salon isolation, and a recorded worker reading an injected note as data. The board remains the runnable browser demo. [Salon host setup](packages/salon-desk/README.md) · [Tests](packages/salon-desk/test/actions.test.mjs)
+**Try the salon conversation from Node.** Each page session has a practice diary in SQLite, a database built into Node, and a private journal for confirmations. The worker keeps recent exchanges, the latest choices and the pending proposal in memory until the session disconnects. It drops whole old exchanges as the model's input fills, and traces record how many tokens each model request used. Typed input enters the same turn as recognized speech. On the benchmark PC, `pnpm eval:local` runs Qwen through the two Priyas, the 4 PM move, the blocked 4:30 move with a checked 4:15 alternative, tomorrow's haircut availability and the Friday cancellation proposal. It checks that typing and speaking use the same tools and that a fresh conversation starts empty. The board remains the runnable browser demo. [Salon host setup](packages/salon-desk/README.md) · [Conversation tests](packages/salon-desk/test/conversation.test.mjs)
 
-**Next milestone.** Session 14 lets the worker remember a conversation within one page session. It will carry forward the choices and pending change so “Sharma” or “What about tomorrow?” can refer to the prior turn. Typed requests will use the same tools as speech. The gate calls for recorded replays and local Qwen tests against the salon host. Session 15 adds spoken confirmation and undo. S16 puts the actions behind the salon calendar, a preview of the proposed move, and suggestion chips for anyone who prefers typing. [Roadmap](docs/ROADMAP.md)
+**Next milestone.** Session 15 adds spoken confirmation for the displayed proposal, plus recent changes and confirmed undo. Session 16 puts the actions behind the salon calendar with a preview of the proposed move and suggestion chips for typing. [Roadmap](docs/ROADMAP.md)
 
 ### Repository file guide
 
@@ -87,13 +87,13 @@ Paths in the table are relative to the folder shown. Generated `dist/` files, in
 | `packages/action-server/src/` | `names.ts` matches visible records and checks follow-up choices. `date-time.ts` resolves calendar phrases and clock changes in the tenant’s time zone. |
 | `packages/action-server/test/` | `actions.test.mjs` checks schemas and MCP metadata. `execution.test.mjs` checks confirmation, retries, worker loss and undo. `resolvers.test.mjs` checks names and time zones. `server.test.mjs` checks authentication and tenant isolation. |
 | `packages/agent-core/` | `README.md` shows text and voice integration. `package.json` declares exports and worker dependencies. `tsconfig.json` builds the package against the host and browser contracts. |
-| `packages/agent-core/src/` | `index.ts` runs the conversation, prefetch and tool loop. `local-model.ts` and `model-stream.ts` check model replies and time the first streamed token. |
-| `packages/agent-core/src/` | `voice-room.ts` coordinates LiveKit audio, speech boundaries, interruption and fillers. `voice-recording.ts` builds turn traces. `voice-turn.ts` connects recognition, captions, tools, confirmation read-back and synthesis. |
+| `packages/agent-core/src/` | `index.ts` runs the tool loop. `conversation.ts` holds room history and manages the prompt budget. `local-model.ts` and `model-stream.ts` check model replies and read token usage. |
+| `packages/agent-core/src/` | `voice-room.ts` handles LiveKit turns and disconnects. `voice-playback.ts` queues and interrupts audio. `voice-recording.ts` builds turn traces. `voice-turn.ts` connects recognition or typing to tools, captions and audio. |
 | `packages/agent-core/demo/` | `server.mjs` starts the Windows sample. `hosted.mjs` and `hosted-http.mjs` start isolated hosted rooms. `http.mjs` serves the page and signs room tokens. `host.mjs` declares board actions and handles card decisions. `local-speech.mjs` and `cloud-speech.mjs` connect the speech providers. |
 | `packages/agent-core/test/` | `text.test.mjs` replays model and tool turns against a real host journal. `hands-free.test.mjs` checks prefetch permissions, exact arguments, retries and streamed tool calls. |
 | `packages/browser-sdk/` | `README.md` shows JavaScript and React integration. `package.json` declares public entry points and dependencies. `tsconfig.json` builds the SDK with browser types. |
-| `packages/browser-sdk/src/` | `index.ts` exports the browser API. `client.ts` manages microphone modes, captions and decisions. `connection.ts` handles requests and UI responses. `protocol.ts` checks and encodes room messages. |
+| `packages/browser-sdk/src/` | `index.ts` exports the browser API. `client.ts` and `client-types.ts` cover microphone modes, typed turns, captions and decisions. `connection.ts` handles requests and UI responses. `protocol.ts` checks and encodes room messages. |
 | `packages/browser-sdk/src/` | `livekit.ts` connects the microphone, reply audio and room messages. `confirmation-card.ts` renders the action and binds its buttons to the displayed revision. `react.ts` exposes hooks over the SDK state. |
 | `packages/browser-sdk/demo/` | `index.html` lays out the local demo. `client.js` wires the board, keyboard, microphone and card. `livekit-global.js` lets the unbundled demo import the local LiveKit script. |
 | `packages/browser-sdk/test/` | `client.test.mjs` checks screen snapshots, captions, UI results, confirmation retries and invalid messages. |
-| `packages/salon-desk/` | `README.md` shows host setup and fixture records. `src/host.ts` binds the signed-in staff member to the actions. `src/actions.ts` defines what the model can ask for. `src/store.ts` checks and applies changes to the practice diary. The data and action tests cover the seed, permissions, confirmation and undo. |
+| `packages/salon-desk/` | `README.md` shows host setup and fixture records. `src/host.ts` binds the signed-in staff member to the actions. `src/actions.ts` defines what the model can ask for. `src/store.ts` checks and applies diary changes. `test/conversation.test.mjs` runs recorded and local Qwen follow-ups against the real host. |

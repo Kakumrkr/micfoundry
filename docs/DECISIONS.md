@@ -69,3 +69,9 @@ Replaces the contracts in AGENTS.md and the rule against committing any plan, fo
 
 An optional read-only preparation step resolves model arguments before the host journals the canonical input, read-back and preview. Prepared proposals keep a digest of the original arguments for retries.
 Clarification returns tool data without a new journal revision. This extends the existing confirmation flow and keeps prior journals readable.
+
+## 2026-11-30 — Conversation memory belongs to a room
+
+Keep whole exchanges in worker memory, with the latest choices and pending proposal kept separately so they survive trimming.
+Fit the prompt using its character count and observed provider usage. Report one token count per request and clear the room memory on disconnect.
+Replaces the one-message voice prompt. Typed and recognized utterances share the same tool loop.

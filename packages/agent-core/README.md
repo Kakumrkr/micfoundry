@@ -21,7 +21,7 @@ const outcome = await runTextTurn({
 });
 ```
 
-Use a fresh host-generated turn ID for each user message and reuse it for retries of that message. Supply conversation history only from the same signed-in user and workplace. The worker holds messages in memory for the duration of the call. The action server checks current permissions on every request.
+Use a fresh host-generated turn ID for each user message and reuse it for retries of that message. Pass prior user, assistant and paired tool messages from the same signed-in session. `outcome.messages` contains the messages added by the turn. Set `context` to a short host-provided description such as the workplace, current date and signed-in name. The action server checks current permissions on every request.
 
 For `reply`, show the text. For `confirmation`, display the exact `state.action` and `state.input`. Send the user’s yes or no with the displayed request and proposal IDs through the host’s trusted interaction route. For a correction, revise that proposal and display the new details. For `status`, display the recorded host outcome. [Host routes and decision protocol](../action-server/README.md#mount-in-the-host-backend)
 
@@ -38,7 +38,9 @@ const leave = await joinVoiceRoom({
 });
 ```
 
-The speech adapter declares its training and retention policy and supplies `transcribe` and `synthesize`. The worker receives mono 16 kHz PCM and plays mono 24 kHz PCM. It emits captions as text is ready. It passes the screen snapshot to the model as data and waits for browser results before continuing UI tool turns. The worker emits the host's exact confirmation and reads it back. Cards submit the decision directly to the authenticated host. Call `leave()` when this worker session ends. [Local wiring](demo/server.mjs)
+The speech adapter declares its training and retention policy and supplies `transcribe` and `synthesize`. The worker receives mono 16 kHz PCM and plays mono 24 kHz PCM. Typed utterances start at the text step and share the same tool loop, captions and reply audio. The worker passes screen snapshots as data, waits for browser action results, and speaks the host's exact read-back. Cards submit decisions directly to the authenticated host. [Local wiring](demo/server.mjs)
+
+Each room has one conversation in memory. A disconnect or `leave()` clears it. The room keeps the latest offered choices and pending proposal when it drops older turns to fit the prompt. The default budget is 6,000 tokens for local rooms. Use `budgetTokens: hostedConversationBudget` for the 2,500-token hosted budget. A trace reports prompt tokens for each model request, using the provider count when available and a character-based estimate otherwise.
 
 Supply a room-local `SpeechDetector` to accept hands-free turns. On speech onset the worker drops queued playback and cancels the previous turn. Supply optional 24 kHz PCM `filler` for waits after recognition, and a `trace` callback for timing-only events. The screen round trip measures control traffic. The worker's reply audio mark measures frames queued for LiveKit.
 

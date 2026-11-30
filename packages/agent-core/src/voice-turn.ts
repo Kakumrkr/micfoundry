@@ -3,12 +3,13 @@ import type {
   UiResult,
   WorkerEvent,
 } from "@voice-toolkit/browser-sdk/protocol";
+import type { Conversation } from "./conversation.js";
 import {
+  type Mark,
   prefetchRead,
   type ReadPrediction,
   runTextTurn,
   type Tool,
-  type TurnStage,
 } from "./index.js";
 
 export interface VoiceSpeech {
@@ -25,7 +26,9 @@ export interface VoiceTurn {
   id: string;
   screen: JsonObject;
   signal: AbortSignal;
-  mark?(stage: TurnStage, startedAt?: number): void;
+  text?: string;
+  conversation?: Conversation;
+  mark?: Mark;
   emit(event: WorkerEvent): Promise<void>;
   invokeUi(name: string, input: JsonObject): Promise<UiResult>;
 }
@@ -37,6 +40,7 @@ export function createVoiceReply(options: {
   uiTools?: readonly Tool[];
   send: Parameters<typeof runTextTurn>[0]["send"];
   predictRead?: (screen: JsonObject) => ReadPrediction | undefined;
+  context?: string;
   allowRetention?: boolean;
 }) {
   if (
@@ -65,14 +69,21 @@ export function createVoiceReply(options: {
           })
         : undefined;
     const sttStarted = performance.now();
-    const text = (await options.speech.transcribe(samples, turn.signal)).trim();
+    const text = (
+      turn.text ?? (await options.speech.transcribe(samples, turn.signal))
+    ).trim();
     turn.signal.throwIfAborted();
-    turn.mark?.("stt-final", sttStarted);
+    if (turn.text === undefined) turn.mark?.("stt-final", sttStarted);
     if (!text) return new Int16Array();
     await turn.emit({ type: "caption", role: "user", text });
     const outcome = await runTextTurn({
       turnId: turn.id,
-      conversation: [{ role: "user", content: text }],
+      conversation: [
+        ...(turn.conversation?.messages ?? []),
+        { role: "user", content: text },
+      ],
+      ...(turn.conversation && { memory: turn.conversation }),
+      ...(options.context && { context: options.context }),
       tools: options.tools,
       model: options.model,
       allowRetention: options.allowRetention ?? false,
@@ -106,6 +117,13 @@ export function createVoiceReply(options: {
     }
     await turn.emit({ type: "caption", role: "assistant", text: answer });
     turn.signal.throwIfAborted();
+    turn.conversation?.append(
+      text,
+      outcome.kind === "reply"
+        ? outcome.messages
+        : [...outcome.messages, { role: "assistant", content: answer }],
+      outcome.kind === "confirmation" ? outcome.state : undefined,
+    );
     const ttsStarted = performance.now();
     let marked = false;
     const firstAudio = () => {

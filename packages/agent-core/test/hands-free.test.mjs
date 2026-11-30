@@ -115,11 +115,12 @@ test("prefetch checks permissions and effect before creating a proposal", async 
   assert.deepEqual(reads, []);
 });
 
-function streamReply(deltas, done = true) {
+function streamReply(deltas, done = true, usage) {
   const chunks = deltas.map(
     ([delta, finish_reason]) =>
       `data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason }] })}\r\n\r\n`,
   );
+  if (usage) chunks.push(`data: ${JSON.stringify({ choices: [], ...usage })}\r\n\r\n`);
   if (done) chunks.push("data: [DONE]\r\n\r\n");
   return new Response(chunks.join(""), {
     headers: { "content-type": "text/event-stream" },
@@ -146,6 +147,8 @@ for (const scenario of [
     const { send, reads } = fixture(t);
     const commands = [];
     const stages = [];
+    const promptTokens = [];
+    let fallbackTokens;
     const captions = [];
     let calls = 0;
     const reply = createVoiceReply({
@@ -166,6 +169,7 @@ for (const scenario of [
         async transport(request) {
           const body = await request.json();
           assert.equal(body.stream, true);
+          assert.deepEqual(body.stream_options, { include_usage: true });
           if (calls++ === 0)
             return streamReply([
               [{ role: "assistant" }, null],
@@ -194,11 +198,12 @@ for (const scenario of [
                 null,
               ],
               [{}, "tool_calls"],
-            ]);
+            ], true, { usage: { prompt_tokens: 212 } });
           assert.equal(
             JSON.parse(body.messages.at(-1).content).board,
             `board/${scenario.view}`,
           );
+          fallbackTokens = Math.ceil(JSON.stringify({ messages: body.messages, tools: body.tools }).length / 4);
           return streamReply([
             [{ content: "The board" }, null],
             [{ content: " is open." }, null],
@@ -223,7 +228,10 @@ for (const scenario of [
       id: "turn",
       screen: { view: "Today" },
       signal: new AbortController().signal,
-      mark: (stage) => stages.push(stage),
+      mark(stage, _started, tokens) {
+        stages.push(stage);
+        if (stage === "llm-complete") promptTokens.push(tokens);
+      },
       async emit(event) {
         captions.push(event.text);
       },
@@ -241,6 +249,7 @@ for (const scenario of [
       1,
     );
     assert.ok(stages.includes("tool"));
+    assert.deepEqual(promptTokens, [212, fallbackTokens]);
     if (scenario.lose) assert.equal(commands[0].request, commands[1].request);
   });
 }

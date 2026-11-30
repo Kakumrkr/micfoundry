@@ -4,6 +4,11 @@ import {
 } from "@voice-toolkit/action-server";
 
 const phrase = { type: "string", minLength: 1, maxLength: 120 } as const;
+const day = {
+  ...phrase,
+  description:
+    'Use "today", "tomorrow", a weekday name, or a YYYY-MM-DD date. Keep relative days exactly as spoken.',
+};
 const recordId = { type: "string", minLength: 1, maxLength: 32 } as const;
 
 function action(
@@ -31,13 +36,13 @@ export const salonManifest = defineActions([
     "listAppointments",
     "read",
     "Look up appointments by day, staff, client or time. Day defaults to today. Use AM or PM. To select a previously offered appointment by ordinal, pass the reply as clientName. Use the returned appointment ID for changes.",
-    { day: phrase, staffName: phrase, clientName: phrase, time: phrase },
+    { day, staffName: phrase, clientName: phrase, time: phrase },
   ),
   action(
     "findOpenSlots",
     "read",
     "Find up to five available start times for a service on a day, optionally with a particular staff member or after a given time. Use AM or PM for times.",
-    { day: phrase, serviceName: phrase, staffName: phrase, after: phrase },
+    { day, serviceName: phrase, staffName: phrase, after: phrase },
     ["day", "serviceName"],
   ),
   action(
@@ -54,7 +59,7 @@ export const salonManifest = defineActions([
     {
       clientId: recordId,
       serviceName: phrase,
-      day: phrase,
+      day,
       time: phrase,
       staffName: phrase,
     },
@@ -64,13 +69,13 @@ export const salonManifest = defineActions([
     "moveAppointment",
     "write",
     "Propose moving one appointment by its exact ID from listAppointments. Specify a time with AM or PM. Omitted day or staff stays as booked.",
-    { appointmentId: recordId, day: phrase, time: phrase, staffName: phrase },
+    { appointmentId: recordId, day, time: phrase, staffName: phrase },
     ["appointmentId", "time"],
   ),
   action(
     "cancelAppointment",
     "destructive",
-    "Propose cancelling one appointment by its exact ID from listAppointments.",
+    "Prepare a confirmation card for cancelling one appointment by its exact ID from listAppointments. Call this as soon as one appointment matches the user's cancellation request. This only prepares the card. The host asks whether to apply the cancellation.",
     { appointmentId: recordId },
     ["appointmentId"],
   ),

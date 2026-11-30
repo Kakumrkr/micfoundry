@@ -1,5 +1,6 @@
 export const voiceTopic = "voice-toolkit.v1";
 const maxBytes = 12 * 1024;
+export const maxTypedUtteranceChars = 2_000;
 
 export type JsonValue =
   | null
@@ -24,6 +25,7 @@ export type BrowserPacket =
   | { type: "ready"; id: string }
   | { type: "finish"; id: string; turn: string }
   | { type: "start"; id: string; screen: JsonObject }
+  | { type: "typed"; id: string; text: string; screen: JsonObject }
   | { type: "mode"; id: string; handsFree: boolean }
   | { type: "screen"; id: string; turn: string; screen: JsonObject }
   | { type: "ui-result"; turn: string; id: string; result: UiResult };
@@ -129,6 +131,20 @@ export function readBrowserPacket(data: Uint8Array): BrowserPacket | undefined {
         return {
           type: "start",
           id: value.id,
+          screen: value.screen as JsonObject,
+        };
+      return;
+    case "typed":
+      if (
+        typeof value.text === "string" &&
+        value.text.length <= maxTypedUtteranceChars &&
+        value.text.trim() &&
+        object(value.screen)
+      )
+        return {
+          type: "typed",
+          id: value.id,
+          text: value.text.trim(),
           screen: value.screen as JsonObject,
         };
       return;

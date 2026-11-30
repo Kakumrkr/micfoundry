@@ -1,6 +1,6 @@
 # Add voice to a web app
 
-Create one client for the signed-in session. The host issues a short-lived LiveKit URL and token for that user and room. Give reply audio a container in the page and connect from a click so the browser can grant microphone and playback access.
+Create one client for the signed-in session. The host issues a short-lived LiveKit URL and token for that user and room. Give reply audio a container and connect from a click so the browser can grant microphone and playback access. Call `client.submitText(text)` when ready to send typed input through the same session.
 
 ```ts
 import {

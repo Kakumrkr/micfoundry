@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** S0–S13 done. **Current gate: S14, conversation memory.** Codex updates this line when it meets a gate.
+**Status:** S0–S14 done. **Current gate: S15, spoken confirmation and undo.** Codex updates this line when it meets a gate.
 
 Each session below lists what to build, the rules that bind it and its gate tests. A gate is the minimum. **Owner checkpoint** lines mark where Codex stops and asks the owner instead of guessing. Codex can split or merge sessions, but every session ends at a gate with `pnpm check` and CI green.
 
@@ -9,19 +9,7 @@ Each session below lists what to build, the rules that bind it and its gate test
 - **S0–S11:** repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted board demo, public benchmark and quickstart.
 - **S12, salon data:** `packages/salon-desk` seeds two made-up salons into one in-memory `node:sqlite` database per page session on a fixed demo clock. Writes enforce the clock, hours, days off, diaries and record versions. Tests pin the seed fingerprint. [Fixture records](../packages/salon-desk/README.md#the-fixture)
 - **S13, appointment actions:** The salon host offers six permission-scoped actions with local-time resolution, recorded read-backs and previews, version-checked changes and undo. [Salon gate tests](../packages/salon-desk/test/actions.test.mjs) · [Journal compatibility test](../packages/action-server/test/execution.test.mjs)
-
-## S14, conversation memory
-
-- Add `packages/agent-core/src/conversation.ts` with `createConversation({ budgetTokens })`, one per voice room session. It keeps the user and assistant turns, each tool call with its result, the choices last offered and the pending proposal. The room drops it on disconnect, so a reload starts fresh.
-- `runTextTurn` takes the conversation's messages, including tool messages, and returns the messages it added. The host may pass a short `context` (salon, today's date, the user's name) for the system message.
-- Count tokens from the provider's usage when it returns it, otherwise as characters ÷ 4. Over budget, drop the oldest whole turns. Never split a tool call from its result, and always keep the pending proposal and offered choices. Budgets are 2,500 prompt tokens hosted and 6,000 local. Record prompt tokens per request in the turn trace.
-- Add a typed-utterance message from browser to worker that runs the same turn without speech recognition. S16 uses it for typing and suggestion chips.
-- Gate: recorded replays in CI and `pnpm eval:local` on Qwen, against the salon host:
-  - “Move Priya's 3 PM to 4” asks which Priya. “Sharma” gives the read-back for `a05` at 4 PM.
-  - “Actually 4:30” gives the overlap reason and a suggested slot.
-  - “What about tomorrow?” keeps the client and service, and “and cancel her Friday one” resolves `a22`.
-  - A typed turn and a spoken turn produce the same tool calls.
-  - A new conversation remembers nothing from the last one.
+- **S14, conversation memory:** Each room remembers turns, tool results, choices and a pending proposal until disconnect. Typed and spoken turns share the tool loop. Recorded replays and `pnpm eval:local` verify the two Priyas, the 4 PM proposal, the conflict and checked alternative, tomorrow's haircut, Friday's cancellation proposal and a fresh session. [Salon conversation tests](../packages/salon-desk/test/conversation.test.mjs)
 
 ## S15, spoken confirmation and undo
 

@@ -1,6 +1,7 @@
 param(
     [switch]$Prepare,
     [switch]$TextEval,
+    [switch]$SalonEval,
     [switch]$VoiceDemo,
     [ValidateRange(1, 100)][int]$Rounds = 5
 )
@@ -13,8 +14,12 @@ $voiceFiles = @('livekit-server.exe', 'llama-server.exe', 'silero_vad.onnx', 'gg
 if ($VoiceDemo -and ($voiceFiles | Where-Object { !(Test-Path (Join-Path $cache $_)) })) {
     $Prepare = $true
 }
+if ($SalonEval -and (!(Test-Path "$cache/llama-server.exe") -or !(Test-Path "$cache/qwen.gguf"))) {
+    $Prepare = $true
+}
 if ($Prepare) {
     foreach ($asset in (Get-Content -Raw bench/windows-assets.json | ConvertFrom-Json)) {
+        if ($SalonEval -and $asset.file -notin @('llama.zip', 'qwen.gguf')) { continue }
         if ($asset.file -in @('livekit.zip', 'silero_vad.onnx') -and !$VoiceDemo) { continue }
         if ($asset.file -eq 'asr.tar.bz2' -and $VoiceDemo) { continue }
         $path = Join-Path $cache $asset.file
@@ -30,19 +35,23 @@ if ($Prepare) {
             if ($LASTEXITCODE -ne 0) { throw "Extraction failed for $path" }
         }
     }
-    npm.cmd install --prefix $cache --omit=optional --no-audit --no-fund --ignore-scripts --save-exact sherpa-onnx-node@2.0.3 sherpa-onnx-win-x64@2.0.3 '@fugood/whisper.node@1.2.0-rc.2' '@fugood/node-whisper-win32-x64-vulkan@1.2.0-rc.2'
-    if ($LASTEXITCODE -ne 0) { throw 'Native benchmark tool installation failed.' }
+    if (!$SalonEval) {
+        npm.cmd install --prefix $cache --omit=optional --no-audit --no-fund --ignore-scripts --save-exact sherpa-onnx-node@2.0.3 sherpa-onnx-win-x64@2.0.3 '@fugood/whisper.node@1.2.0-rc.2' '@fugood/node-whisper-win32-x64-vulkan@1.2.0-rc.2'
+        if ($LASTEXITCODE -ne 0) { throw 'Native benchmark tool installation failed.' }
+    }
 }
 
-$gpu = Get-CimInstance Win32_VideoController | Where-Object Name -match 'RX 9070 XT' | Select-Object -First 1
-if (!$gpu) { throw 'This baseline requires the RX 9070 XT.' }
+if (!$SalonEval) {
+    $gpu = Get-CimInstance Win32_VideoController | Where-Object Name -match 'RX 9070 XT' | Select-Object -First 1
+    if (!$gpu) { throw 'This baseline requires the RX 9070 XT.' }
+}
 $devices = & "$cache/llama-server.exe" --list-devices 2>&1 | Out-String
 if ($devices -notmatch 'Vulkan0: AMD Radeon RX 9070 XT') { throw "Expected the RX 9070 XT as Vulkan0. Found $devices" }
 $portFinder = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
 $portFinder.Start()
 $port = $portFinder.LocalEndpoint.Port
 $portFinder.Stop()
-$modelOptions = if ($VoiceDemo) { @('--jinja', '-c', '4096', '--log-disable') } elseif ($TextEval) { @('--jinja', '-c', '4096') } else { @('-c', '2048') }
+$modelOptions = if ($SalonEval -or $VoiceDemo) { @('--jinja', '-c', '8192', '--log-disable') } elseif ($TextEval) { @('--jinja', '-c', '4096') } else { @('-c', '2048') }
 $server = Start-Process -FilePath "$cache/llama-server.exe" -WorkingDirectory $cache -WindowStyle Hidden -PassThru `
     -ArgumentList (@('-m','qwen.gguf','--alias','local-qwen','--host','127.0.0.1','--port',$port,'--device','Vulkan0','-ngl','99','-np','1','--reasoning','off') + $modelOptions) `
     -RedirectStandardError "$cache/server-$port.log" -RedirectStandardOutput "$cache/server-$port.out"
@@ -56,7 +65,13 @@ try {
         if ([DateTime]::UtcNow -gt $deadline) { throw 'Model server startup timed out.' }
         Start-Sleep -Milliseconds 500
     } while ($true)
-    if ($VoiceDemo) {
+    if ($SalonEval) {
+        $previousEndpoint = $env:SALON_EVAL_ENDPOINT
+        try {
+            $env:SALON_EVAL_ENDPOINT = "$base/v1/chat/completions"
+            & $node24.Source --test packages/salon-desk/test/conversation.test.mjs
+        } finally { $env:SALON_EVAL_ENDPOINT = $previousEndpoint }
+    } elseif ($VoiceDemo) {
         if ($env:VOICE_TOOLKIT_BENCH -eq '1') {
             @{ benchmarkHardware = @{ gpu = $gpu.Name; driver = $gpu.DriverVersion } } | ConvertTo-Json -Compress
         }

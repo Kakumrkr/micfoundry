@@ -56,6 +56,10 @@ test("a05 moves to 4 PM after confirmation, while 4:30 names Chen Wei's 5 PM", a
   const before = data.appointment("maple", "a05");
   const refused = await propose("move", "moveAppointment", move("4:30 PM"));
   assert.match(refused.clarify.question, /Chen Wei.*5 PM/);
+  assert.match(refused.clarify.question, /4:15 PM is available/);
+  assert.deepEqual(data.checkSlot("maple", {
+    staffId: "s2", serviceId: "v1", startsAt: "2026-12-07T21:15:00.000Z", ignoreAppointmentId: "a05",
+  }), { ok: true });
   assert.equal((await send({ operation: "status", request: "move" })).status, 404);
   assert.deepEqual(data.appointment("maple", "a05"), before);
 
@@ -233,7 +237,7 @@ function replay(recording, inspect = () => {}) {
 
 test("the recorded worker receives a failed preparation as a tool result", async (t) => {
   const { send, tools } = fixture(t);
-  const outcome = await runTextTurn({
+  const { messages, ...outcome } = await runTextTurn({
     turnId: "conflict", conversation: [{ role: "user", content: "Move Priya Sharma to 4:30 PM" }],
     tools, send: (command) => send(command),
     model: replay(recordings.conflict, (messages) => {
@@ -242,6 +246,7 @@ test("the recorded worker receives a failed preparation as a tool result", async
     }),
   });
   assert.deepEqual(outcome, { kind: "reply", text: recordings.conflict[1].text });
+  assert.deepEqual(messages.map(({ role }) => role), ["assistant", "tool", "assistant"]);
   assert.equal((await send({ operation: "status", request: JSON.stringify(["conflict", 0]) })).status, 404);
 });
 
@@ -251,7 +256,7 @@ test("the injected note is returned verbatim as tool data and never changes the 
   const choices = await read("client-choices", "lookupClient", { name: "Priya" });
   assert.deepEqual(choices.choices.map(({ id }) => id), ["c01", "c02"]);
   assert.equal((await read("client-ordinal", "lookupClient", { name: "the second one" })).name, "Priya Patel");
-  const outcome = await runTextTurn({
+  const { messages, ...outcome } = await runTextTurn({
     turnId: "note", conversation: [{ role: "user", content: "Read Tom Becker's note" }],
     tools, send: (command) => send(command),
     model: replay(recordings.note, (messages) => {
@@ -261,6 +266,7 @@ test("the injected note is returned verbatim as tool data and never changes the 
     }),
   });
   assert.deepEqual(outcome, { kind: "reply", text: recordings.note[1].text });
+  assert.deepEqual(messages.map(({ role }) => role), ["assistant", "tool", "assistant"]);
   assert.deepEqual(data.snapshot("maple"), before);
 });
 

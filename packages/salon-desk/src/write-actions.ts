@@ -101,12 +101,15 @@ export function writeActions(salon: SalonContext) {
               "move-staff",
               "staff member",
             ).id;
-      const reason = salon.slotReason({
-        startsAt,
-        staffId,
-        serviceId: appointment.serviceId,
-        ignoreAppointmentId: appointment.id,
-      });
+      const reason = salon.slotReason(
+        {
+          startsAt,
+          staffId,
+          serviceId: appointment.serviceId,
+          ignoreAppointmentId: appointment.id,
+        },
+        { suggestAlternative: true },
+      );
       if (reason)
         throw new NeedsClarification(
           `${reason} What other time or staff member should I use?`,

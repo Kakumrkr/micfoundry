@@ -1,3 +1,9 @@
+import type {
+  Turn,
+  UiHandler,
+  VoiceSnapshot,
+  VoiceTransport,
+} from "./client-types.js";
 import {
   type Connection,
   request,
@@ -5,57 +11,21 @@ import {
   sendUiResult,
 } from "./connection.js";
 import {
+  type BrowserPacket,
   type Confirmation,
   type Decision,
   type JsonObject,
-  type JsonValue,
+  maxTypedUtteranceChars,
   readWorkerPacket,
   type TurnStatus,
 } from "./protocol.js";
 
-export type VoicePhase =
-  | "disconnected"
-  | "connecting"
-  | "ready"
-  | "starting"
-  | "listening"
-  | "thinking";
-
-export interface VoiceSnapshot {
-  readonly phase: VoicePhase;
-  readonly status: string;
-  readonly userCaption?: string;
-  readonly assistantCaption?: string;
-  readonly confirmation?: Confirmation;
-  readonly deciding?: boolean;
-  readonly decisionError?: string;
-  readonly handsFree?: boolean;
-  readonly switchingMode?: boolean;
-}
-
-export interface VoiceTransport {
-  open(options: {
-    signal: AbortSignal;
-    receive(data: Uint8Array): void;
-    disconnected(): void;
-  }): Promise<{
-    send(data: Uint8Array<ArrayBuffer>): Promise<void>;
-    microphone(enabled: boolean): void;
-  }>;
-}
-
-export type UiHandler = (
-  input: JsonObject,
-  signal: AbortSignal,
-) => JsonValue | Promise<JsonValue>;
-
-type Turn = {
-  id: string;
-  released: boolean;
-  controller: AbortController;
-  uiCalls: Set<string>;
-  timer?: ReturnType<typeof setTimeout>;
-};
+export type {
+  UiHandler,
+  VoicePhase,
+  VoiceSnapshot,
+  VoiceTransport,
+} from "./client-types.js";
 
 export const initialVoiceSnapshot: VoiceSnapshot = Object.freeze({
   phase: "disconnected",
@@ -211,16 +181,44 @@ export function createVoiceClient(options: {
     clearTimeout(active.timer);
     session.link?.microphone(false);
     update({ ...snapshot, phase: "thinking", status: "Waiting for reply…" });
+    await waitForTurn(session, active, {
+      type: "finish",
+      id: crypto.randomUUID(),
+      turn: active.id,
+    });
+  }
+
+  async function submitText(text: string) {
+    const session = connection;
+    const value = text.trim();
+    if (
+      !session?.link ||
+      snapshot.phase !== "ready" ||
+      snapshot.deciding ||
+      snapshot.switchingMode ||
+      !value ||
+      value.length > maxTypedUtteranceChars
+    )
+      return;
+    const active = newTurn(crypto.randomUUID());
+    const screen = options.getScreenContext?.() ?? {};
+    turn = active;
+    update({ ...snapshot, phase: "thinking", status: "Waiting for reply…" });
+    await waitForTurn(session, active, {
+      type: "typed",
+      id: active.id,
+      text: value,
+      screen,
+    });
+  }
+
+  async function waitForTurn(
+    session: Connection,
+    active: Turn,
+    packet: Extract<BrowserPacket, { type: "finish" | "typed" }>,
+  ) {
     try {
-      const receipt = await request(
-        session,
-        {
-          type: "finish",
-          id: crypto.randomUUID(),
-          turn: active.id,
-        },
-        90_000,
-      );
+      const receipt = await request(session, packet, 90_000);
       if (turn !== active) return;
       if (receipt !== "done" && receipt !== "silence" && receipt !== "failed")
         throw new Error("Unexpected turn receipt");
@@ -380,6 +378,7 @@ export function createVoiceClient(options: {
     disconnect: () => close("Disconnected. Connect to try again."),
     start,
     finish,
+    submitText,
     setHandsFree,
     decide,
     getSnapshot: () => snapshot,

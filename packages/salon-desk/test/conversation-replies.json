@@ -1,0 +1,24 @@
+{
+  "utterances": ["Move Priya's 3 PM to 4", "Sharma", "Actually 4:30", "What about tomorrow?", "and cancel her Friday one"],
+  "turns": [
+    [
+      { "call": "listAppointments", "input": { "clientName": "Priya", "time": "3 PM" } },
+      { "text": "Did you mean Priya Sharma or Priya Patel?" }
+    ],
+    [{ "call": "moveAppointment", "input": { "appointmentId": "a05", "time": "4 PM" } }],
+    [
+      { "call": "moveAppointment", "input": { "appointmentId": "a05", "time": "4:30 PM" } },
+      { "call": "findOpenSlots", "input": { "day": "today", "serviceName": "Haircut", "staffName": "Alex Rivera", "after": "4 PM" } },
+      { "text": "Chen Wei is booked at five PM, but four fifteen PM is available with Alex." }
+    ],
+    [
+      { "call": "findOpenSlots", "input": { "day": "tomorrow", "serviceName": "Haircut", "staffName": "Alex Rivera" } },
+      { "text": "For Priya Sharma's haircut tomorrow, Alex has nine AM available." }
+    ],
+    [
+      { "call": "listAppointments", "input": { "clientName": "Priya Sharma", "day": "Friday" } },
+      { "call": "cancelAppointment", "input": { "appointmentId": "a22" } }
+    ]
+  ],
+  "fresh": [{ "text": "Which appointment would you like help with?" }]
+}

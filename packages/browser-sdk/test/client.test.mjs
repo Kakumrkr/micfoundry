@@ -53,6 +53,22 @@ function fixture(options = {}) {
   };
 }
 
+test("a typed turn carries screen context and receives captions without enabling the microphone", async () => {
+  const { client, packets, microphone, deliver, reply } = fixture({ getScreenContext: () => ({ view: "Friday" }) });
+  await client.connect();
+  assert.equal(packets.at(-1).type, "ready");
+  const finished = client.submitText("  Sharma  ");
+  const packet = packets.at(-1);
+  assert.deepEqual(packet, { type: "typed", id: packet.id, text: "Sharma", screen: { view: "Friday" } });
+  assert.equal(client.getSnapshot().phase, "thinking");
+  deliver({ type: "caption", turn: packet.id, role: "assistant", text: "Which appointment?" });
+  reply(packet, "done");
+  await finished;
+  assert.equal(client.getSnapshot().assistantCaption, "Which appointment?");
+  assert.equal(client.getSnapshot().phase, "ready");
+  assert.deepEqual(microphone, []);
+});
+
 test("hands-free turns take fresh screen context and abort stale UI handlers", async () => {
   let view = "Today";
   let actionSignal;

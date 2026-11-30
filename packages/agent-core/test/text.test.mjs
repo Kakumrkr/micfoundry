@@ -201,10 +201,16 @@ test("ordinary read returns a text reply grounded in the tool result", async (t)
         : call("findItem", { label: initial }),
     ),
   );
-  assert.deepEqual(await turn("Look up Desk lamp and tell me its label."), {
+  const { messages, ...outcome } = await turn("Look up Desk lamp and tell me its label.");
+  assert.deepEqual(outcome, {
     kind: "reply",
     text: initial,
   });
+  assert.deepEqual(messages, [
+    { role: "assistant", content: null, ...call("findItem", { label: initial }) },
+    { role: "tool", tool_call_id: "findItem", content: JSON.stringify([{ itemId: "sku-71", name: initial }]) },
+    { role: "assistant", content: initial },
+  ]);
   assert.deepEqual(events, [["lookup", initial]]);
 });
 test("model cannot decide and host rejects extra identity arguments", async (t) => {

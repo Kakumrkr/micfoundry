@@ -1,5 +1,5 @@
 import { dispose } from "@livekit/rtc-node";
-import { groqModel } from "../dist/index.js";
+import { groqModel, hostedConversationBudget } from "../dist/index.js";
 import { createVoiceReply, joinVoiceRoom } from "../dist/voice-room.js";
 import { deepgramSpeech } from "./cloud-speech.mjs";
 import { uiTools } from "./host.mjs";
@@ -57,6 +57,7 @@ const demo = hostedDemo({
     });
     return joinVoiceRoom({
       ...room,
+      budgetTokens: hostedConversationBudget,
       trace: (record) => console.log(JSON.stringify(record)),
       reply(samples, turn) {
         if (remaining <= 0) throw new Error("Demo turn limit reached");

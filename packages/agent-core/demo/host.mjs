@@ -27,7 +27,7 @@ export function createDemoHost({ base, access, tenantId = "demo" }) {
     {
       name: "readBoard",
       description:
-        "Read the latest name of the board for the current Today or Tomorrow view. Use the visible view field.",
+        "Call when asked for the current board name, even if it came up earlier. Read the latest name using the visible Today or Tomorrow view.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -38,7 +38,7 @@ export function createDemoHost({ base, access, tenantId = "demo" }) {
     },
     {
       name: "renameBoard",
-      description: "Change the name of the demo board after user confirmation.",
+      description: "When asked to rename the demo board, propose the requested label before replying. The host asks for confirmation and applies the change.",
       effect: "write",
       inputSchema: {
         type: "object",

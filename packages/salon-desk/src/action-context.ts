@@ -179,15 +179,34 @@ export function salonContext(data: SalonData, tenantId: string) {
 
   const checkSlot = (slot: SlotRequest) => data.checkSlot(tenantId, slot);
 
-  function slotReason(slot: SlotRequest) {
+  function nearbyStart(slot: SlotRequest, day: string) {
+    const requested = Date.parse(slot.startsAt);
+    const quarterHour = 15 * 60_000;
+    const round = Math.round(requested / quarterHour) * quarterHour;
+    const nearby = Array.from(
+      { length: 9 },
+      (_, i) => round + (i - 4) * quarterHour,
+    ).sort((a, b) => Math.abs(a - requested) - Math.abs(b - requested));
+    for (const instant of nearby) {
+      const startsAt = new Date(instant).toISOString();
+      if (localDay(startsAt) === day && checkSlot({ ...slot, startsAt }).ok)
+        return time(startsAt);
+    }
+  }
+
+  function slotReason(slot: SlotRequest, { suggestAlternative = false } = {}) {
     const check = checkSlot(slot);
     if (check.ok) return;
     const day = localDay(slot.startsAt);
     if (check.problem === "overlap" && check.conflictId) {
       const conflict = data.appointment(tenantId, check.conflictId);
       if (conflict) {
-        const { client, staff, time } = row(conflict);
-        return `${staff} already has ${client}'s booking at ${time}.`;
+        const { client, staff, time: conflictTime } = row(conflict);
+        const alternative = suggestAlternative && nearbyStart(slot, day);
+        return (
+          `${staff} already has ${client}'s booking at ${conflictTime}.` +
+          (alternative ? ` ${alternative} is available with ${staff}.` : "")
+        );
       }
     }
     if (check.problem === "in-past")

@@ -1,5 +1,5 @@
 import type { ActionInputSchema } from "@voice-toolkit/action-server";
-import { readModelStream } from "./model-stream.js";
+import { readModelStream, reportedPromptTokens } from "./model-stream.js";
 
 export interface Tool {
   name: string;
@@ -18,7 +18,14 @@ export type Message =
   | { role: "assistant"; content: null; tool_calls: [Call] }
   | { role: "tool"; tool_call_id: string; content: string };
 
-type Reply = { text: string } | { call: Call };
+type Reply = ({ text: string } | { call: Call }) & { promptTokens?: number };
+
+export function toolDefinitions(tools: readonly Tool[]) {
+  return tools.map(({ name, description, inputSchema }) => ({
+    type: "function",
+    function: { name, description, parameters: inputSchema },
+  }));
+}
 
 function parseReply(data: unknown): Reply {
   // All model output, including tool names and argument strings, is untrusted.
@@ -153,11 +160,11 @@ function chatModel(options: {
           messages,
           temperature: 0,
           parallel_tool_calls: false,
-          ...(firstToken && { stream: true }),
-          tools: tools.map(({ name, description, inputSchema }) => ({
-            type: "function",
-            function: { name, description, parameters: inputSchema },
-          })),
+          ...(firstToken && {
+            stream: true,
+            stream_options: { include_usage: true },
+          }),
+          tools: toolDefinitions(tools),
         }),
       });
       const response = await options.transport(request);
@@ -166,11 +173,14 @@ function chatModel(options: {
       const streamed =
         firstToken &&
         response.headers.get("content-type")?.startsWith("text/event-stream");
-      return parseReply(
-        streamed
-          ? await readModelStream(response, firstToken)
-          : await response.json(),
-      );
+      const data = streamed
+        ? await readModelStream(response, firstToken)
+        : await response.json();
+      const promptTokens = reportedPromptTokens(data);
+      return {
+        ...parseReply(data),
+        ...(promptTokens !== undefined && { promptTokens }),
+      };
     },
   };
 }

@@ -12,6 +12,17 @@ type Delta = {
   }[];
 };
 
+export function reportedPromptTokens(data: unknown): number | undefined {
+  const packet = data as {
+    usage?: { prompt_tokens?: unknown };
+    x_groq?: { usage?: { prompt_tokens?: unknown } };
+  } | null;
+  const count =
+    packet?.usage?.prompt_tokens ?? packet?.x_groq?.usage?.prompt_tokens;
+  if (typeof count === "number" && Number.isSafeInteger(count) && count >= 0)
+    return count;
+}
+
 export async function readModelStream(
   response: Response,
   firstToken: () => void,
@@ -23,6 +34,7 @@ export async function readModelStream(
   let tokenSeen = false;
   let finish: string | undefined;
   let content = "";
+  let promptTokens: number | undefined;
   let call:
     | {
         id: string;
@@ -45,6 +57,7 @@ export async function readModelStream(
           finish_reason?: string | null;
         }[];
       };
+      promptTokens = reportedPromptTokens(packet) ?? promptTokens;
       if (
         !Array.isArray(packet?.choices) ||
         packet.choices.length > 1 ||
@@ -99,6 +112,7 @@ export async function readModelStream(
   }
   if (!done || !finish) throw new Error("Incomplete model response stream");
   return {
+    usage: { prompt_tokens: promptTokens },
     choices: [
       {
         finish_reason: finish,

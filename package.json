@@ -10,6 +10,7 @@
     "build": "tsc -b",
     "demo": "pnpm build && pwsh -NoProfile -File bench/windows.ps1 -VoiceDemo",
     "bench:voice": "pnpm build && node scripts/bench/voice.mjs",
+    "eval:local": "pnpm build && pwsh -NoProfile -File bench/windows.ps1 -SalonEval",
     "demo:hosted": "node --env-file-if-exists=.env packages/agent-core/demo/hosted.mjs",
     "lint": "biome lint --error-on-warnings .",
     "test": "node --test",
