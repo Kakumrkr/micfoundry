@@ -58,3 +58,9 @@ Replaces the planned Cloudflare Pages and LiveKit Cloud agent split. Reuses the 
 The toolkit stands alone as an open-source project, with a salon desk sample in a private `salon-desk` workspace package (seeded in-memory `node:sqlite` practice data, no new dependency), memory for one page session, spoken confirmation and streaming replies. It adds ghost previews, spoken undo, voice devtools and a manifest safety check.
 The owner's budget stays at $0 (local models, free plans and the Deepgram signup credit); adopters bring their own provider keys.
 Replaces the goal of serving one specific product as the first host, and the board as the main sample.
+
+## 2026-11-30 — Roadmap file and Codex skills
+
+Session contracts move from AGENTS.md to docs/ROADMAP.md (300-line cap), so the instructions Codex always loads stay small; Codex stops reading project docs past 32 KiB.
+Repository skills in `.agents/skills/<name>/SKILL.md` (80 lines each) hold the session-close and UI review procedures and load only when used. The doc policy allows exactly these paths.
+Replaces the contracts in AGENTS.md and the rule against committing any plan, for this one roadmap.

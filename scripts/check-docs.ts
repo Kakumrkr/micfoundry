@@ -34,6 +34,8 @@ export function checkDocument(
   if (path === "README.md") limit = 250;
   else if (path === "PROJECT.md") limit = 100;
   else if (path === "AGENTS.md") limit = 120;
+  else if (path === "docs/ROADMAP.md") limit = 300;
+  else if (/^\.agents\/skills\/[a-z0-9-]+\/SKILL\.md$/.test(path)) limit = 80;
   else if (path.endsWith("/README.md") && packageRoots.has(dirname(path)))
     limit = 60;
   else return [`${path} is outside the Markdown allowlist`];

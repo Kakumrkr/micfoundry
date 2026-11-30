@@ -26,7 +26,7 @@ For later sessions, start with the current gate and read the sections it touches
 - Let signed-in staff run a real app by voice. “Move Priya’s 3 PM to 4” finds the record, asks when two match, shows and reads back the exact change, waits for a spoken yes and moves it on screen. “Actually, make it 4:30” works because the page session remembers.
 - Ship as an open-source, TypeScript-first toolkit anyone can run: free local models on their own GPU, or their own provider keys at the speed their plans allow.
 - Cost the owner $0 to build, test and demo. The hosted demo uses free plans and the Deepgram signup credit.
-- Deliver a salon desk sample that starts with one command on Windows and Linux, a live demo with a video for when it is cold or out of quota, a rerunnable benchmark, a ten-minute quickstart and publishable packages.
+- Deliver a polished salon desk sample that starts with one command on Windows and Linux, a live demo, a replay demo on GitHub Pages that never runs out of quota, a video, a rerunnable benchmark, a ten-minute quickstart, publishable packages and a professional open-source repository.
 
 **Not in v2:** customers or anonymous users, phone calls, mobile apps, speech-to-speech models, multi-language, memory beyond one page session. The design leaves room for each.
 
@@ -187,9 +187,9 @@ Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5
 
 The repo holds code, tests and a few short docs. Everything else stays out.
 
-- **Allowed Markdown:** README.md (max 250 lines), AGENTS.md for Codex rules (max 120 lines), PROJECT.md for the owner’s illustrated project guide (max 100 lines), docs/DECISIONS.md, and one README per package (max 60 lines). Nothing else.
+- **Allowed Markdown:** README.md (max 250 lines), AGENTS.md for Codex rules (max 120 lines), PROJECT.md for the owner’s illustrated project guide (max 100 lines), docs/DECISIONS.md, docs/ROADMAP.md (max 300 lines), one `.agents/skills/<name>/SKILL.md` per Codex skill (max 80 lines), and one README per package (max 60 lines). Nothing else until S21 adds the community files.
 - **DECISIONS.md:** one entry per real decision, max 6 lines each: date, decision, why, what it replaces. No essays.
-- **Never committed:** session logs, plans, transcripts, status files, next-session prompts, generated API docs. Keep them outside the repo or in a git-ignored notes folder.
+- **Never committed:** session logs, plans other than the roadmap, transcripts, status files, next-session prompts, generated API docs. Keep them outside the repo or in a git-ignored notes folder.
 - **Enforced in CI:** a script that fails on any Markdown file outside the allowlist or over its line cap, plus a license check on dependencies.
 - **Code hygiene:** no source file over 400 lines, no new dependency without a DECISIONS entry, no commented-out code.
 - **Each session ends with** the applicable checks passing and at most one DECISIONS entry. Push the completed work to `origin/main` and verify the remote contains the commit. If a check or push is blocked, report the blocker and what still needs to land.
@@ -197,21 +197,13 @@ The repo holds code, tests and a few short docs. Everything else stays out.
 
 ## Session plan for Codex
 
-A suggested order. Codex can split, merge or reorder sessions, but each one ends at its gate.
+The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and owner checkpoints, and its status line names the current gate. Codex can split or merge sessions, but each one ends at its gate. Repository skills in `.agents/skills/` give Codex its session-close and UI review procedures.
 
-**Done, S0–S11:** repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, and the public benchmark with README. The physical hands-free smoke check passed after the quoted-name fix; its 20-turn acoustic timing moves to S17.
+**Done, S0–S12:** repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, the public benchmark with README, and the [salon practice data](#sample-app-salon-desk).
 
-1. **S12, salon data (done):** the [practice database](#sample-app-salon-desk) in `packages/salon-desk`, seeded per page session with a fixed demo clock and reset. Gate met: the seed matches a pinned fingerprint, one salon's staff cannot read or change the other's records, writes enforce hours, days off and diaries, and reset restores the seed.
-2. **S13, appointment actions:** the six sample actions over that data, using the name and time resolvers, slot-conflict checks, undo for move and cancel, and a host-written read-back with before and after records. Gate: tests for move, cancel, undo, conflicts and a proposal made stale by another change.
-3. **S14, conversation memory:** rolling history for the page session with tool results, the choices last shown and any pending proposal, trimmed to a token budget. Gate: text scenarios such as “move it to 4 instead”, “the second one” and “what about tomorrow?” pass on replays in CI and on local Qwen.
-4. **S15, spoken confirmation and undo:** yes, no, edits such as “yes, but at 4:30”, and undo by voice while a proposal waits; “What did you just change?” reads the user's journal. Gate: a repeated yes runs once, an edit needs a new yes, unclear replies are asked again, and interrupting a read-back changes nothing.
-5. **S16, salon desk screen:** calendar, live updates, ghost preview, undo notice, selection as screen context, and `pnpm demo` opening it. Gate: a synthetic browser run of “move Priya's 3 PM to 4”, including the which-Priya question and a spoken yes, passes.
-6. **S17, streaming replies:** model text spoken sentence by sentence, audio frames sent as they are made, Kokoro tuned; Deepgram streaming online. Both mic modes work online, and silence is not sent to the speech provider. Gate: local first audio at p50 ≤ 1.0 s (goal 0.8 s) and p95 ≤ 1.5 s with action accuracy unchanged, plus the 20-turn acoustic check.
-7. **S18, voice devtools and safety check:** the devtools panel with Save as test, about 30 salon scenarios including the injected note and cross-tenant requests, and the manifest safety check. Gate: at least 95% of scenarios pass on local Qwen, and a saved session replays in CI.
-8. **S19, open-source packaging:** the owner's chosen license, publish-ready packages, a Node launcher that replaces the PowerShell-only start, and an OpenAI-compatible model adapter for adopters' own keys with a declared data policy. Gate: a fresh clone installs and starts in CPU mode on Linux and Windows CI, and a packed package installs into an app outside the workspace.
-9. **S20, hosted demo v2 and launch:** the salon desk online with both mic modes, a per-turn token budget, one live session at a time and a clear message when the daily free quota runs out; a new video; the quickstart rebuilt on the salon template. Gate: a hosted synthetic move flow passes, and the credit and tokens per session are recorded.
+**Ahead:** S13 appointment actions · S14 conversation memory · S15 spoken confirmation and undo · S16 the grand salon desk · S17 streaming replies · S18 voice devtools and safety check · S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
 
-**Next gate:** S13, appointment actions. Each session's exact contract and gate tests are in [AGENTS.md](AGENTS.md#session-contracts).
+**Next gate:** S13, appointment actions.
 
 Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
 

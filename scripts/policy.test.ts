@@ -10,6 +10,8 @@ test("only root documents and actual package READMEs receive a line allowance", 
     ["README.md", 250],
     ["PROJECT.md", 100],
     ["AGENTS.md", 120],
+    ["docs/ROADMAP.md", 300],
+    [".agents/skills/session-close/SKILL.md", 80],
     ["packages/sdk/README.md", 60],
   ] as const) {
     assert.deepEqual(checkDocument(path, "line\r\n".repeat(cap), roots), []);
@@ -22,6 +24,10 @@ test("only root documents and actual package READMEs receive a line allowance", 
     "notes.md",
     "packages/unknown/README.md",
     "packages/sdk/notes.md",
+    "docs/PLAN.md",
+    ".agents/skills/SKILL.md",
+    ".agents/skills/close/notes.md",
+    ".agents/skills/Close/SKILL.md",
   ]) {
     assert.equal(checkDocument(path, "", roots).length, 1);
   }
