@@ -13,6 +13,13 @@
 			"input": { "appointmentId": "a05", "time": "4:30 PM" }
 		}
 	},
+  "reviseName": {
+    "utterance": "Yes, but Sam",
+    "model": {
+      "call": "moveAppointment",
+      "input": { "appointmentId": "a05", "time": "4 PM", "staffName": "Sam Patel" }
+    }
+  },
 	"blockedEdit": {
 		"utterance": "Yes, but at 4:30 with Alex",
 		"model": [

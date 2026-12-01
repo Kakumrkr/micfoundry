@@ -224,6 +224,18 @@ test("maybe re-asks the read-back once and leaves the same card waiting", async 
   assert.equal(salon.appointment().startsAt, THREE);
 });
 
+test("a staff name after yes is an edit and needs a new decision", async (t) => {
+  const salon = page(t);
+  await salon.connect();
+  const { card: original } = await salon.turn("move");
+  const { card: revised, answer } = await salon.turn("reviseName");
+  assert.equal(revised.request, original.request);
+  assert.notEqual(revised.proposal, original.proposal);
+  assert.match(answer, /Sam Patel/);
+  assert.equal(salon.appointment().startsAt, THREE);
+  assert.deepEqual(salon.trustedCalls, []);
+});
+
 test("barge-in during the read-back cannot confirm it", async (t) => {
   const salon = page(t);
   await salon.connect();

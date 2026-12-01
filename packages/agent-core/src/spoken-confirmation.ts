@@ -8,10 +8,12 @@ const yes = /^(?:yes|yeah|yep|sure|confirm|do it|go ahead|that's right)$/;
 const no = /^(?:no|nope|cancel|don't|stop|never mind)(?: thank you)?$/;
 const details =
 	/\p{N}|\b(?:today|tomorrow|yesterday|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|morning|afternoon|evening|noon|midnight|half|quarter|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|first|second|third|fourth|fifth|last)\b/iu;
+const relativeDay = /\b(?:next|this|last)\s+(?:week|month|year)\b/i;
 const nameWithCue =
-	/\b(?:with|for|named|called|to|instead of)\s+([\p{L}][\p{L}'’-]*)/iu;
-const nameLike =
-	/\p{Lu}[\p{Ll}'’-]+(?:\s+\p{Lu}[\p{Ll}'’-]+)+|^\p{Lu}[\p{Ll}'’-]+$/u;
+	/\b(?:with|for|named|called|use|instead of)\s+([\p{L}][\p{L}'’-]*)/iu;
+const replacementName =
+	/\b(?:actually|but)\s*,?\s*([\p{L}][\p{L}'’-]*)(?:\s+(?:please|instead))?$/iu;
+const properName = /(?<![\p{L}'’-])\p{Lu}[\p{Ll}'’-]+/gu;
 const nonNames =
 	/^(?:actually|affirmative|all|anyone|anything|cool|fine|good|great|hello|hey|hi|maybe|negative|neither|next|nothing|okay|ok|perhaps|please|possibly|probably|repeat|someone|something|thanks|that|this|unsure|whatever|what|when|where|which|who|why|yup|yikes|right|sorry|wait|later|earlier|how|it|me|them|him|her|us|you|somebody|everybody|anybody|now|instead|the|a|an|my|your|our|their|his|and|or|not)$/i;
 
@@ -24,11 +26,22 @@ function classify(text: string) {
 	const normalized = words.toLowerCase();
 	if (yes.test(normalized)) return "yes";
 	if (no.test(normalized)) return "no";
-	const cue = nameWithCue.exec(words)?.[1];
+	const likelyName = (part: string) => {
+		const word = part.toLowerCase();
+		return !yes.test(word) && !no.test(word) && !nonNames.test(word);
+	};
+	const cue = (nameWithCue.exec(words) ?? replacementName.exec(words))?.[1];
+	// Capitalization at the start of a sentence is weaker evidence than a name within it.
+	const named = Array.from(words.matchAll(properName)).some(
+		({ 0: part, index }) =>
+			(index > 0 || part === words || words === `${part} instead`) &&
+			likelyName(part),
+	);
 	if (
 		details.test(words) ||
-		(cue && !nonNames.test(cue)) ||
-		(nameLike.test(words) && !nonNames.test(words))
+		relativeDay.test(words) ||
+		(cue && likelyName(cue)) ||
+		named
 	)
 		return "edit";
 	return "unclear";
