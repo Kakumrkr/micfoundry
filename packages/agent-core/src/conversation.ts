@@ -1,8 +1,16 @@
 import type { ExecutionStatus } from "@voice-toolkit/action-server";
+import type { Confirmation } from "@voice-toolkit/browser-sdk/protocol";
 import { type Message, type Tool, toolDefinitions } from "./local-model.js";
 
 export const localConversationBudget = 6_000;
 export const hostedConversationBudget = 2_500;
+
+export type SpokenConfirmation = {
+  card: Confirmation;
+  readBack: string;
+  played: boolean;
+  reminded: boolean;
+};
 
 export function proposalForModel({
   action,
@@ -44,6 +52,7 @@ export function createConversation({ budgetTokens }: { budgetTokens: number }) {
   const turns: Message[][] = [];
   let choices: readonly unknown[] | undefined;
   let pending: ExecutionStatus | undefined;
+  let spokenConfirmation: SpokenConfirmation | undefined;
   let templateOverhead = 0;
 
   return {
@@ -59,6 +68,12 @@ export function createConversation({ budgetTokens }: { budgetTokens: number }) {
     refreshProposal(state: ExecutionStatus) {
       if (state.request === pending?.request)
         pending = state.status === "pending" ? state : undefined;
+    },
+    get spokenConfirmation() {
+      return spokenConfirmation;
+    },
+    set spokenConfirmation(value: SpokenConfirmation | undefined) {
+      spokenConfirmation = value;
     },
     append(
       text: string,
@@ -108,6 +123,7 @@ export function createConversation({ budgetTokens }: { budgetTokens: number }) {
       turns.length = 0;
       choices = undefined;
       pending = undefined;
+      spokenConfirmation = undefined;
       templateOverhead = 0;
     },
   };

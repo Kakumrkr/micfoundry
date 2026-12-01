@@ -33,6 +33,7 @@ interface Options {
   journalDirectory: string;
   manifest: ReturnType<typeof defineActions>;
   handlers: ReadonlyMap<string, UserActionHandler>;
+  spokenDecisions?: boolean;
   authenticate(
     request: Request,
   ): UserContext | null | Promise<UserContext | null>;
@@ -106,9 +107,11 @@ export function createActionServer(options: Options) {
         input,
         proposal,
         decision,
+        source,
       } = data;
-      if (!nonempty(key)) throw new Rejection(400, "Request key required");
-      const fields = ["operation", "request"];
+      if (operation !== "history" && !nonempty(key))
+        throw new Rejection(400, "Request key required");
+      const fields = operation === "history" ? ["operation"] : ["operation", "request"];
       switch (operation) {
         case "prefetch":
         case "revise":
@@ -122,13 +125,16 @@ export function createActionServer(options: Options) {
         case "undo":
           if (!userInteraction)
             throw new Rejection(403, "User decision required");
-          if (
-            decision !== "yes" &&
-            !(operation === "decide" && decision === "no")
-          )
+          if (source !== undefined && source !== "tap" && source !== "voice")
+            throw new Rejection(400, "Invalid decision source");
+          if (source === "voice" && options.spokenDecisions !== true)
+            throw new Rejection(403, "Spoken decisions disabled");
+          if (decision !== "yes" && !(decision === "no" &&
+              (operation === "decide" || source !== undefined)))
             throw new Rejection(400, "Explicit decision required");
-          fields.push("decision");
+          fields.push("decision", "source");
           break;
+        case "history":
         case "status":
         case "audit":
         case "execute":
@@ -140,7 +146,8 @@ export function createActionServer(options: Options) {
         operation !== "prefetch" &&
         operation !== "propose" &&
         operation !== "status" &&
-        operation !== "audit"
+        operation !== "audit" &&
+        operation !== "history"
       ) {
         if (!nonempty(proposal))
           throw new Rejection(400, "Proposal ID required");
@@ -176,6 +183,8 @@ export function createActionServer(options: Options) {
         handlers,
       );
       try {
+        if (operation === "history") return respond(executor.history());
+        if (!nonempty(key)) throw new Rejection(400, "Request key required");
         if (operation === "propose")
           return respond(
             executor.propose(key, action as string, input as Input),
@@ -216,10 +225,15 @@ export function createActionServer(options: Options) {
                 key,
                 state.proposal,
                 decision as "yes" | "no",
+                source === "voice" ? "voice" : "tap",
               ),
             );
           case "undo":
-            return respond(await executor.undo(key, state.proposal, "yes"));
+            return respond(
+              decision === "no"
+                ? executor.declineUndo(key, state.proposal, source === "voice" ? "voice" : "tap")
+                : await executor.undo(key, state.proposal, "yes", source === "voice" ? "voice" : "tap"),
+            );
         }
       } finally {
         executor.close();

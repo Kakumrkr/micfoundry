@@ -4,7 +4,7 @@
 
 Voice Toolkit lets a signed-in staff member speak to a web app and have it carry out work with that person's access. Anyone can run it free on local models or with their own provider keys. It costs the owner nothing to build, test or demo. Version 2 adds a salon desk sample with a practice database of made-up salons, staff, clients and appointments in memory for each page session.
 
-Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches records visible to that staff member and interprets times in their workplace’s time zone. It asks a follow-up question if two records match. It remembers the conversation until the page closes or reloads, so “actually, make it 4:30” works. When the details are clear, the calendar shows the move as a pending “ghost” while the agent reads it back. The user says yes or taps Confirm, and the host applies the change once. “Undo that” reverses it while undo is open.
+Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches records visible to that staff member and interprets times in their workplace’s time zone. It asks a follow-up question if two records match. It remembers the conversation until the page closes or reloads, so “actually, make it 4:30” can revise a pending change. When the details are clear, the planned salon calendar shows a preview while the agent reads the details back. The user says yes or taps Confirm, and the host applies the change once. “Undo that” asks for fresh approval while undo is open.
 
 | Part | What it does |
 | --- | --- |
@@ -36,10 +36,10 @@ flowchart LR
     W <-->|Turns, latest choices and pending proposal| C[Room memory]
     W -->|Current request and relevant earlier turns| M[Local Qwen or hosted Groq]
     W <-->|Registered UI action and result| B
-    W -->|Tool name and requested details| H
+    W -->|Tool name, revised details or history request| H
     H -->|Resolved proposal and read-back, or a question| W
-    W -->|Captions, confirmation card and reply audio| B
-    B -->|Confirm or decline the displayed proposal| H
+    W -->|Captions, card, reply audio and spoken decision| B
+    B -->|Voice or tap decision for the exact displayed card| H
     H -->|Authenticated execution and recorded outcome| A[Host app data]
     H -->|Recorded status| B
     W -->|Stage timings and prompt token counts| T[Turn trace]
@@ -49,7 +49,7 @@ flowchart LR
 
 **How a request becomes exact.** The host gives the model each permitted tool's description and input fields. The salon host checks those fields, finds visible records, and interprets times in the salon's own time zone. If the host needs more detail, it returns a question to the model without creating a proposal. Otherwise it saves the record IDs, time and version together with a read-back and a before-and-after preview. The worker speaks that saved sentence and the trusted host route applies the saved details after a yes. [Action server setup](packages/action-server/README.md#mount-in-the-host-backend)
 
-**How retries and undo work.** The host derives a journal from the authenticated workplace and user. It saves an execution claim before it calls app code. If the worker dies mid-change, a retry can report an uncertain outcome without running the handler again. A host action can attach an undo receipt and a deadline. Undo requires the user’s explicit approval and records its own claim. [Execution and undo](packages/action-server/src/execution.ts)
+**How retries and undo work.** The host derives a journal from the authenticated workplace and user. It saves an execution claim before it calls app code. If the worker dies mid-change, a retry can report an uncertain outcome without running the handler again. The journal lists up to ten completed changes with their original read-backs and undo state. The same trusted host route handles confirmation and undo and records whether the user spoke or tapped. [Execution and undo](packages/action-server/src/execution.ts)
 
 **How we verify it.** At the root, `pnpm check` checks the docs and dependency licenses, lints and builds the TypeScript packages, and runs the tests. The tests cover stale cards, lost responses, repeat clicks, UI round trips, tenant isolation, ambiguous names and dates, undo, and recovery when a worker exits after changing data. [GitHub Actions](https://github.com/Kakumrkr/voice-toolkit/actions)
 
@@ -65,11 +65,11 @@ flowchart LR
 
 **Try the salon conversation from Node.** Each page session has a practice diary in SQLite, a database built into Node, and a private journal for confirmations. The worker keeps recent exchanges, the latest choices and the pending proposal in memory until the session disconnects. It drops whole old exchanges as the model's input fills, and traces record how many tokens each model request used. Typed input enters the same turn as recognized speech. On the benchmark PC, `pnpm eval:local` runs Qwen through the two Priyas, the 4 PM move, the blocked 4:30 move with a checked 4:15 alternative, tomorrow's haircut availability and the Friday cancellation proposal. It checks that typing and speaking use the same tools and that a fresh conversation starts empty. The board remains the runnable browser demo. [Salon host setup](packages/salon-desk/README.md) · [Conversation tests](packages/salon-desk/test/conversation.test.mjs)
 
-**Next milestone.** Session 15 adds spoken confirmation for the displayed proposal, plus recent changes and confirmed undo. Session 16 puts the actions behind the salon calendar with a preview of the proposed move and suggestion chips for typing. [Roadmap](docs/ROADMAP.md)
+**Try the salon’s spoken decisions.** The recorded tests drive the real salon store, journal and browser SDK without provider keys. Say “yes” after the read-back and the change runs once. Say “yes, but at 4:30” and the revised details need fresh approval. “Maybe” repeats the read-back once, and speech that interrupts the read-back leaves the booking alone. Ask what changed or say “undo that” and confirm to restore Priya Sharma’s booking to 3 PM. [Salon decision tests](packages/salon-desk/test/decisions.test.mjs)
+
+**Next milestone.** Session 16 puts these actions behind the salon calendar with a preview of the proposed move, suggestion chips for typing and a replay mode that runs without provider keys. The owner reviews the screenshots before Session 17 starts. [Roadmap](docs/ROADMAP.md)
 
 ### Repository file guide
-
-Paths in the table are relative to the folder shown. Generated `dist/` files, installed `node_modules/`, cached models and scratch work under `.notes/` are local outputs.
 
 | Folder | Files and what they do |
 | --- | --- |
@@ -87,8 +87,8 @@ Paths in the table are relative to the folder shown. Generated `dist/` files, in
 | `packages/action-server/src/` | `names.ts` matches visible records and checks follow-up choices. `date-time.ts` resolves calendar phrases and clock changes in the tenant’s time zone. |
 | `packages/action-server/test/` | `actions.test.mjs` checks schemas and MCP metadata. `execution.test.mjs` checks confirmation, retries, worker loss and undo. `resolvers.test.mjs` checks names and time zones. `server.test.mjs` checks authentication and tenant isolation. |
 | `packages/agent-core/` | `README.md` shows text and voice integration. `package.json` declares exports and worker dependencies. `tsconfig.json` builds the package against the host and browser contracts. |
-| `packages/agent-core/src/` | `index.ts` runs the tool loop. `conversation.ts` holds room history and manages the prompt budget. `local-model.ts` and `model-stream.ts` check model replies and read token usage. |
-| `packages/agent-core/src/` | `voice-room.ts` handles LiveKit turns and disconnects. `voice-playback.ts` queues and interrupts audio. `voice-recording.ts` builds turn traces. `voice-turn.ts` connects recognition or typing to tools, captions and audio. |
+| `packages/agent-core/src/` | `index.ts` runs the tool loop. `action-client.ts` sends host requests. `conversation.ts` holds room history and manages the prompt budget. `local-model.ts` and `model-stream.ts` check model replies and read token usage. |
+| `packages/agent-core/src/` | `voice-room.ts` handles LiveKit turns and disconnects. `voice-playback.ts` queues and interrupts audio. `voice-recording.ts` builds turn traces. `voice-turn.ts` connects speech and typing to the tool loop. `spoken-confirmation.ts` classifies responses and waits for the read-back to finish. |
 | `packages/agent-core/demo/` | `server.mjs` starts the Windows sample. `hosted.mjs` and `hosted-http.mjs` start isolated hosted rooms. `http.mjs` serves the page and signs room tokens. `host.mjs` declares board actions and handles card decisions. `local-speech.mjs` and `cloud-speech.mjs` connect the speech providers. |
 | `packages/agent-core/test/` | `text.test.mjs` replays model and tool turns against a real host journal. `hands-free.test.mjs` checks prefetch permissions, exact arguments, retries and streamed tool calls. |
 | `packages/browser-sdk/` | `README.md` shows JavaScript and React integration. `package.json` declares public entry points and dependencies. `tsconfig.json` builds the SDK with browser types. |
@@ -96,4 +96,4 @@ Paths in the table are relative to the folder shown. Generated `dist/` files, in
 | `packages/browser-sdk/src/` | `livekit.ts` connects the microphone, reply audio and room messages. `confirmation-card.ts` renders the action and binds its buttons to the displayed revision. `react.ts` exposes hooks over the SDK state. |
 | `packages/browser-sdk/demo/` | `index.html` lays out the local demo. `client.js` wires the board, keyboard, microphone and card. `livekit-global.js` lets the unbundled demo import the local LiveKit script. |
 | `packages/browser-sdk/test/` | `client.test.mjs` checks screen snapshots, captions, UI results, confirmation retries and invalid messages. |
-| `packages/salon-desk/` | `README.md` shows host setup and fixture records. `src/host.ts` binds the signed-in staff member to the actions. `src/actions.ts` defines what the model can ask for. `src/store.ts` checks and applies diary changes. `test/conversation.test.mjs` runs recorded and local Qwen follow-ups against the real host. |
+| `packages/salon-desk/` | `README.md` shows host setup and fixture records. `src/host.ts` binds the signed-in staff member to the actions. `src/actions.ts` defines model tools. `src/store.ts` checks and applies diary changes. The conversation and decision tests replay follow-ups and confirmations against the real host. |

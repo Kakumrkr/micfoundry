@@ -25,8 +25,9 @@ export function mountConfirmationCard(root: HTMLElement, client: VoiceClient) {
     error.textContent = decisionError ?? "";
     if (displayed === confirmation) return;
     displayed = confirmation;
-    action.textContent = confirmation?.action ?? "";
-    input.textContent = confirmation
+    action.textContent = confirmation?.readBack ?? confirmation?.action ?? "";
+    input.hidden = !!confirmation?.readBack;
+    input.textContent = confirmation && !input.hidden
       ? JSON.stringify(confirmation.input, null, 2)
       : "";
     yes.onclick = confirmation

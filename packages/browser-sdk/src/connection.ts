@@ -1,4 +1,5 @@
 import type { UiHandler, VoiceTransport } from "./client.js";
+import type { Turn } from "./client-types.js";
 import {
   type BrowserPacket,
   encodePacket,
@@ -12,6 +13,15 @@ export type Connection = {
   link?: Awaited<ReturnType<VoiceTransport["open"]>>;
   pending: Map<string, (status: Receipt) => void>;
 };
+
+export function newTurn(id: string): Turn {
+  return {
+    id,
+    released: false,
+    controller: new AbortController(),
+    uiCalls: new Set(),
+  };
+}
 
 export async function request(
   session: Connection,

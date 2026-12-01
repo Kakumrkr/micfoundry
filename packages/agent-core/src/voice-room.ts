@@ -29,26 +29,16 @@ import {
   type Recording,
   type VoiceLatencyTrace,
 } from "./voice-recording.js";
-import type { VoiceTurn } from "./voice-turn.js";
+import type { SpeechDetector, VoiceTurn } from "./voice-turn.js";
 
 export {
   createVoiceReply,
+  type SpeechDetector,
   type VoiceSpeech,
   type VoiceTurn,
 } from "./voice-turn.js";
 
 export type { VoiceLatencyTrace } from "./voice-recording.js";
-
-export interface SpeechDetector {
-  /** Accept 16 kHz mono PCM. Return the completed segment without the quiet tail. */
-  accept(samples: Int16Array):
-    | {
-        started?: boolean;
-        ended?: { samples: Int16Array; trailingMs: number };
-      }
-    | undefined;
-  reset(): void;
-}
 
 export async function joinVoiceRoom(options: {
   url: string;
@@ -214,6 +204,8 @@ export async function joinVoiceRoom(options: {
     const screenSignal = AbortSignal.any([signal, screenTimeout.signal]);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let filler: Promise<void> | undefined;
+    let heard = false;
+    let readBackPlayed: (() => void) | undefined;
     const fillerAudio = active.automatic ? options.filler : undefined;
     try {
       const screen = active.hasScreen
@@ -229,6 +221,9 @@ export async function joinVoiceRoom(options: {
         screen,
         signal,
         conversation,
+        onReadBackPlayed: (callback) => {
+          readBackPlayed = callback;
+        },
         ...(typeof input === "string" && { text: input }),
         ...(options.trace && {
           mark: (stage, startedAt, promptTokens) => mark(active, stage, startedAt, undefined, promptTokens),
@@ -236,6 +231,7 @@ export async function joinVoiceRoom(options: {
         async emit(event) {
           signal.throwIfAborted();
           await publish({ ...event, turn: active.id });
+          if (event.type === "caption" && event.role === "user") heard = true;
           if (
             event.type === "caption" &&
             event.role === "user" &&
@@ -255,8 +251,10 @@ export async function joinVoiceRoom(options: {
       clearTimeout(timer);
       await filler;
       signal.throwIfAborted();
-      if (!reply.length) return "silence";
+      if (!reply.length) return heard ? "done" : "silence";
       await playback.play(active, reply, "reply-first-audio");
+      signal.throwIfAborted();
+      readBackPlayed?.();
       mark(active, "playout-end");
       return "done";
     } finally {

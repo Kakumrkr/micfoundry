@@ -16,9 +16,25 @@ export interface Confirmation {
   readonly proposal: string;
   readonly action: string;
   readonly input: JsonObject;
+  readonly operation?: "undo";
+  readonly readBack?: string;
 }
 
 export type Decision = "yes" | "no";
+export type DecisionSource = "voice" | "tap";
+type CardReference = {
+  request: string;
+  proposal: string;
+  operation?: "undo";
+};
+
+export function matchesCard(
+  card: Confirmation | undefined,
+  reference: CardReference,
+): card is Confirmation {
+  return !!card && card.request === reference.request &&
+    card.proposal === reference.proposal && card.operation === reference.operation;
+}
 export type UiResult = { ok: true; value: JsonValue } | { ok: false };
 
 export type BrowserPacket =
@@ -40,7 +56,9 @@ export type Receipt =
 
 export type WorkerEvent =
   | { type: "caption"; role: "user" | "assistant"; text: string }
-  | { type: "confirmation"; confirmation: Confirmation };
+  | { type: "confirmation"; confirmation: Confirmation }
+  | ({ type: "spoken-decision"; decision: Decision } & CardReference)
+  | ({ type: "confirmation-dismissed" } & CardReference);
 
 export type WorkerPacket =
   | { type: "receipt"; id: string; status: Receipt }
@@ -211,7 +229,9 @@ export function readWorkerPacket(data: Uint8Array): WorkerPacket | undefined {
         id(card.request) &&
         id(card.proposal) &&
         id(card.action) &&
-        object(card.input)
+        object(card.input) &&
+        (card.operation === undefined || card.operation === "undo") &&
+        (card.readBack === undefined || typeof card.readBack === "string")
       )
         return {
           type: "confirmation",
@@ -221,8 +241,26 @@ export function readWorkerPacket(data: Uint8Array): WorkerPacket | undefined {
             proposal: card.proposal,
             action: card.action,
             input: card.input as JsonObject,
+            ...(card.operation && { operation: card.operation }),
+            ...(card.readBack !== undefined && { readBack: card.readBack }),
           }),
         };
+      return;
+    }
+    case "spoken-decision":
+    case "confirmation-dismissed": {
+      if (!id(value.request) || !id(value.proposal) ||
+          (value.operation !== undefined && value.operation !== "undo")) return;
+      const card: CardReference & { turn: string } = {
+        turn: value.turn,
+        request: value.request,
+        proposal: value.proposal,
+        ...(value.operation && { operation: value.operation }),
+      };
+      if (value.type === "confirmation-dismissed")
+        return { type: value.type, ...card };
+      if (value.decision === "yes" || value.decision === "no")
+        return { type: value.type, ...card, decision: value.decision };
       return;
     }
     case "ui-call":

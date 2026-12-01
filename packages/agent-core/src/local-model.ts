@@ -5,6 +5,7 @@ export interface Tool {
   name: string;
   description: string;
   inputSchema: ActionInputSchema;
+  annotations?: { readonly readOnlyHint?: boolean };
 }
 
 interface Call {

@@ -1,4 +1,5 @@
 import type {
+  Confirmation,
   JsonObject,
   UiResult,
   WorkerEvent,
@@ -11,6 +12,11 @@ import {
   runTextTurn,
   type Tool,
 } from "./index.js";
+import {
+  armAfterPlayback,
+  handleSpokenConfirmation,
+  presentConfirmation,
+} from "./spoken-confirmation.js";
 
 export interface VoiceSpeech {
   policy: { trainsOnData: false; retainsData: boolean };
@@ -22,6 +28,17 @@ export interface VoiceSpeech {
   ): Promise<Int16Array>;
 }
 
+export interface SpeechDetector {
+  /** Accept 16 kHz mono PCM. Return the completed segment without the quiet tail. */
+  accept(samples: Int16Array):
+    | {
+        started?: boolean;
+        ended?: { samples: Int16Array; trailingMs: number };
+      }
+    | undefined;
+  reset(): void;
+}
+
 export interface VoiceTurn {
   id: string;
   screen: JsonObject;
@@ -29,6 +46,7 @@ export interface VoiceTurn {
   text?: string;
   conversation?: Conversation;
   mark?: Mark;
+  onReadBackPlayed?(callback: () => void): void;
   emit(event: WorkerEvent): Promise<void>;
   invokeUi(name: string, input: JsonObject): Promise<UiResult>;
 }
@@ -42,6 +60,7 @@ export function createVoiceReply(options: {
   predictRead?: (screen: JsonObject) => ReadPrediction | undefined;
   context?: string;
   allowRetention?: boolean;
+  spokenDecisions?: boolean;
 }) {
   if (
     options.speech.policy?.trainsOnData !== false ||
@@ -76,6 +95,16 @@ export function createVoiceReply(options: {
     if (turn.text === undefined) turn.mark?.("stt-final", sttStarted);
     if (!text) return new Int16Array();
     await turn.emit({ type: "caption", role: "user", text });
+    const memory = options.spokenDecisions ? turn.conversation : undefined;
+    const next = memory
+      ? await handleSpokenConfirmation(turn, memory, text, options.send)
+      : { kind: "model" as const };
+    if (next.kind === "handled") return new Int16Array();
+    if (next.kind === "repeat") {
+      const audio = await speak(options.speech, turn, next.answer);
+      if (audio.length && memory) armAfterPlayback(turn, memory);
+      return audio;
+    }
     const outcome = await runTextTurn({
       turnId: turn.id,
       conversation: [
@@ -83,6 +112,8 @@ export function createVoiceReply(options: {
         { role: "user", content: text },
       ],
       ...(turn.conversation && { memory: turn.conversation }),
+      ...(memory && { changeHistory: true, pendingStatusChecked: true }),
+      ...(next.revise && { revise: next.revise }),
       ...(options.context && { context: options.context }),
       tools: options.tools,
       model: options.model,
@@ -97,14 +128,12 @@ export function createVoiceReply(options: {
     });
     turn.signal.throwIfAborted();
     let answer: string;
+    let card: Confirmation | undefined;
     if (outcome.kind === "reply") {
       answer = outcome.text;
     } else if (outcome.kind === "confirmation") {
       const { request, proposal, action, input, readBack } = outcome.state;
-      await turn.emit({
-        type: "confirmation",
-        confirmation: { request, proposal, action, input },
-      });
+      card = { request, proposal, action, input };
       if (readBack) answer = readBack;
       else {
         const fields = Object.entries(input).map(
@@ -112,11 +141,19 @@ export function createVoiceReply(options: {
         );
         answer = `Please confirm ${action}${fields.length ? ` with ${fields.join(", ")}` : ""}.`;
       }
+    } else if (outcome.kind === "history") {
+      const latest = outcome.changes[0];
+      if (!latest) answer = "There are no completed changes.";
+      else if (!outcome.undo) answer = outcome.changes.map(({ readBack }) => readBack).join(" ");
+      else if (latest.undo !== "available") answer = "The last change is no longer available to undo.";
+      else {
+        const { request, proposal, action, undoReadBack } = latest;
+        answer = undoReadBack;
+        card = { request, proposal, action, operation: "undo" as const, input: {} };
+      }
     } else {
       answer = `The host reports ${outcome.state.status}.`;
     }
-    await turn.emit({ type: "caption", role: "assistant", text: answer });
-    turn.signal.throwIfAborted();
     turn.conversation?.append(
       text,
       outcome.kind === "reply"
@@ -124,20 +161,28 @@ export function createVoiceReply(options: {
         : [...outcome.messages, { role: "assistant", content: answer }],
       outcome.kind === "confirmation" ? outcome.state : undefined,
     );
-    const ttsStarted = performance.now();
-    let marked = false;
-    const firstAudio = () => {
-      if (marked || turn.signal.aborted) return;
-      marked = true;
-      turn.mark?.("tts-first-audio", ttsStarted);
-    };
-    const audio = await options.speech.synthesize(
-      answer,
-      turn.signal,
-      firstAudio,
-    );
-    turn.signal.throwIfAborted();
-    if (audio.length) firstAudio();
+    if (card) {
+      if (memory) await presentConfirmation(turn, memory, card, answer);
+      else await turn.emit({ type: "confirmation", confirmation: card });
+    }
+    const audio = await speak(options.speech, turn, answer);
+    if (audio.length && card && memory) armAfterPlayback(turn, memory);
     return audio;
   };
+}
+
+async function speak(speech: VoiceSpeech, turn: VoiceTurn, answer: string) {
+  await turn.emit({ type: "caption", role: "assistant", text: answer });
+  turn.signal.throwIfAborted();
+  const ttsStarted = performance.now();
+  let marked = false;
+  const firstAudio = () => {
+    if (marked || turn.signal.aborted) return;
+    marked = true;
+    turn.mark?.("tts-first-audio", ttsStarted);
+  };
+  const audio = await speech.synthesize(answer, turn.signal, firstAudio);
+  turn.signal.throwIfAborted();
+  if (audio.length) firstAudio();
+  return audio;
 }

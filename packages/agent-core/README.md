@@ -44,4 +44,6 @@ Each room has one conversation in memory. A disconnect or `leave()` clears it. T
 
 Supply a room-local `SpeechDetector` to accept hands-free turns. On speech onset the worker drops queued playback and cancels the previous turn. Supply optional 24 kHz PCM `filler` for waits after recognition, and a `trace` callback for timing-only events. The screen round trip measures control traffic. The worker's reply audio mark measures frames queued for LiveKit.
 
+Set `spokenDecisions: true` in `createVoiceReply` for an opted-in host and browser. The room waits for read-back playback to finish before treating speech as a decision. A correction can revise the pending request. This also exposes the reserved worker tools `recentChanges` and `undoChange`, which use the host's `history` operation. The browser sends any confirmed undo through the trusted user route. [Browser setup](../browser-sdk/README.md)
+
 Provide `predictRead(screen)` to start a likely host read alongside recognition. The host allows only reads that require no confirmation, and the worker checks the live grant and recorded proposal when the model asks for the same action and inputs. Forward the optional `signal` from `send(command, signal)` to the host request so interruption can cancel pending transport work. [Host contract](../action-server/README.md)

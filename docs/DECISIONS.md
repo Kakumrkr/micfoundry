@@ -75,3 +75,8 @@ Clarification returns tool data without a new journal revision. This extends the
 Keep whole exchanges in worker memory, with the latest choices and pending proposal kept separately so they survive trimming.
 Fit the prompt using its character count and observed provider usage. Report one token count per request and clear the room memory on disconnect.
 Replaces the one-message voice prompt. Typed and recognized utterances share the same tool loop.
+
+## 2026-11-30 — Spoken decisions use the trusted user route
+
+Classify spoken decisions in worker code and open the decision window when the current read-back finishes playing. The opted-in browser checks the exact visible card and sends the decision through the same authenticated route as a tap.
+The journal records the decision source and provides completed changes for history and confirmed undo. No new dependency.

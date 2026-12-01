@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** S0–S14 done. **Current gate: S15, spoken confirmation and undo.** Codex updates this line when it meets a gate.
+**Status:** S0–S15 done. **Current gate: S16, the salon desk: a grand demo.** Codex updates this line when it meets a gate.
 
 Each session below lists what to build, the rules that bind it and its gate tests. A gate is the minimum. **Owner checkpoint** lines mark where Codex stops and asks the owner instead of guessing. Codex can split or merge sessions, but every session ends at a gate with `pnpm check` and CI green.
 
@@ -10,22 +10,7 @@ Each session below lists what to build, the rules that bind it and its gate test
 - **S12, salon data:** `packages/salon-desk` seeds two made-up salons into one in-memory `node:sqlite` database per page session on a fixed demo clock. Writes enforce the clock, hours, days off, diaries and record versions. Tests pin the seed fingerprint. [Fixture records](../packages/salon-desk/README.md#the-fixture)
 - **S13, appointment actions:** The salon host offers six permission-scoped actions with local-time resolution, recorded read-backs and previews, version-checked changes and undo. [Salon gate tests](../packages/salon-desk/test/actions.test.mjs) · [Journal compatibility test](../packages/action-server/test/execution.test.mjs)
 - **S14, conversation memory:** Each room remembers turns, tool results, choices and a pending proposal until disconnect. Typed and spoken turns share the tool loop. Recorded replays and `pnpm eval:local` verify the two Priyas, the 4 PM proposal, the conflict and checked alternative, tomorrow's haircut, Friday's cancellation proposal and a fresh session. [Salon conversation tests](../packages/salon-desk/test/conversation.test.mjs)
-
-## S15, spoken confirmation and undo
-
-- While a proposal is pending, classify the next utterance in code, not with the model:
-  - Yes: one of yes, yeah, yep, sure, confirm, do it, go ahead or that's right, with no negation or new detail.
-  - No: one of no, nope, cancel, don't, stop or never mind.
-  - Edit: any time, day, name or number goes to the model for a `revise`.
-  - Anything else re-asks the read-back once, then leaves the card waiting.
-- A spoken decision reaches the host by the same path as a tap. The worker sends `spoken-decision {request, proposal, decision}`. The browser SDK submits it through the host's trusted route only if the host enabled `spokenDecisions` and the card for that exact revision is on screen. The audit log records whether each decision came by voice or tap.
-- Add a `history` operation that lists the user's last 10 completed changes with their read-backs and undo state. The worker exposes it as `recentChanges`, and `undoChange` needs a yes through the same trusted route.
-- Gate tests:
-  - A yes runs once, even when said twice or retried.
-  - “Yes, but at 4:30” creates a new revision that needs a new yes.
-  - “Maybe” re-asks the read-back.
-  - Barge-in during the read-back leaves the record unchanged.
-  - “What did you just change?” reads back the last change, and “undo that” asks first, then restores `a05` to 3 PM.
+- **S15, spoken confirmation and undo:** The opted-in browser forwards voice or tap decisions for the exact displayed revision through the trusted host route. An edit needs a new yes, “maybe” repeats the read-back once, and an interruption before playout finishes leaves the booking unchanged. History reads back completed changes from the journal, and confirmed undo restores `a05` to 3 PM. [Salon decision tests](../packages/salon-desk/test/decisions.test.mjs)
 
 ## S16, the salon desk: a grand demo
 

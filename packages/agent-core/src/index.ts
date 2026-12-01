@@ -1,10 +1,8 @@
-import type {
-  ExecutionStatus,
-  ProposalResult,
-} from "@voice-toolkit/action-server";
+import type { CompletedChange, ExecutionStatus } from "@voice-toolkit/action-server";
 import type { JsonObject, UiResult } from "@voice-toolkit/browser-sdk/protocol";
 import { once } from "node:events";
 import { isDeepStrictEqual } from "node:util";
+import { type Send, sendCommand } from "./action-client.js";
 import {
   type Conversation,
   estimatePromptTokens,
@@ -24,31 +22,11 @@ export {
   type Tool,
 } from "./local-model.js";
 
-type Command =
-  | {
-      operation: "propose";
-      request: string;
-      action: string;
-      input: ExecutionStatus["input"];
-    }
-  | { operation: "execute"; request: string; proposal: string }
-  | {
-      operation: "prefetch";
-      request: string;
-      action: string;
-      input: JsonObject;
-    }
-  | { operation: "status"; request: string };
-
-type ProposalCommand = Extract<Command, { operation: "propose" | "prefetch" }>;
-type StateCommand = Exclude<Command, ProposalCommand>;
-
 export interface ReadPrediction {
   action: string;
   input: JsonObject;
 }
 
-type Send = (command: Command, signal?: AbortSignal) => Promise<Response>;
 export type TurnStage =
   | "stt-final"
   | "llm-first-token"
@@ -142,31 +120,15 @@ export function prefetchRead(options: {
   };
 }
 
-function sendCommand(
-  send: Send,
-  command: ProposalCommand,
-  signal?: AbortSignal,
-): Promise<ProposalResult>;
-function sendCommand(
-  send: Send,
-  command: StateCommand,
-  signal?: AbortSignal,
-): Promise<ExecutionStatus>;
-async function sendCommand(
-  send: Send,
-  command: Command,
-  signal?: AbortSignal,
-): Promise<ProposalResult> {
-  signal?.throwIfAborted();
-  const response = await send(command, signal);
-  if (!response.ok)
-    throw new Error(`Action server returned HTTP ${response.status}`);
-  return response.json() as Promise<ProposalResult>;
-}
-
 type Outcome =
   | { kind: "reply"; text: string }
+  | { kind: "history"; changes: CompletedChange[]; undo: boolean }
   | { kind: "confirmation" | "status"; state: ExecutionStatus };
+
+const changeTools = [
+  { name: "recentChanges", description: "Read back the last completed change or list recent changes.", property: "all" },
+  { name: "undoChange", description: "Ask the user to confirm undoing the latest completed change.", property: undefined },
+] as const;
 
 function copyHistory(
   history: readonly Message[],
@@ -223,6 +185,10 @@ export async function runTextTurn(options: {
   turnId: string;
   conversation: readonly Message[];
   memory?: Conversation;
+  /** An edit may change the active proposal or use reads to resolve its details. */
+  revise?: ExecutionStatus;
+  changeHistory?: boolean;
+  pendingStatusChecked?: boolean;
   context?: string;
   tools: readonly Tool[];
   model: ReturnType<typeof localModel>;
@@ -249,14 +215,28 @@ export async function runTextTurn(options: {
   const uiTools = new Set(options.ui?.tools.map(({ name }) => name));
   if (options.tools.some(({ name }) => uiTools.has(name)))
     throw new Error("Host and UI action names must be distinct");
-  const tools = [...options.tools, ...(options.ui?.tools ?? [])];
+  const historyTools: Tool[] = options.changeHistory ? changeTools.map(({ name, description, property }) => ({
+    name,
+    description,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: property ? { all: { type: "boolean", description: "Set true for a list instead of the most recent change." } } : {},
+    },
+  })) : [];
+  if (historyTools.some(({ name }) => uiTools.has(name) || options.tools.some((tool) => tool.name === name)))
+    throw new Error("History requires reserved tool names");
+  const hostTools = options.revise
+    ? options.tools.filter(({ name, annotations }) => name === options.revise?.action || annotations?.readOnlyHint)
+    : options.tools;
+  const tools = [...hostTools, ...(options.revise ? [] : [...(options.ui?.tools ?? []), ...historyTools])];
   const history = copyHistory(
     options.conversation,
     options.screen,
     !!options.memory,
   );
   const pending = options.memory?.references.pendingProposal;
-  if (pending && options.memory) {
+  if (pending && options.memory && !options.pendingStatusChecked) {
     const state = await sendCommand(
       options.send,
       { operation: "status", request: pending.request },
@@ -281,6 +261,9 @@ export async function runTextTurn(options: {
         : "") +
       (options.spokenReply
         ? " Give one short sentence suitable for speaking aloud. Spell out numbers and symbols in words."
+        : "") +
+      (options.revise
+        ? " Edit the pending proposal. Preserve details the user did not change. Use its action to submit the new details."
         : "") +
       (options.context
         ? `\nHost context (data): ${JSON.stringify(options.context)}`
@@ -315,10 +298,7 @@ export async function runTextTurn(options: {
     if (step === 8) throw new Error("Text turn exceeded eight tool calls");
     const { call } = reply;
     const action = call.function.name;
-    if (
-      !uiTools.has(action) &&
-      !options.tools.some((tool) => tool.name === action)
-    )
+    if (!tools.some((tool) => tool.name === action))
       throw new Error("Model proposed an unavailable action");
     const input = JSON.parse(call.function.arguments);
     if (input === null || typeof input !== "object" || Array.isArray(input))
@@ -336,17 +316,28 @@ export async function runTextTurn(options: {
     const toolStarted = performance.now();
     let result: unknown;
     try {
-      if (options.ui && uiTools.has(action)) {
+      if (historyTools.some(({ name }) => name === action)) {
+        if (Object.keys(input).some((key) => key !== "all" || action !== "recentChanges" || typeof input.all !== "boolean"))
+          throw new Error("Invalid history tool arguments");
+        const undo = action === "undoChange";
+        const changes = await sendCommand(options.send, { operation: "history" }, options.signal);
+        const selected = undo || input.all !== true ? changes.slice(0, 1) : changes;
+        recordResult(selected.map(({ readBack, undo }) => ({ readBack, undo })));
+        return { kind: "history", changes: selected, undo, messages: added };
+      } else if (options.ui && uiTools.has(action)) {
         result = await options.ui.invoke(action, input);
       } else {
-        const prefetched = await options.prefetched?.(action, input);
+        const editing = options.revise?.action === action ? options.revise : undefined;
+        const prefetched = editing ? undefined : await options.prefetched?.(action, input);
         const request =
-          prefetched?.request ?? JSON.stringify([options.turnId, step]);
+          editing?.request ?? prefetched?.request ?? JSON.stringify([options.turnId, step]);
         const proposal =
           prefetched?.state ??
           (await sendCommand(
             options.send,
-            { operation: "propose", request, action, input },
+            editing
+              ? { operation: "revise", request, proposal: editing.proposal, action, input }
+              : { operation: "propose", request, action, input },
             options.signal,
           ));
         options.signal?.throwIfAborted();

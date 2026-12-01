@@ -32,7 +32,7 @@ const unmountCard = mountConfirmationCard(card, client);
 const unsubscribe = client.subscribe(() => showVoiceState(client.getSnapshot()));
 ```
 
-`getCredentials` should obtain a token for the current principal from the host. `postUserDecision` should send an authenticated, CSRF-protected POST to the host's trusted user route and reject on a failed response. Show its returned status, including an uncertain outcome. The SDK pins buttons to the displayed request and proposal IDs, suppresses concurrent clicks and keeps that card available if the request fails.
+`getCredentials` should obtain a token for the current principal. `postUserDecision` should send an authenticated, CSRF-protected POST to the host's trusted user route and reject on a failed response. Show the returned status, including an uncertain outcome. To accept speech, set `spokenDecisions: true` in the browser, worker and server. Supply `isConfirmationVisible(card)` to verify that the exact card object is rendered and on screen. The decision callback receives `source` as its fourth argument. Send it with `operation: card.operation ?? "decide"`, `request`, `proposal` and `decision`. Render `card.readBack` when supplied.
 
 Use `client.setHandsFree(true)` to opt in and `snapshot.handsFree` and `snapshot.switchingMode` for the toggle. The worker acknowledges the mode before the SDK enables the mic. Call `client.setHandsFree(false)` to mute. For push-to-talk, release on blur. Disconnect when the page becomes hidden, on sign-out or on tenant change. On unmount, call `unsubscribe()` and `unmountCard()`. [Demo wiring](demo/client.js)
 
@@ -50,8 +50,8 @@ function VoiceStatus({ client }: { client: VoiceClient }) {
   const { userCaption, assistantCaption } = useCaptions(client);
   const { confirmation, deciding, decisionError, decide } = useConfirmation(client);
   return <section><p>{phase}</p><p>{userCaption}</p><p>{assistantCaption}</p>
-    {confirmation && <section><p>{confirmation.action}</p>
-      <pre>{JSON.stringify(confirmation.input, null, 2)}</pre>
+    {confirmation && <section><p>{confirmation.readBack ?? confirmation.action}</p>
+      {!confirmation.readBack && <pre>{JSON.stringify(confirmation.input, null, 2)}</pre>}
       <button disabled={deciding} onClick={() => void decide(confirmation, "yes")}>Confirm</button>
       <button disabled={deciding} onClick={() => void decide(confirmation, "no")}>Decline</button>
       <p role="status">{decisionError}</p>

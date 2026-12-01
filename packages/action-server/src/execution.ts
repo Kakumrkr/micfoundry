@@ -3,7 +3,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { defineActions, JsonValue } from "./index.js";
 import { Journal } from "./journal.js";
-import type { Status, UndoStatus } from "./journal.js";
+import type { DecisionSource, Status, UndoStatus } from "./journal.js";
+export type { DecisionSource } from "./journal.js";
 
 type Input = { readonly [field: string]: JsonValue };
 type MaybePromise<T> = T | Promise<T>;
@@ -45,6 +46,16 @@ export interface ExecutionStatus {
 
 export type ProposalResult = ExecutionStatus | ActionClarification;
 
+export interface CompletedChange {
+  request: string;
+  proposal: string;
+  action: string;
+  readBack: string;
+  undoReadBack: string;
+  undo: UndoStatus;
+  undoUntil: number | null;
+}
+
 function encode(value: JsonValue): string {
   const encoded = JSON.stringify(value);
   if (encoded === undefined || !isDeepStrictEqual(JSON.parse(encoded), value)) {
@@ -85,6 +96,12 @@ export function openActionExecutor(
   const journal = new Journal(path);
   const { db } = journal;
 
+  function undoState(row: ReturnType<Journal["get"]>): UndoStatus {
+    return row.undo === "available" && Date.now() >= (row.deadline ?? 0)
+      ? "expired"
+      : row.undo;
+  }
+
   function status(request: string): ExecutionStatus {
     const row = journal.get(request);
     return {
@@ -97,12 +114,27 @@ export function openActionExecutor(
       confirmation: row.confirmation,
       status: row.status,
       result: row.result === null ? null : JSON.parse(row.result),
-      undo:
-        row.undo === "available" && Date.now() >= (row.deadline ?? 0)
-          ? "expired"
-          : row.undo,
+      undo: undoState(row),
       undoUntil: row.deadline,
     };
+  }
+
+  function history(): CompletedChange[] {
+    const writes = manifest.toMcpTools().tools
+      .filter(({ name, annotations }) => !annotations.readOnlyHint && handlers.has(name))
+      .map(({ name }) => name);
+    return journal.completedChanges(writes).map((row) => {
+      const readBack = row.read_back ?? row.action;
+      return {
+        request: row.request,
+        proposal: row.proposal,
+        action: row.action,
+        readBack,
+        undoReadBack: `Undo this change: ${readBack.replace(/[.!?]+$/, "")}?`,
+        undo: undoState(row),
+        undoUntil: row.deadline,
+      };
+    });
   }
 
   function handlerFor(action: string) {
@@ -216,7 +248,7 @@ export function openActionExecutor(
     });
   }
 
-  async function run(request: string, proposal: string, decision?: Decision) {
+  async function run(request: string, proposal: string, decision?: Decision, source?: DecisionSource) {
     const claim = journal.atomic(() => {
       const row = journal.exact(request, proposal);
       if (row.status !== "pending") return;
@@ -224,7 +256,7 @@ export function openActionExecutor(
         db.prepare(
           "UPDATE requests SET status = 'cancelled' WHERE request = ?",
         ).run(request);
-        journal.record(request, "declined");
+        journal.record(request, "declined", source);
         return;
       }
       const input: Input = JSON.parse(row.input);
@@ -239,7 +271,7 @@ export function openActionExecutor(
         throw new ActionRequestError("Explicit confirmation required");
       }
       const handler = handlerFor(row.action);
-      if (decision === "yes") journal.record(request, "confirmed");
+      if (decision === "yes") journal.record(request, "confirmed", source);
       db.prepare(
         "UPDATE requests SET status = 'running' WHERE request = ?",
       ).run(request);
@@ -276,7 +308,7 @@ export function openActionExecutor(
     return status(request);
   }
 
-  async function undo(request: string, proposal: string, decision: "yes") {
+  async function undo(request: string, proposal: string, decision: "yes", source?: DecisionSource) {
     if (decision !== "yes")
       throw new ActionRequestError("Explicit undo confirmation required");
     const claim = journal.atomic(() => {
@@ -291,7 +323,7 @@ export function openActionExecutor(
       db.prepare("UPDATE requests SET undo = 'running' WHERE request = ?").run(
         request,
       );
-      journal.record(request, "undo.confirmed");
+      journal.record(request, "undo.confirmed", source);
       journal.record(request, "undo.running");
       return {
         invoke: handler.undo.bind(handler),
@@ -320,11 +352,20 @@ export function openActionExecutor(
     propose,
     revise,
     status,
+    history,
     undo,
+    declineUndo(request: string, proposal: string, source: DecisionSource) {
+      return journal.atomic(() => {
+        const row = journal.exact(request, proposal);
+        if (undoState(row) === "available")
+          journal.record(request, "undo.declined", source);
+        return status(request);
+      });
+    },
     execute: (request: string, proposal: string) => run(request, proposal),
-    decide(request: string, proposal: string, decision: Decision) {
+    decide(request: string, proposal: string, decision: Decision, source?: DecisionSource) {
       checkDecision(decision);
-      return run(request, proposal, decision);
+      return run(request, proposal, decision, source);
     },
     audit: (request: string) => journal.audit(request),
     /** Use only after the host has established that the original worker stopped. */

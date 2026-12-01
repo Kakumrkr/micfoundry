@@ -11,10 +11,12 @@ export function createSalonHost({
   data,
   journalDirectory,
   signedIn,
+  spokenDecisions,
 }: {
   data: SalonData;
   journalDirectory: string;
   signedIn: { tenantId: string; staffId: string };
+  spokenDecisions?: boolean;
 }) {
   const { tenantId, staffId } = signedIn;
   const salon = salonContext(data, tenantId);
@@ -29,6 +31,7 @@ export function createSalonHost({
     journalDirectory,
     manifest: salonManifest,
     handlers,
+    ...(spokenDecisions !== undefined && { spokenDecisions }),
     authenticate: () => user,
   });
   const tools = salonManifest

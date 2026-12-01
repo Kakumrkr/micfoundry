@@ -16,6 +16,7 @@ export type UndoStatus =
   | "failed"
   | "unknown"
   | "expired";
+export type DecisionSource = "voice" | "tap";
 
 interface Row {
   request: string;
@@ -39,6 +40,7 @@ export interface AuditEvent {
   proposal: string;
   action: string;
   event: string;
+  source?: DecisionSource;
 }
 
 function checkKey(request: string) {
@@ -68,18 +70,22 @@ export class Journal {
       ) STRICT;
       CREATE TABLE IF NOT EXISTS events (
         sequence INTEGER PRIMARY KEY, request TEXT NOT NULL REFERENCES requests(request),
-        time INTEGER NOT NULL, proposal TEXT NOT NULL, action TEXT NOT NULL, event TEXT NOT NULL
+        time INTEGER NOT NULL, proposal TEXT NOT NULL, action TEXT NOT NULL, event TEXT NOT NULL, source TEXT
       ) STRICT;
       CREATE INDEX IF NOT EXISTS events_by_request ON events(request, sequence);
     `);
     const columns = () => this.db.prepare("PRAGMA table_info(requests)")
       .all().map(({ name }) => name);
-    if (!columns().includes("preview")) {
+    const hasEventSource = () => this.db.prepare("PRAGMA table_info(events)")
+      .all().some(({ name }) => name === "source");
+    if (!columns().includes("preview") || !hasEventSource()) {
       this.atomic(() => {
         const existing = columns();
         for (const column of ["source_digest", "read_back", "preview"])
           if (!existing.includes(column))
             this.db.exec(`ALTER TABLE requests ADD COLUMN ${column} TEXT`);
+        if (!hasEventSource())
+          this.db.exec("ALTER TABLE events ADD COLUMN source TEXT");
       });
     }
   }
@@ -115,18 +121,31 @@ export class Journal {
     return row;
   }
 
-  record(request: string, event: string) {
+  completedChanges(actions: readonly string[]) {
+    return this.db.prepare(`SELECT r.* FROM events AS e
+      JOIN requests AS r ON r.request = e.request AND r.proposal = e.proposal
+      WHERE e.event = 'execute.done' AND r.status = 'done'
+        AND r.action IN (SELECT value FROM json_each(?))
+      ORDER BY e.sequence DESC LIMIT 10`)
+      .all(JSON.stringify(actions)) as unknown as Row[];
+  }
+
+  record(request: string, event: string, source?: DecisionSource) {
     this.db
-      .prepare(`INSERT INTO events(request, time, proposal, action, event)
-      SELECT request, ?, proposal, action, ? FROM requests WHERE request = ?`)
-      .run(Date.now(), event, request);
+      .prepare(`INSERT INTO events(request, time, proposal, action, event, source)
+      SELECT request, ?, proposal, action, ?, ? FROM requests WHERE request = ?`)
+      .run(Date.now(), event, source ?? null, request);
   }
 
   audit(request: string) {
     checkKey(request);
-    return this.db
-      .prepare(`SELECT sequence, time, proposal, action, event
+    const rows = this.db
+      .prepare(`SELECT sequence, time, proposal, action, event, source
       FROM events WHERE request = ? ORDER BY sequence`)
-      .all(request) as unknown as AuditEvent[];
+      .all(request) as unknown as (Omit<AuditEvent, "source"> & { source: DecisionSource | null })[];
+    return rows.map(({ source, ...event }): AuditEvent => ({
+      ...event,
+      ...(source && { source }),
+    }));
   }
 }

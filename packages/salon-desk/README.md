@@ -17,6 +17,8 @@ const host = createSalonHost({
 
 The three reads list bookings, find quarter-hour openings and look up clients. The three changes book, move and cancel appointments. The host resolves phrases to record IDs and local times, then returns a spoken read-back and a preview for confirmation. If booking staff is omitted, the first available staff member in diary order is shown for approval. Use `host.handleUser` on a trusted session-bound route for confirmations and undo. Start with fresh data and a fresh journal when resetting the page session. [Action server setup](../action-server/README.md#mount-in-the-host-backend)
 
+Pass `spokenDecisions: true` when the browser and worker both opt in. Run `pnpm build` and `node --test packages/salon-desk/test/decisions.test.mjs` from the workspace root to replay spoken confirmation, edits, interruptions, recent history and undo with the real salon store.
+
 ## The fixture
 
 The clock is fixed at `DEMO_NOW`: Monday 7 December 2026, 9:00 AM in New York (14:00 UTC). Sample code reads `data.now`, never the system clock.

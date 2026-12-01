@@ -181,6 +181,7 @@ Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5
 - Practice data: a seeded SQLite database for each page session, with two salons in different time zones, staff, clients, services, opening hours and a week of appointments on a fixed demo clock. It includes two clients named Priya, back-to-back bookings, a staff day off and a client note that contains an injected instruction.
 - The salon host exposes six actions to Node callers. Staff can list appointments, find openings and look up clients. Front desk staff can also book, move and cancel appointments after confirming the host's read-back. Version checks protect changes and undo. [Salon host setup](packages/salon-desk/README.md)
 - The worker keeps recent exchanges, offered choices and the pending proposal for one room. Run `pnpm eval:local` on the Windows RX 9070 XT PC to replay typed and spoken salon follow-ups with Qwen. The command uses the pinned local model and fetches it on first use. `pnpm check` runs the recorded replay without a model. [Salon conversation tests](packages/salon-desk/test/conversation.test.mjs)
+- Hosts can enable spoken confirmation for the exact card on screen after its read-back finishes. A correction asks for fresh approval. The same trusted route handles taps and spoken decisions, including undo. The journal supplies the spoken history. [Salon decision tests](packages/salon-desk/test/decisions.test.mjs)
 - The day calendar, confirmation card with a ghost preview, undo notice and Reset button arrive in S16.
 - The sample shows how a host wires the toolkit. It is not a booking product. [Fixture records](packages/salon-desk/README.md#the-fixture)
 
@@ -200,11 +201,11 @@ The repo holds code, tests and a few short docs. Everything else stays out.
 
 The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and owner checkpoints, and its status line names the current gate. Codex can split or merge sessions, but each one ends at its gate. Repository skills in `.agents/skills/` give Codex its session-close and UI review procedures.
 
-**Done, S0–S14.** Repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, public benchmark, salon practice data, appointment actions and conversation memory.
+**Done, S0–S15.** Repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, public benchmark, salon practice data, appointment actions, conversation memory and spoken confirmation with history and undo.
 
-**Ahead.** S15 spoken confirmation and undo · S16 the grand salon desk · S17 streaming replies · S18 voice devtools and safety check · S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
+**Ahead.** S16 the grand salon desk · S17 streaming replies · S18 voice devtools and safety check · S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
 
-**Next gate is S15, spoken confirmation and undo.**
+**Next gate is S16, the grand salon desk.**
 
 Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
 

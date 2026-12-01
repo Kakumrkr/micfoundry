@@ -1,0 +1,38 @@
+{
+	"move": {
+		"utterance": "Move Priya Sharma's 3 PM to 4",
+		"model": {
+			"call": "moveAppointment",
+			"input": { "appointmentId": "a05", "time": "4 PM" }
+		}
+	},
+	"revise": {
+		"utterance": "Yes, but at 4:30",
+		"model": {
+			"call": "moveAppointment",
+			"input": { "appointmentId": "a05", "time": "4:30 PM" }
+		}
+	},
+	"blockedEdit": {
+		"utterance": "Yes, but at 4:30 with Alex",
+		"model": [
+			{
+				"call": "moveAppointment",
+				"input": { "appointmentId": "a05", "time": "4:30 PM" }
+			},
+			{ "text": "Chen Wei is booked at five PM. Four fifteen is available." }
+		]
+	},
+	"history": {
+		"utterance": "What did you just change?",
+		"model": { "call": "recentChanges", "input": {} }
+	},
+	"undo": {
+		"utterance": "Undo that",
+		"model": { "call": "undoChange", "input": {} }
+	},
+	"regularReply": {
+		"utterance": "Maybe",
+		"model": { "text": "Which appointment would you like help with?" }
+	}
+}

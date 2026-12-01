@@ -1,11 +1,11 @@
 import type {
   Turn,
-  UiHandler,
+  VoiceClientOptions,
   VoiceSnapshot,
-  VoiceTransport,
 } from "./client-types.js";
 import {
   type Connection,
+  newTurn,
   request,
   sendScreen,
   sendUiResult,
@@ -14,7 +14,8 @@ import {
   type BrowserPacket,
   type Confirmation,
   type Decision,
-  type JsonObject,
+  type DecisionSource,
+  matchesCard,
   maxTypedUtteranceChars,
   readWorkerPacket,
   type TurnStatus,
@@ -32,16 +33,7 @@ export const initialVoiceSnapshot: VoiceSnapshot = Object.freeze({
   status: "Connect microphone",
 });
 
-export function createVoiceClient(options: {
-  transport: VoiceTransport;
-  getScreenContext?: () => JsonObject;
-  uiActions?: ReadonlyMap<string, UiHandler>;
-  decide?: (
-    card: Confirmation,
-    decision: Decision,
-    signal: AbortSignal,
-  ) => Promise<void>;
-}) {
+export function createVoiceClient(options: VoiceClientOptions) {
   const listeners = new Set<() => void>();
   const actions = new Map(options.uiActions);
   let snapshot = initialVoiceSnapshot;
@@ -87,7 +79,7 @@ export function createVoiceClient(options: {
         handsFree: true,
         phase: "listening",
         status: "Listening…",
-        ...(deciding && confirmation && { deciding, confirmation }),
+        ...(confirmation && (deciding || options.spokenDecisions) && { deciding: deciding ?? false, confirmation }),
       });
       if (connection !== session || turn?.id !== packet.turn) return;
       void sendScreen(link, packet.turn, options.getScreenContext);
@@ -118,14 +110,20 @@ export function createVoiceClient(options: {
     } else if (packet.type === "confirmation") {
       if (
         options.decide &&
-        (snapshot.confirmation?.proposal !== packet.confirmation.proposal ||
-          snapshot.confirmation.request !== packet.confirmation.request)
+        !matchesCard(snapshot.confirmation, packet.confirmation)
       )
         update({
           ...snapshot,
           confirmation: packet.confirmation,
           decisionError: "",
         });
+    } else if (packet.type === "spoken-decision") {
+      const card = snapshot.confirmation;
+      if (options.spokenDecisions && matchesCard(card, packet) &&
+          options.isConfirmationVisible?.(card))
+        void submitDecision(card, packet.decision, "voice");
+    } else if (packet.type === "confirmation-dismissed") {
+      if (matchesCard(snapshot.confirmation, packet)) clearConfirmation();
     } else if (active.uiCalls.size < 8 && !active.uiCalls.has(packet.id)) {
       active.uiCalls.add(packet.id);
       void sendUiResult(
@@ -240,15 +238,6 @@ export function createVoiceClient(options: {
     update({ ...snapshot, phase: "ready", status });
   }
 
-  function newTurn(id: string): Turn {
-    return {
-      id,
-      released: false,
-      controller: new AbortController(),
-      uiCalls: new Set(),
-    };
-  }
-
   async function setHandsFree(enabled: boolean) {
     const session = connection;
     const link = session?.link;
@@ -312,7 +301,9 @@ export function createVoiceClient(options: {
       return;
     const active = newTurn(crypto.randomUUID());
     turn = active;
-    update({ phase: "starting", status: "Starting microphone…" });
+    const { confirmation } = snapshot;
+    const waiting = options.spokenDecisions && confirmation ? { confirmation } : {};
+    update({ ...waiting, phase: "starting", status: "Starting microphone…" });
     try {
       if (
         (await request(
@@ -328,7 +319,7 @@ export function createVoiceClient(options: {
         throw new Error("Worker busy");
       if (turn !== active) return;
       if (!active.released) session.link.microphone(true);
-      update({ phase: "listening", status: "Listening…" });
+      update({ ...waiting, phase: "listening", status: "Listening…" });
       if (active.released) await finish();
       else active.timer = setTimeout(() => void finish(), 30_000);
     } catch {
@@ -337,7 +328,12 @@ export function createVoiceClient(options: {
     }
   }
 
-  async function decide(card: Confirmation, decision: Decision) {
+  function clearConfirmation() {
+    const { confirmation: _card, decisionError: _error, ...state } = snapshot;
+    update(state);
+  }
+
+  async function submitDecision(card: Confirmation, decision: Decision, source: DecisionSource) {
     const session = connection;
     if (
       !session ||
@@ -349,16 +345,11 @@ export function createVoiceClient(options: {
       return;
     update({ ...snapshot, deciding: true, decisionError: "" });
     try {
-      await options.decide(card, decision, session.controller.signal);
+      await options.decide(card, decision, session.controller.signal, source);
       if (connection !== session) return;
       if (snapshot.confirmation !== card)
         return update({ ...snapshot, deciding: false });
-      const {
-        confirmation: _card,
-        deciding: _busy,
-        decisionError: _error,
-        ...state
-      } = snapshot;
+      const { confirmation: _card, deciding: _busy, decisionError: _error, ...state } = snapshot;
       update(state);
     } catch {
       if (connection === session)
@@ -380,7 +371,7 @@ export function createVoiceClient(options: {
     finish,
     submitText,
     setHandsFree,
-    decide,
+    decide: (card: Confirmation, decision: Decision) => submitDecision(card, decision, "tap"),
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) {
       listeners.add(listener);

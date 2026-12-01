@@ -11,6 +11,7 @@ export { createLiveKitTransport } from "./livekit.js";
 export type {
   Confirmation,
   Decision,
+  DecisionSource,
   JsonObject,
   JsonValue,
 } from "./protocol.js";
