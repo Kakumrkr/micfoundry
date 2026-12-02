@@ -3,9 +3,11 @@ param(
     [switch]$TextEval,
     [switch]$SalonEval,
     [switch]$VoiceDemo,
+    [switch]$SalonDemo,
     [ValidateRange(1, 100)][int]$Rounds = 5
 )
 $ErrorActionPreference = 'Stop'
+if ($SalonDemo) { $VoiceDemo = $true }
 Set-Location "$PSScriptRoot/.."
 $cache = (New-Item -ItemType Directory -Force '.notes/bench').FullName
 $node24 = Get-Command node.exe -All | Where-Object { (& $_.Source --version) -like 'v24.*' } | Select-Object -First 1
@@ -75,7 +77,9 @@ try {
         if ($env:VOICE_TOOLKIT_BENCH -eq '1') {
             @{ benchmarkHardware = @{ gpu = $gpu.Name; driver = $gpu.DriverVersion } } | ConvertTo-Json -Compress
         }
-        & $node24.Source packages/agent-core/demo/server.mjs "$base/v1/chat/completions"
+        $demoArgs = @("$base/v1/chat/completions")
+        if ($SalonDemo) { $demoArgs += "--salon" }
+        & $node24.Source packages/agent-core/demo/server.mjs @demoArgs
     } elseif ($TextEval) {
         $previousEndpoint = $env:TEXT_EVAL_ENDPOINT
         try {

@@ -8,9 +8,11 @@
   },
   "scripts": {
     "build": "tsc -b",
-    "demo": "pnpm build && pwsh -NoProfile -File bench/windows.ps1 -VoiceDemo",
+    "demo": "pnpm build && pwsh -NoProfile -File bench/windows.ps1 -SalonDemo",
     "bench:voice": "pnpm build && node scripts/bench/voice.mjs",
     "eval:local": "pnpm build && pwsh -NoProfile -File bench/windows.ps1 -SalonEval",
+    "demo:scripted": "pnpm build && node packages/salon-desk/demo/server.mjs",
+    "shot": "node scripts/shot/shot.mjs",
     "demo:hosted": "node --env-file-if-exists=.env packages/agent-core/demo/hosted.mjs",
     "lint": "biome lint --error-on-warnings .",
     "test": "node --test",

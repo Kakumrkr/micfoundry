@@ -115,11 +115,15 @@ After the [frozen workspace install](#working-from-this-brief), use PowerShell 7
 pnpm demo
 ```
 
-The command builds the packages and fetches the pinned local speech, model and media assets the first time. Open the full link printed by the launcher in Chrome or Edge and select **Connect microphone**. Hold **Hold to talk** or the space bar, speak, then release. To keep listening between turns, select **Hands-free listening**, speak and pause. Speak again during a reply to interrupt it. Select the hands-free button again to mute. Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
+The command builds the packages and fetches the pinned local speech, model and media assets the first time. Open the printed Chrome or Edge link and select **Connect microphone**. Hold **Hold to talk** or Space and ask “Move Priya’s 3 PM to 4.” Choose Priya Sharma, check the dashed preview and say yes after the read-back, or tap **Confirm**. While the undo notice is open, tap **Undo** or say “undo that.” Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
 
-Try “What is the name of this board?” to use a prefetched host read, “Show tomorrow” to switch tabs and return the displayed view to the model, or “Rename the board to Reception” to see and hear the proposed change. Select **Confirm** or **Decline** on the exact proposal. A slow hands-free reply can start with a short “One moment.” The launcher prints each turn's trace, including endpoint delay, recognition, model tokens, tool time, synthesis, worker audio and a screen-message round trip. The board and its journal are for the local demo. The page shows both speakers' captions as text becomes available.
+Use **Board sample** below the diary to open the original Windows demo. On the board, **Hands-free listening** listens between turns and accepts interruptions during a reply. The board supports “What is the name of this board?”, “Show tomorrow” and a confirmed rename. The launcher uses ports 7870–7871 and 7880–7882.
 
-The launcher starts Qwen, a private LiveKit room, the Node voice worker and a page for one local listener. The browser and worker exchange audio and turn messages through LiveKit. The demo sends card decisions to the local host action server. Use ports 7870 and 7880–7882 on the demo PC. For app setup, see the [browser SDK guide](packages/browser-sdk/README.md).
+### Run the scripted salon desk
+
+Run `pnpm demo:scripted` and open the printed link. Choose a **Try saying** prompt to see the practice calendar, hear recorded replies and try confirmation or undo. **Under the hood** shows events from the signed-in host and measured stages from the worker. **Reset** starts with fresh bookings and conversation state. Scripted mode needs no microphone, provider keys or model downloads.
+
+Build with `pnpm build` and run `pnpm shot` to capture both themes and viewport sizes under `.notes/shots/s16/`. Use `pnpm shot --check` to exercise the suggested flows and verify console errors, accessible names, contrast, keyboard operation and reduced motion. On the RX 9070 XT PC, run `node scripts/shot/live.mjs` after building to verify spoken confirmation, tap confirmation and decline with synthetic audio.
 
 ### Deploy the hosted demo
 
@@ -182,7 +186,7 @@ Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5
 - The salon host exposes six actions to Node callers. Staff can list appointments, find openings and look up clients. Front desk staff can also book, move and cancel appointments after confirming the host's read-back. Version checks protect changes and undo. [Salon host setup](packages/salon-desk/README.md)
 - The worker keeps recent exchanges, offered choices and the pending proposal for one room. Run `pnpm eval:local` on the Windows RX 9070 XT PC to replay typed and spoken salon follow-ups with Qwen. The command uses the pinned local model and fetches it on first use. `pnpm check` runs the recorded replay without a model. [Salon conversation tests](packages/salon-desk/test/conversation.test.mjs)
 - Hosts can enable spoken confirmation for the exact card on screen after its read-back finishes. A correction asks for fresh approval. The same trusted route handles taps and spoken decisions, including undo. The journal supplies the spoken history. [Salon decision tests](packages/salon-desk/test/decisions.test.mjs)
-- The day calendar, confirmation card with a ghost preview, undo notice and Reset button arrive in S16.
+- The salon page shows staff diaries, the host’s proposed move, confirmation and a timed undo notice. Switch practice staff or salons to try access rules. [Run scripted mode](#run-the-scripted-salon-desk)
 - The sample shows how a host wires the toolkit. It is not a booking product. [Fixture records](packages/salon-desk/README.md#the-fixture)
 
 ## Repo boundaries
@@ -201,11 +205,11 @@ The repo holds code, tests and a few short docs. Everything else stays out.
 
 The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and owner checkpoints, and its status line names the current gate. Codex can split or merge sessions, but each one ends at its gate. Repository skills in `.agents/skills/` give Codex its session-close and UI review procedures.
 
-**Done, S0–S15.** Repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, public benchmark, salon practice data, appointment actions, conversation memory and spoken confirmation with history and undo.
+**Done, S0–S16.** Repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, public benchmark, salon practice data, appointment actions, conversation memory, spoken confirmation with history and undo, and the scripted and live salon desk.
 
-**Ahead.** S16 the grand salon desk · S17 streaming replies · S18 voice devtools and safety check · S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
+**Ahead.** S17 streaming replies · S18 voice devtools and safety check · S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
 
-**Next gate is S16, the grand salon desk.**
+**Next gate is S17, streaming replies.**
 
 Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
 

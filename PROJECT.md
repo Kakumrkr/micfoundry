@@ -4,7 +4,7 @@
 
 Voice Toolkit lets a signed-in staff member speak to a web app and have it carry out work with that person's access. Anyone can run it free on local models or with their own provider keys. It costs the owner nothing to build, test or demo. Version 2 adds a salon desk sample with a practice database of made-up salons, staff, clients and appointments in memory for each page session.
 
-Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches records visible to that staff member and interprets times in their workplace’s time zone. It asks a follow-up question if two records match. It remembers the conversation until the page closes or reloads, so “actually, make it 4:30” can revise a pending change. When the details are clear, the planned salon calendar shows a preview while the agent reads the details back. The user says yes or taps Confirm, and the host applies the change once. “Undo that” asks for fresh approval while undo is open.
+Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches records visible to that staff member and interprets times in their workplace’s time zone. It asks a follow-up question if two records match. It remembers the conversation until the page closes or reloads, so “actually, make it 4:30” can revise a pending change. When the details are clear, the salon calendar shows a preview while the agent reads the details back. The user says yes or taps Confirm, and the host applies the change once. “Undo that” asks for fresh approval while undo is open.
 
 | Part | What it does |
 | --- | --- |
@@ -20,17 +20,15 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 
 ## What have we built so far?
 
-**Try the Windows sample.** On the benchmark PC, install the workspace with Node 24 and the pinned pnpm, then run `pnpm demo`. Open the printed invitation link in Chrome or Edge and connect your microphone. Hold the talk button or space bar, or select **Hands-free listening** and pause after speaking. Speak again to interrupt a reply. [Sample setup](README.md#run-the-sample-app-on-windows)
+**Try the salon desk.** Install the workspace with Node 24 and the pinned pnpm, then run `pnpm demo:scripted`. Open the printed link, select **Try saying**, and choose Priya Sharma when the assistant asks which Priya. A dashed appointment appears at 4 PM. Confirm to move the solid booking and tap **Undo** during the countdown to restore it. **Under the hood** shows when the host resolves records, prepares a specific proposal and executes it. Reset restores the practice data and clears the conversation. [Scripted setup](README.md#run-the-scripted-salon-desk)
 
-1. Ask “What is the name of this board?” The browser captures the active view at speech onset. While Whisper recognizes the request, the worker asks the host to read that board. Qwen can use the result when it requests those exact inputs and the host still grants access.
-2. Say “Show tomorrow.” The browser runs its registered view switch and returns the view it actually displayed. Qwen uses the result in its answer. Both speakers’ captions appear as their text completes.
-3. Say “Rename the board to Reception.” The host saves the pending proposal and the worker reads it back. The card shows the action and exact fields. Select **Confirm** to apply the rename or **Decline** to close the proposal. The card sends the decision straight to the trusted host route.
+On the RX 9070 XT PC, run `pnpm demo` and connect your microphone. Hold **Hold to talk** or Space to speak. Say yes after the read-back finishes, or use the confirmation buttons. The original board is under **Board sample** and still supports hands-free listening. [Live setup](README.md#run-the-sample-app-on-windows)
 
 ```mermaid
 flowchart LR
     B[Sample page and browser SDK] -->|Invite link starts a session| J[Sample HTTP server]
     J -->|Private room and session credentials| B
-    J -->|One board and journal per hosted session| H[Host action server]
+    J -->|Private diary and journal per salon session| H[Host action server]
     B -->|Audio or typed requests plus screen context| W[Voice worker]
     W -->|Local Whisper and Kokoro or hosted Deepgram| S[Speech recognition and synthesis]
     W <-->|Turns, latest choices and pending proposal| C[Room memory]
@@ -42,7 +40,8 @@ flowchart LR
     B -->|Voice or tap decision for the exact displayed card| H
     H -->|Authenticated execution and recorded outcome| A[Host app data]
     H -->|Recorded status| B
-    W -->|Stage timings and prompt token counts| T[Turn trace]
+    W -->|Measured turn stages| T[Under the hood]
+    H -->|Proposal and journal events| T
 ```
 
 **How to integrate an app.** The quickstart walks through one read-only action using the sample as a template. Authenticate the host query and bind the worker’s private room and allowed tools to that staff session. In the browser, add the microphone controls, audio and captions. For a write, mount the host’s trusted user route and connect the review card to it. React apps can use `useVoice`, `useCaptions` and `useConfirmation` with the same client. [Integration quickstart](README.md#add-voice-to-your-app-in-about-10-minutes)
@@ -63,11 +62,13 @@ flowchart LR
 
 **What the stopwatch showed.** The earlier offline benchmark used four English commands and twenty recognition trials per engine. Whisper matched all 20 and Nemotron matched 15. Whisper, Qwen and Kokoro reached first audio in 2.54 s at the median and 3.28 s at p95, before browser playback or host actions. Kokoro accounted for most of the delay. [Raw benchmark](bench/results/rx-9070-xt.json)
 
-**Try the salon conversation from Node.** Each page session has a practice diary in SQLite, a database built into Node, and a private journal for confirmations. The worker keeps recent exchanges, the latest choices and the pending proposal in memory until the session disconnects. It drops whole old exchanges as the model's input fills, and traces record how many tokens each model request used. Typed input enters the same turn as recognized speech. On the benchmark PC, `pnpm eval:local` runs Qwen through the two Priyas, the 4 PM move, the blocked 4:30 move with a checked 4:15 alternative, tomorrow's haircut availability and the Friday cancellation proposal. It checks that typing and speaking use the same tools and that a fresh conversation starts empty. The board remains the runnable browser demo. [Salon host setup](packages/salon-desk/README.md) · [Conversation tests](packages/salon-desk/test/conversation.test.mjs)
+**Try the salon conversation from Node.** Each page session has a practice diary in SQLite, a database built into Node, and a private journal for confirmations. The worker keeps recent exchanges, the latest choices and the pending proposal in memory until the session disconnects. It drops whole old exchanges as the model's input fills, and traces record how many tokens each model request used. Typed input enters the same turn as recognized speech. On the benchmark PC, `pnpm eval:local` runs Qwen through the two Priyas, the 4 PM move, the blocked 4:30 move with a checked 4:15 alternative, tomorrow's haircut availability and the Friday cancellation proposal. It checks that typing and speaking use the same tools and that a fresh conversation starts empty. [Salon host setup](packages/salon-desk/README.md) · [Conversation tests](packages/salon-desk/test/conversation.test.mjs)
 
 **Try the salon’s spoken decisions.** The recorded tests drive the real salon store, journal and browser SDK without provider keys. Say “yes” after the read-back and the change runs once. Change the time or staff member and the revised details need fresh approval. “Maybe” repeats the read-back once, and speech that interrupts the read-back leaves the booking alone. Ask what changed or say “undo that” and confirm to restore Priya Sharma’s booking to 3 PM. [Salon decision tests](packages/salon-desk/test/decisions.test.mjs)
 
-**Next milestone.** Session 16 puts these actions behind the salon calendar with a preview of the proposed move, suggestion chips for typing and a replay mode that runs without provider keys. The owner reviews the screenshots before Session 17 starts. [Roadmap](docs/ROADMAP.md)
+**What the salon checks cover.** Scripted Chrome runs the same booking and journal code as the live demo. It replays model replies and audio from local fixtures, and checks that the diary stays unchanged while a proposal is pending. It also checks Jordan’s day off, the stylist’s refused cancellation, the Lotus diary boundary, the verbatim client note and reset. A local synthetic live run verified spoken confirmation, tap confirmation and decline through the microphone and host decision paths. The owner approved the desktop and tablet screenshots in both themes. [Scripted checks](scripts/shot/flow.mjs) · [Live checks](scripts/shot/live.mjs) · [Approved screenshots](docs/media/)
+
+**Next milestone.** Session 17 starts speaking short pieces of a reply as they arrive and checks how quickly they reach the browser. The owner runs the 20-turn acoustic check during S17. [Roadmap](docs/ROADMAP.md#s17-streaming-replies) · [Acoustic check procedure](README.md#check-hands-free-audio-with-a-physical-microphone-and-speakers)
 
 ### Repository file guide
 
@@ -96,4 +97,4 @@ flowchart LR
 | `packages/browser-sdk/src/` | `livekit.ts` connects the microphone, reply audio and room messages. `confirmation-card.ts` renders the action and binds its buttons to the displayed revision. `react.ts` exposes hooks over the SDK state. |
 | `packages/browser-sdk/demo/` | `index.html` lays out the local demo. `client.js` wires the board, keyboard, microphone and card. `livekit-global.js` lets the unbundled demo import the local LiveKit script. |
 | `packages/browser-sdk/test/` | `client.test.mjs` checks screen snapshots, captions, UI results, confirmation retries and invalid messages. |
-| `packages/salon-desk/` | `README.md` shows host setup and fixture records. `src/host.ts` binds the signed-in staff member to the actions. `src/actions.ts` defines model tools. `src/store.ts` checks and applies diary changes. The conversation and decision tests replay follow-ups and confirmations against the real host. |
+| `packages/salon-desk/` | `README.md` shows host setup and fixture records. `demo/` serves the calendar and assistant. `src/host.ts` binds the signed-in staff member to the actions. `src/actions.ts` defines model tools. `src/store.ts` checks and applies diary changes. The conversation and decision tests replay follow-ups and confirmations against the real host. |

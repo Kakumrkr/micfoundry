@@ -2,6 +2,8 @@
 
 Practice data and host actions for the toolkit's salon sample. Every person, phone number and note is made up. The sample uses a fixed demo clock.
 
+From the workspace root, run `pnpm demo:scripted` for guided practice with recorded audio or `pnpm demo` on the Windows RX 9070 XT PC for live speech. [Demo setup](../../README.md#run-the-scripted-salon-desk)
+
 ```ts
 import { createSalonHost, openSalonData } from "@voice-toolkit/salon-desk";
 

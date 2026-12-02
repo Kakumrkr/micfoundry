@@ -39,7 +39,7 @@ const decline = fixture(
   { label: "office" },
 );
 
-export async function createClips(fixtures) {
+export async function createClips(fixtures, { lexicon = resolve(cache, "lexicon-en-us.txt") } = {}) {
   const require = createRequire(resolve(cache, "package.json"));
   const { OfflineTts } = require("sherpa-onnx-node");
   const voice = (name) => resolve(cache, "kokoro-int8-en-v0_19", name);
@@ -49,7 +49,7 @@ export async function createClips(fixtures) {
         model: voice("model.int8.onnx"),
         voices: voice("voices.bin"),
         tokens: voice("tokens.txt"),
-        lexicon: resolve(cache, "lexicon-en-us.txt"),
+        lexicon,
       },
       provider: "cpu",
       numThreads: 4,

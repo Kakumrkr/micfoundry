@@ -32,11 +32,13 @@ export function launch(executable, args, onLine, env = process.env) {
         );
     },
     close() {
-      if (child.pid && child.exitCode === null)
+      if (!child.pid || child.exitCode !== null) return;
+      if (process.platform === "win32")
         spawnSync("taskkill.exe", ["/pid", String(child.pid), "/t", "/f"], {
           stdio: "ignore",
           windowsHide: true,
         });
+      else child.kill();
     },
   };
 }
@@ -52,6 +54,8 @@ export async function waitFor(read, description, timeout = 30_000) {
 }
 
 function browserPath() {
+  if (process.platform !== "win32")
+    return [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/chromium", "/opt/google/chrome/chrome"].filter(Boolean).find(existsSync);
   return [
     process.env.ProgramFiles,
     process.env["ProgramFiles(x86)"],
@@ -65,7 +69,7 @@ function browserPath() {
     .find(existsSync);
 }
 
-export async function openChrome(url, executable = browserPath()) {
+export async function openChrome(url, executable = browserPath(), { prepare, ready } = {}) {
   if (!executable)
     throw new Error(
       "Install Chrome or Edge, or pass --browser with its executable path.",
@@ -76,6 +80,7 @@ export async function openChrome(url, executable = browserPath()) {
     executable,
     [
       "--headless",
+      "--disable-dev-shm-usage",
       "--disable-extensions",
       "--no-first-run",
       "--disable-background-networking",
@@ -111,10 +116,14 @@ export async function openChrome(url, executable = browserPath()) {
     socket = new WebSocket(target.webSocketDebuggerUrl);
     await once(socket, "open", { signal: AbortSignal.timeout(5_000) });
     let id = 0;
+    const errors = [];
     const pending = new Map();
     socket.addEventListener("message", ({ data }) => {
       const message = JSON.parse(data);
       pending.get(message.id)?.(message);
+      if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
+      if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") errors.push(message.params.args.map(({ value, description }) => value ?? description).join(" "));
+      if (message.method === "Log.entryAdded" && message.params.entry.level === "error") errors.push(message.params.entry.text);
     });
     function call(method, params = {}) {
       const request = ++id;
@@ -152,23 +161,26 @@ export async function openChrome(url, executable = browserPath()) {
       return result.value;
     }
     const version = await call("Browser.getVersion");
+    await call("Page.enable");
+    await call("Runtime.enable");
+    await call("Log.enable");
+    await prepare?.({ call, evaluate });
     await call("Page.navigate", { url });
     await waitFor(
       () =>
         evaluate(
-          () =>
-            typeof document.querySelector("#connect")?.onclick === "function",
+          ready ?? (() => typeof document.querySelector("#connect")?.onclick === "function"),
         ),
       "sample page",
     );
-    return { call, close, evaluate, version: version.product };
+    return { call, close, evaluate, errors, version: version.product };
   } catch (cause) {
     close();
     throw cause;
   }
 }
 
-export async function connectSample(page) {
+export async function connectSample(page, readyText = "Ready") {
   await page.evaluate(() => {
     navigator.mediaDevices.getUserMedia = async () => {
       const context = new AudioContext({ sampleRate: 24_000 });
@@ -182,9 +194,10 @@ export async function connectSample(page) {
   await waitFor(
     () =>
       page.evaluate(
-        () =>
-          document.querySelector("#status").textContent === "Ready" &&
+        (expectedStatus) =>
+          document.querySelector("#status").textContent === expectedStatus &&
           !!document.querySelector("#audio audio")?.srcObject,
+        readyText,
       ),
     "sample room and audio track",
   );

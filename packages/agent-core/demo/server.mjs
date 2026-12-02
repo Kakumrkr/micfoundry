@@ -9,16 +9,18 @@ import { createDemoHost, uiTools } from "./host.mjs";
 import { demoHttp, json, roomToken } from "./http.mjs";
 import { localDetector, localSpeech } from "./local-speech.mjs";
 
-const base = "http://127.0.0.1:7870";
+const salonMode = process.argv.includes("--salon");
+const boardPort = salonMode ? 7871 : 7870;
+const base = `http://127.0.0.1:${boardPort}`;
 const url = "ws://127.0.0.1:7880";
 const room = randomUUID();
 const secret = randomBytes(32).toString("hex");
 const access = randomBytes(24).toString("hex");
-const token = (identity) =>
+const token = (identity, roomName = room) =>
   roomToken({
     key: "localdemo",
     secret,
-    room,
+    room: roomName,
     identity,
     seconds: 900,
   });
@@ -51,7 +53,8 @@ for (let attempt = 0; ; attempt++) {
   if (attempt === 100) throw new Error("Local media server startup timed out");
   await delay(100);
 }
-const speech = await localSpeech();
+const pronunciation = salonMode ? await import("../../salon-desk/demo/pronunciation.mjs") : undefined;
+const speech = await localSpeech({ lexicon: await pronunciation?.salonLexicon() });
 const filler = await speech.synthesize(
   "One moment.",
   AbortSignal.timeout(10_000),
@@ -114,4 +117,29 @@ createServer(
     }
     return res.writeHead(404).end();
   }),
-).listen(7870, "127.0.0.1", () => console.log(`Open ${base}/#${access}`));
+).listen(boardPort, "127.0.0.1", () => {
+  if (!salonMode) console.log(`Open ${base}/#${access}`);
+});
+
+if (salonMode) {
+  const { startSalonDesk } = await import("../../salon-desk/demo/server.mjs");
+  const salon = startSalonDesk({
+    board: `${base}/#${access}`,
+    live: {
+      model,
+      speech: {
+        ...speech,
+        async transcribe(...args) { return pronunciation.normalizeSalonTranscript(await speech.transcribe(...args)); },
+        synthesize: (answer, ...args) => speech.synthesize(pronunciation.formatSalonSpeech(answer), ...args),
+      },
+      async join(options) {
+        const mediaRoom = randomUUID();
+        const close = await joinVoiceRoom({
+          ...options, url, token: token("worker", mediaRoom), listener: "listener",
+        });
+        return { credentials: { url, token: token("listener", mediaRoom) }, close };
+      },
+    },
+  });
+  salon.on("listening", () => console.log("Open http://127.0.0.1:7870/"));
+}

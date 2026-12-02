@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** S0–S15 done. **Current gate: S16, the salon desk: a grand demo.** Codex updates this line when it meets a gate.
+**Status:** S0–S16 done. **Current gate: S17, streaming replies.** Codex updates this line when it meets a gate.
 
 Each session below lists what to build, the rules that bind it and its gate tests. A gate is the minimum. **Owner checkpoint** lines mark where Codex stops and asks the owner instead of guessing. Codex can split or merge sessions, but every session ends at a gate with `pnpm check` and CI green.
 
@@ -12,35 +12,7 @@ Each session below lists what to build, the rules that bind it and its gate test
 - **S14, conversation memory:** Each room remembers turns, tool results, choices and a pending proposal until disconnect. Typed and spoken turns share the tool loop. Recorded replays and `pnpm eval:local` verify the two Priyas, the 4 PM proposal, the conflict and checked alternative, tomorrow's haircut, Friday's cancellation proposal and a fresh session. [Salon conversation tests](../packages/salon-desk/test/conversation.test.mjs)
 - **S15, spoken confirmation and undo:** The opted-in browser forwards voice or tap decisions for the exact displayed revision through the trusted host route. An edit needs a new yes, “maybe” repeats the read-back once, and an interruption before playout finishes leaves the booking unchanged. History reads back completed changes from the journal, and confirmed undo restores `a05` to 3 PM. [Salon decision tests](../packages/salon-desk/test/decisions.test.mjs)
 
-## S16, the salon desk: a grand demo
-
-The demo should look and feel like calm, premium salon software that happens to listen, polished enough that a stranger shares the video. Build it in `packages/salon-desk/demo/` with the browser SDK, plain ES modules or `tsc` output, hand-written CSS and inline SVG. Use no framework, bundler, icon set or web font package.
-
-- **Replay transport and scripted mode.** Add `createReplayTransport(recording)` to the browser SDK. It implements `VoiceTransport` and plays recorded worker packets and reply audio on their original timeline. `pnpm demo:scripted` serves the salon page with scripted flows and needs no models, LiveKit or keys. Use it for UI work, screenshots, CI and, in S20, the public replay.
-- **Screenshots for Codex.** `pnpm shot` drives headless Chrome through `scripts/bench/chrome.mjs`. It writes PNGs to `.notes/shots/` for every state below at 1440×900 and 768×1024, in light and dark themes. `pnpm shot --check` fails on console errors, controls without accessible names, text contrast below 4.5:1 (3:1 for large text), or animation under reduced motion. Follow the `ui-review` skill for every page change.
-- **Layout.** A top bar holds the salon name, “Demo day: Monday 7 December”, the signed-in user and role, a salon and role switcher, a theme toggle and an **Under the hood** toggle. The calendar has a column per bookable staff member from 9 AM to 6 PM on a 15-minute grid, with a current-time line, day tabs for the demo week and staff colour chips. The assistant panel holds the voice orb, captions, the confirmation card and a **Type instead** box.
-- **Voice orb.** An SVG or canvas ring driven by the microphone and reply audio levels through Web Audio. Its states are idle, listening, thinking, speaking and waiting for a yes, each with its own colour, motion and status text announced to screen readers.
-- **Captions.** Chat bubbles that fill in as text streams. Read-backs highlight the exact client, time and staff fields.
-- **Ghost preview and the move.** While a proposal waits, the original block fades and a dashed ghost appears at the new time. On execution, the block glides to its new slot (FLIP animation, under 400 ms), then pulses once. The card shows before → after, “Say yes or tap Confirm”, and a check mark when done. A toast with a 30-second countdown ring offers “Say ‘undo that’ or tap Undo”.
-- **Under the hood.** A side panel shows the safety timeline as it happens: heard, records resolved, proposal created (with its revision), waiting for your yes, executed once (with its request key), undo open. Below it, per-turn latency bars by stage. The panel shows only events that actually happened, never invented ones.
-- **Guided play.** On first visit, a skippable three-step intro: connect the microphone, say “Move Priya's 3 PM to 4”, say yes. Context-aware **Try saying** chips run as typed turns, including:
-  - the full move flow
-  - “What's on Jordan's Wednesday?” (a day off)
-  - a stylist trying to cancel (refused and explained)
-  - switching to Lotus Lane and asking for Maple's diary (refused)
-  - “Read Tom Becker's note” (read aloud as data; nothing changes)
-- **States.** Design each one: connecting, microphone denied, reconnecting, provider unavailable, free quota used up, session time left (hosted), and an empty day. Reset restores the seed and clears memory, with a confirmation.
-- **Quality bar.**
-  - Keyboard: everything works from the keyboard, and Space holds to talk.
-  - Motion: reduced motion turns animation off.
-  - Size: page JavaScript stays under 150 KB gzipped, not counting the LiveKit client.
-  - Layout: nothing overflows from 768 to 1920 pixels wide.
-  - Assets: screenshots stay under 300 KB each.
-- `pnpm demo` opens the salon desk with live voice. The board stays reachable at its own path until S18.
-- Gate tests:
-  - In scripted mode in CI, each Try saying flow ends with the expected calendar, card and timeline, and `pnpm shot --check` passes.
-  - A synthetic live-voice run on the owner's PC completes the full move flow: the question, the answer, the ghost, a spoken yes, the glide and the undo toast. A tap and a decline also pass.
-- **Owner checkpoint:** commit the approved screenshot set to `docs/media/` only after the owner approves the look. S17 does not start before that.
+- **S16, the salon desk:** The diary shows host previews, confirmed moves and timed undo. Guided scripted and live voice modes exercise the same host. Chrome verifies the guided flows and accessibility, and the RX 9070 XT run verified spoken confirmation, tap confirmation and decline. [Approved screenshots](media/) · [Scripted Chrome gate](../scripts/shot/shot.mjs) · [Local live gate](../scripts/shot/live.mjs)
 
 ## S17, streaming replies
 
@@ -123,7 +95,7 @@ Make the repository look and work like a mature open-source project. Change the 
 
 ## Owner checkpoints
 
-1. S16: approve the salon desk screenshots.
+1. S16: approved the [salon desk screenshots](media/).
 2. S17: run the 20-turn acoustic check.
 3. S19: choose the project name, npm scope and license.
 4. S20: decide live-demo access, and approve the video, GIF and replays.

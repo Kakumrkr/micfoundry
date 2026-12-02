@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
-export async function localSpeech() {
+export async function localSpeech({ lexicon } = {}) {
   const asset = (...parts) => resolve(".notes/bench", ...parts);
   const require = createRequire(asset("package.json"));
   const whisper = await require("@fugood/whisper.node").initWhisper(
@@ -19,7 +19,7 @@ export async function localSpeech() {
         model: voice("model.int8.onnx"),
         voices: voice("voices.bin"),
         tokens: voice("tokens.txt"),
-        lexicon: asset("lexicon-en-us.txt"),
+        lexicon: lexicon ?? asset("lexicon-en-us.txt"),
       },
       provider: "cpu",
       numThreads: 4,

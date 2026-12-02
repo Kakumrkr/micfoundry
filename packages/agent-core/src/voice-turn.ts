@@ -132,8 +132,8 @@ export function createVoiceReply(options: {
     if (outcome.kind === "reply") {
       answer = outcome.text;
     } else if (outcome.kind === "confirmation") {
-      const { request, proposal, action, input, readBack } = outcome.state;
-      card = { request, proposal, action, input };
+      const { request, proposal, action, input, readBack, preview } = outcome.state;
+      card = { request, proposal, action, input, ...(preview !== undefined && { preview }) };
       if (readBack) answer = readBack;
       else {
         const fields = Object.entries(input).map(

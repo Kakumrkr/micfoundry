@@ -7,6 +7,7 @@ export function createLiveKitTransport(options: {
   getCredentials(signal: AbortSignal): Promise<{ url: string; token: string }>;
   workerIdentity: string;
   audio: HTMLElement;
+  onAudioTrack?: (track: MediaStreamTrack, role: "microphone" | "reply") => void;
 }): VoiceTransport {
   return {
     async open({ signal, receive, disconnected }) {
@@ -45,6 +46,7 @@ export function createLiveKitTransport(options: {
             const element = track.attach();
             tracks.set(track, element);
             options.audio.append(element);
+            options.onAudioTrack?.(track.mediaStreamTrack, "reply");
           }
         })
         .on(RoomEvent.TrackUnsubscribed, detach)
@@ -66,6 +68,7 @@ export function createLiveKitTransport(options: {
         await room.localParticipant.publishTrack(mic);
         signal.throwIfAborted();
         const microphone = mic;
+        options.onAudioTrack?.(microphone.mediaStreamTrack, "microphone");
         return {
           microphone(enabled) {
             microphone.mediaStreamTrack.enabled = enabled && !signal.aborted;

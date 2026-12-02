@@ -18,6 +18,7 @@ export interface Confirmation {
   readonly input: JsonObject;
   readonly operation?: "undo";
   readonly readBack?: string;
+  readonly preview?: JsonValue;
 }
 
 export type Decision = "yes" | "no";
@@ -243,6 +244,7 @@ export function readWorkerPacket(data: Uint8Array): WorkerPacket | undefined {
             input: card.input as JsonObject,
             ...(card.operation && { operation: card.operation }),
             ...(card.readBack !== undefined && { readBack: card.readBack }),
+            ...(card.preview !== undefined && { preview: card.preview as JsonValue }),
           }),
         };
       return;

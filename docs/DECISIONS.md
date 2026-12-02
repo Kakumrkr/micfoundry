@@ -80,3 +80,8 @@ Replaces the one-message voice prompt. Typed and recognized utterances share the
 
 Classify spoken decisions in worker code and open the decision window when the current read-back finishes playing. The opted-in browser checks the exact visible card and sends the decision through the same authenticated route as a tap.
 The journal records the decision source and provides completed changes for history and confirmed undo. No new dependency.
+
+## 2026-12-01 — Scripted salon uses the live host boundary
+
+Replay timed worker messages and locally recorded reply audio through the browser SDK. The scripted provider returns fixture model replies while the salon host, diary and journal enforce the same rules as live mode.
+Use plain browser modules, CSS and inline SVG for the page and Chrome DevTools for browser checks. No new dependencies.
