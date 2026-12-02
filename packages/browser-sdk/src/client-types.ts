@@ -59,6 +59,7 @@ export type UiHandler = (
 
 export type Turn = {
 	id: string;
+	automatic: boolean;
 	released: boolean;
 	controller: AbortController;
 	uiCalls: Set<string>;

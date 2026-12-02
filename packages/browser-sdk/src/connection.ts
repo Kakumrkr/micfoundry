@@ -14,9 +14,10 @@ export type Connection = {
   pending: Map<string, (status: Receipt) => void>;
 };
 
-export function newTurn(id: string): Turn {
+export function newTurn(id: string, automatic = false): Turn {
   return {
     id,
+    automatic,
     released: false,
     controller: new AbortController(),
     uiCalls: new Set(),

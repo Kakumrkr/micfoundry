@@ -144,6 +144,7 @@ function chatModel(options: {
       tools: readonly Tool[],
       signal?: AbortSignal,
       firstToken?: () => void,
+      onTextDelta?: (delta: string) => void,
     ) {
       const timeout = AbortSignal.timeout(60_000);
       const request = new Request(options.url, {
@@ -161,7 +162,7 @@ function chatModel(options: {
           messages,
           temperature: 0,
           parallel_tool_calls: false,
-          ...(firstToken && {
+          ...((firstToken || onTextDelta) && {
             stream: true,
             stream_options: { include_usage: true },
           }),
@@ -172,10 +173,10 @@ function chatModel(options: {
       if (!response.ok)
         throw new Error(`Chat model returned HTTP ${response.status}`);
       const streamed =
-        firstToken &&
+        (firstToken || onTextDelta) &&
         response.headers.get("content-type")?.startsWith("text/event-stream");
       const data = streamed
-        ? await readModelStream(response, firstToken)
+        ? await readModelStream(response, firstToken ?? (() => {}), request.signal, onTextDelta)
         : await response.json();
       const promptTokens = reportedPromptTokens(data);
       return {

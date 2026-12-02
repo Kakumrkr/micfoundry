@@ -39,6 +39,7 @@ export function createVoiceClient(options: VoiceClientOptions) {
   let snapshot = initialVoiceSnapshot;
   let connection: Connection | undefined;
   let turn: Turn | undefined;
+  let handsFreeMode: string | undefined;
 
   function update(state: VoiceSnapshot) {
     snapshot = Object.freeze(state);
@@ -56,6 +57,7 @@ export function createVoiceClient(options: VoiceClientOptions) {
   function close(status: string) {
     const session = connection;
     connection = undefined;
+    handsFreeMode = undefined;
     clearTurn();
     session?.controller.abort();
     update({ phase: "disconnected", status });
@@ -69,11 +71,19 @@ export function createVoiceClient(options: VoiceClientOptions) {
       session.pending.get(packet.id)?.(packet.status);
       return;
     }
+    if (packet.type === "hands-free-idle") {
+      if (packet.id !== handsFreeMode || !snapshot.handsFree) return;
+      session.link?.microphone(false);
+      if (turn?.automatic) clearTurn();
+      handsFreeMode = undefined;
+      update({ ...snapshot, handsFree: false, ...(!turn && { phase: "ready", status: "Microphone muted after inactivity" }) });
+      return;
+    }
     if (packet.type === "speech-start") {
       const link = session.link;
       if (!link || !snapshot.handsFree || snapshot.switchingMode) return;
       clearTurn();
-      turn = newTurn(packet.turn);
+      turn = newTurn(packet.turn, true);
       const { confirmation, deciding } = snapshot;
       update({
         handsFree: true,
@@ -259,13 +269,15 @@ export function createVoiceClient(options: VoiceClientOptions) {
       status: enabled ? "Starting hands-free…" : "Stopping hands-free…",
     });
     try {
+      const id = crypto.randomUUID();
       const status = await request(
         session,
-        { type: "mode", id: crypto.randomUUID(), handsFree: enabled },
+        { type: "mode", id, handsFree: enabled },
         5_000,
       );
       if (connection !== session) return;
       if (status === "ready") {
+        handsFreeMode = enabled ? id : undefined;
         update({
           ...snapshot,
           handsFree: enabled,

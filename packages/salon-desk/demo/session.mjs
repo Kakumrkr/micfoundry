@@ -119,9 +119,9 @@ export function createSession({ tenantId, role, live }) {
   const speech = live?.speech ?? {
     policy,
     async transcribe() { return ""; },
-    async synthesize(answer) {
+    async *synthesize(answer) {
       capturedAudio = audioClips.get(answer);
-      return capturedAudio ? Int16Array.of(1) : new Int16Array();
+      if (capturedAudio) yield Int16Array.of(1);
     },
   };
   const reply = createVoiceReply({
@@ -156,7 +156,7 @@ export function createSession({ tenantId, role, live }) {
     const started = performance.now();
     let arm;
     try {
-      await reply(new Int16Array(), {
+      await Array.fromAsync(reply(new Int16Array(), {
         id, text, screen: {}, conversation, signal: controller.signal,
         mark(stage, start) {
           stages.push({ stage, atMs: performance.now() - started, durationMs: start === undefined ? undefined : performance.now() - start });
@@ -167,7 +167,7 @@ export function createSession({ tenantId, role, live }) {
           frames.push({ atMs: Math.round(performance.now() - started), packet: { ...event, turn: id } });
         },
         async invokeUi() { return { ok: false }; },
-      });
+      }));
       const atMs = Math.round(performance.now() - started);
       let finishedAt = atMs;
       if (capturedAudio) {
@@ -187,7 +187,7 @@ export function createSession({ tenantId, role, live }) {
   async function credentials(onSessionEnd) {
     if (!live) throw new Error("Live providers unavailable");
     workerStarting ??= live.join({
-      async reply(samples, turn) {
+      reply(samples, turn) {
         activeTurn = turn.id;
         return reply(samples, {
           ...turn,

@@ -1,7 +1,21 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { scoreAction, summarize } from "./voice.mjs";
+import { passesStreamingGate, scoreAction, summarize } from "./voice.mjs";
+
+test("the streaming benchmark requires all twenty actions and both latency targets", () => {
+  const summary = {
+    turns: 20, correctActions: 20, completedAudioTurns: 20,
+    clipEndToBrowserAudioMs: { count: 20, p50: 1000, p95: 1500 },
+  };
+  assert.equal(passesStreamingGate(summary), true);
+  assert.equal(passesStreamingGate({ ...summary, correctActions: 19 }), false);
+  for (const [metric, value] of [["count", 19], ["p50", 1001], ["p95", 1501], ["p95", null]]) {
+    assert.equal(passesStreamingGate({
+      ...summary, clipEndToBrowserAudioMs: { ...summary.clipEndToBrowserAudioMs, [metric]: value },
+    }), false);
+  }
+});
 
 test("published browser benchmark covers each board outcome and reproduces its summary", () => {
   const report = JSON.parse(
@@ -88,4 +102,13 @@ test("a correct-looking card cannot hide incorrect model arguments or an early w
     }),
     false,
   );
+});
+
+test("the published S17 browser trial records twenty scored turns and recalculates its stages", () => {
+  const report = JSON.parse(readFileSync(new URL("../../bench/results/voice-s17-rx-9070-xt.json", import.meta.url), "utf8"));
+  assert.equal(report.runtime.gpu, "AMD Radeon RX 9070 XT");
+  assert.equal(report.rows.length, 20);
+  assert.deepEqual(report.summary, summarize(report.rows, report.protocol.fixtures));
+  assert.equal(report.summary.correctActions, 20);
+  assert.equal(report.summary.completedAudioTurns, 20);
 });

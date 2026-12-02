@@ -1,0 +1,5 @@
+{
+  "answer": "The price is 12.50 dollars at 4:30 p.m., and Dr. Lee can help.",
+  "deltas": ["The price is 12.", "50 dollars at 4:", "30 p.m.", ", and ", "Dr. ", "Lee can help."],
+  "clauses": ["The price is 12.50 dollars at 4:30 p.m.,", "and Dr. Lee can help."]
+}

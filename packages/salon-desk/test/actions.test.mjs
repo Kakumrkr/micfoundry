@@ -279,14 +279,14 @@ test("the voice worker speaks the host's exact read-back and emits its canonical
     speech: {
       policy,
       async transcribe() { return "Move Priya Sharma to 4 PM"; },
-      async synthesize(text) { spoken.push(text); return new Int16Array([1]); },
+      async *synthesize(text) { spoken.push(text); yield new Int16Array([1]); },
     },
   });
-  await reply(new Int16Array([1]), {
+  await Array.fromAsync(reply(new Int16Array([1]), {
     id: "voice", screen: {}, signal: new AbortController().signal,
     async emit(event) { events.push(event); },
     invokeUi() { assert.fail("No UI action expected"); },
-  });
+  }));
   assert.deepEqual(spoken, ["Move Priya Sharma's 3 PM haircut with Alex Rivera to 4 PM today?"]);
   assert.equal(events.find(({ type }) => type === "confirmation").confirmation.input.startsAt, "2026-12-07T21:00:00.000Z");
 });

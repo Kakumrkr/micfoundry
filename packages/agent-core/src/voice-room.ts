@@ -21,6 +21,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { createConversation, localConversationBudget } from "./conversation.js";
+import { respondToTurn } from "./room-reply.js";
 import { createVoicePlayback } from "./voice-playback.js";
 import {
   buildTrace,
@@ -29,12 +30,13 @@ import {
   type Recording,
   type VoiceLatencyTrace,
 } from "./voice-recording.js";
-import type { SpeechDetector, VoiceTurn } from "./voice-turn.js";
+import type { SpeechDetector, VoiceTranscription, VoiceTurn } from "./voice-turn.js";
 
 export {
   createVoiceReply,
   type SpeechDetector,
   type VoiceSpeech,
+  type VoiceTranscription,
   type VoiceTurn,
 } from "./voice-turn.js";
 
@@ -45,8 +47,10 @@ export async function joinVoiceRoom(options: {
   token: string;
   listener: string;
   budgetTokens?: number;
-  reply: (samples: Int16Array, turn: VoiceTurn) => Promise<Int16Array>;
+  reply: (samples: Int16Array, turn: VoiceTurn) => AsyncIterable<Int16Array>;
   detector?: SpeechDetector;
+  openTranscription?(signal: AbortSignal): VoiceTranscription;
+  handsFreeIdleMs?: number;
   filler?: Int16Array;
   trace?: (trace: VoiceLatencyTrace) => void;
   onSessionEnd?: () => void;
@@ -56,7 +60,8 @@ export async function joinVoiceRoom(options: {
   const playback = createVoicePlayback();
   let stream: AudioStream | undefined;
   let recording: Recording | undefined;
-  let handsFree = false;
+  let handsFree: string | undefined;
+  let idle: ReturnType<typeof setTimeout> | undefined;
   const pending = new Map<string, (result: UiResult) => void>();
 
   function retire(active: Recording, status: TurnStatus) {
@@ -83,14 +88,32 @@ export async function joinVoiceRoom(options: {
     stream = undefined;
   }
 
+  function stopHandsFree() {
+    clearTimeout(idle);
+    handsFree = undefined;
+    options.detector?.reset();
+    if (recording?.automatic) retire(recording, "interrupted");
+  }
+
+  function refreshIdle() {
+    const id = handsFree;
+    if (!id || !options.handsFreeIdleMs) return;
+    clearTimeout(idle);
+    idle = setTimeout(() => {
+      stopHandsFree();
+      void publish({ type: "hands-free-idle", id }).catch(() => {});
+    }, options.handsFreeIdleMs);
+  }
+
   room.on(RoomEvent.ParticipantDisconnected, (participant) => {
     if (participant.identity !== options.listener) return;
-    handsFree = false;
+    stopHandsFree();
     reset();
     conversation.clear();
     options.onSessionEnd?.();
   });
   room.on(RoomEvent.Disconnected, () => {
+    stopHandsFree();
     reset();
     conversation.clear();
     options.onSessionEnd?.();
@@ -110,8 +133,14 @@ export async function joinVoiceRoom(options: {
         if (handsFree) detect(frame.data);
         else if (recording?.frames) {
           recording.count += frame.data.length;
-          if (recording.count > 16000 * 31) recording.frames = undefined;
-          else recording.frames.push(frame.data.slice());
+          if (recording.count > 16000 * 31) {
+            recording.frames = undefined;
+          } else if (options.openTranscription) {
+            if (recording.recognition || frame.data.some((value) => Math.abs(value) > 80)) {
+              recording.recognition ??= options.openTranscription(recording.controller.signal);
+              recording.recognition.push(frame.data);
+            }
+          } else recording.frames.push(frame.data.slice());
         }
       }
     })()
@@ -123,6 +152,7 @@ export async function joinVoiceRoom(options: {
 
   let local: Room["localParticipant"];
   async function close() {
+    stopHandsFree();
     reset();
     conversation.clear();
     try {
@@ -194,73 +224,12 @@ export async function joinVoiceRoom(options: {
     }
   }
 
-  async function respond(
-    active: Recording,
-    input: Int16Array | string,
-  ): Promise<Exclude<TurnStatus, "interrupted">> {
-    const signal = active.controller.signal;
-    if (typeof input !== "string" && !input.some((x) => Math.abs(x) > 80)) return "silence";
-    const screenTimeout = new AbortController();
-    const screenSignal = AbortSignal.any([signal, screenTimeout.signal]);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let filler: Promise<void> | undefined;
-    let heard = false;
-    let readBackPlayed: (() => void) | undefined;
-    const fillerAudio = active.automatic ? options.filler : undefined;
-    try {
-      const screen = active.hasScreen
-        ? await active.screen
-        : await Promise.race([
-            active.screen,
-            delay(600, {}, { signal: screenSignal }),
-          ]);
-      screenTimeout.abort();
-      signal.throwIfAborted();
-      const reply = await options.reply(typeof input === "string" ? new Int16Array() : input, {
-        id: active.id,
-        screen,
-        signal,
-        conversation,
-        onReadBackPlayed: (callback) => {
-          readBackPlayed = callback;
-        },
-        ...(typeof input === "string" && { text: input }),
-        ...(options.trace && {
-          mark: (stage, startedAt, promptTokens) => mark(active, stage, startedAt, undefined, promptTokens),
-        }),
-        async emit(event) {
-          signal.throwIfAborted();
-          await publish({ ...event, turn: active.id });
-          if (event.type === "caption" && event.role === "user") heard = true;
-          if (
-            event.type === "caption" &&
-            event.role === "user" &&
-            timer === undefined &&
-            fillerAudio?.length &&
-            !signal.aborted
-          ) {
-            timer = setTimeout(() => {
-              filler = playback.play(active, fillerAudio, "filler-first-audio").catch(
-                () => {},
-              );
-            }, 650);
-          }
-        },
-        invokeUi: (name, input) => invokeUi(active, name, input),
-      });
-      clearTimeout(timer);
-      await filler;
-      signal.throwIfAborted();
-      if (!reply.length) return heard ? "done" : "silence";
-      await playback.play(active, reply, "reply-first-audio");
-      signal.throwIfAborted();
-      readBackPlayed?.();
-      mark(active, "playout-end");
-      return "done";
-    } finally {
-      screenTimeout.abort();
-      clearTimeout(timer);
-    }
+  function respond(active: Recording, input: Int16Array | string) {
+    return respondToTurn(active, input, {
+      reply: options.reply, trace: !!options.trace, conversation, playback, publish,
+      fillerAudio: active.automatic ? options.filler : undefined,
+      invokeUi: (name, input) => invokeUi(active, name, input),
+    });
   }
 
   function endpoint(active: Recording, trailingMs: number) {
@@ -277,18 +246,22 @@ export async function joinVoiceRoom(options: {
       if (recording) retire(recording, "interrupted");
       const active = newRecording(randomUUID(), true, !!options.trace);
       recording = active;
+      if (options.openTranscription) active.recognition = options.openTranscription(active.controller.signal);
       void publish({ type: "speech-start", turn: active.id }).catch(() =>
         retire(active, "failed"),
       );
     }
     const active = recording;
-    if (!event.ended || !active || active.processing) return;
+    if (!active || active.processing) return;
+    if (event.started || event.audio) refreshIdle();
+    for (const chunk of event.audio ?? []) active.recognition?.push(chunk);
+    if (!event.ended) return;
     const { samples, trailingMs } = event.ended;
     endpoint(active, trailingMs);
     mark(active, "endpoint");
     void (async () => {
       await publish({ type: "speech-end", turn: active.id });
-      return respond(active, samples);
+      return respond(active, samples ?? new Int16Array());
     })().then(
       (status) => retire(active, status),
       () => retire(active, "failed"),
@@ -302,7 +275,7 @@ export async function joinVoiceRoom(options: {
       await delay(150, undefined, { signal: active.controller.signal });
       if (!active.frames) return "failed";
       mark(active, "endpoint");
-      const samples = new Int16Array(active.count);
+      const samples = active.recognition ? new Int16Array() : new Int16Array(active.count);
       let offset = 0;
       for (const frame of active.frames) {
         samples.set(frame, offset);
@@ -330,15 +303,17 @@ export async function joinVoiceRoom(options: {
     if (packet.type === "ready")
       return stream && !recording ? "ready" : "waiting";
     if (packet.type === "mode") {
+      if (packet.handsFree && handsFree === packet.id) return "ready";
       if (
         packet.handsFree &&
         (!stream || !options.detector || (recording && !handsFree))
       )
         return "failed";
-      if (packet.handsFree !== handsFree) {
-        if (recording?.automatic || recording?.typed) retire(recording, "interrupted");
-        options.detector?.reset();
-        handsFree = packet.handsFree;
+      if (packet.handsFree || handsFree) {
+        if (recording?.typed) retire(recording, "interrupted");
+        stopHandsFree();
+        if (packet.handsFree) handsFree = packet.id;
+        refreshIdle();
       }
       return "ready";
     }

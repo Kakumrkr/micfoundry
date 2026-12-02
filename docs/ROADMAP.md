@@ -22,6 +22,7 @@ Each session below lists what to build, the rules that bind it and its gate test
 - Hosted: Deepgram streaming recognition over Node's WebSocket, and Aura audio sent as it streams. Hands-free online uses a worker-side level gate with 300 ms of pre-roll, so silence never reaches Deepgram. It mutes after 60 s idle.
 - Gate: `pnpm bench:voice` on the RX 9070 XT publishes clip end to decoded audio at p50 ≤ 1.0 s and p95 ≤ 1.5 s, with 20 of 20 actions correct. If 0.8 s is missed, report the per-stage breakdown.
 - **Owner checkpoint:** the owner runs the 20-turn acoustic check from the README procedure and gives Codex the timings to publish.
+- **Partial evidence:** Streaming playback, clause splitting, cancellation and the hosted level gate are implemented. The RX 9070 XT matched 20 of 20 actions with first decoded audio at 3.407 s p50 and 3.771 s p95. Kokoro dominates the remaining delay. The latency targets and owner acoustic check remain open. [Browser trials](../bench/results/voice-s17-rx-9070-xt.json) · [Kokoro tuning](../bench/results/kokoro-s17-rx-9070-xt.json)
 
 ## S18, voice devtools and safety check
 

@@ -105,7 +105,7 @@ client.subscribe(() => {
   talk.disabled =
     state.phase === "thinking" || !!state.deciding || !!state.switchingMode;
   talk.setAttribute("aria-pressed", String(listening));
-  handsFree.hidden = hosted || disconnected || connecting;
+  handsFree.hidden = disconnected || connecting;
   handsFree.disabled =
     !!state.switchingMode || (!state.handsFree && state.phase !== "ready");
   handsFree.setAttribute("aria-pressed", String(!!state.handsFree));

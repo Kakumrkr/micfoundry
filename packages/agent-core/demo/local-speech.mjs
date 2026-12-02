@@ -1,31 +1,34 @@
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { addAbortSignal, Readable } from "node:stream";
 
-export async function localSpeech({ lexicon } = {}) {
-  const asset = (...parts) => resolve(".notes/bench", ...parts);
-  const require = createRequire(asset("package.json"));
-  const whisper = await require("@fugood/whisper.node").initWhisper(
-    {
-      filePath: asset("ggml-base.en.bin"),
-      useGpu: true,
-    },
-    "vulkan",
-  );
+const asset = (...parts) => resolve(".notes/bench", ...parts);
+const require = createRequire(asset("package.json"));
+
+export function createKokoro({ lexicon = asset("lexicon-en-us.txt"), numThreads = 4 } = {}) {
   const voice = (name) => asset("kokoro-int8-en-v0_19", name);
-  const sherpa = require("sherpa-onnx-node");
-  const tts = new sherpa.OfflineTts({
+  const { OfflineTts } = require("sherpa-onnx-node");
+  return new OfflineTts({
     model: {
       kokoro: {
         model: voice("model.int8.onnx"),
         voices: voice("voices.bin"),
         tokens: voice("tokens.txt"),
-        lexicon: lexicon ?? asset("lexicon-en-us.txt"),
+        lexicon,
       },
       provider: "cpu",
-      numThreads: 4,
+      numThreads,
     },
     maxNumSentences: 1,
   });
+}
+
+export async function localSpeech({ lexicon } = {}) {
+  const whisper = await require("@fugood/whisper.node").initWhisper(
+    { filePath: asset("ggml-base.en.bin"), useGpu: true },
+    "vulkan",
+  );
+  const tts = createKokoro({ lexicon });
   const policy = Object.freeze({ trainsOnData: false, retainsData: false });
   return {
     policy,
@@ -46,32 +49,41 @@ export async function localSpeech({ lexicon } = {}) {
         signal.removeEventListener("abort", onAbort);
       }
     },
-    async synthesize(text, signal, firstAudio) {
+    async *synthesize(text, signal) {
       signal.throwIfAborted();
-      const audio = await tts.generateAsync({
+      const chunks = addAbortSignal(signal, new Readable({ objectMode: true, read() {} }));
+      const pcm = (samples) => Int16Array.from(samples, (x) =>
+        Math.round(Math.max(-1, Math.min(1, x)) * 32767),
+      );
+      let offset = 0;
+      void tts.generateAsync({
         // Kokoro's English lexicon skips words with double quotes attached.
         text: text.replace(/["“”]/g, ""),
         sid: 0,
         speed: 1,
         onProgress({ samples }) {
-          if (signal.aborted) return false;
-          if (samples.length) firstAudio?.();
+          if (chunks.destroyed) return false;
+          if (samples.length) {
+            offset += samples.length;
+            chunks.push(pcm(samples));
+          }
           return true;
         },
-      });
-      signal.throwIfAborted();
-      if (audio.sampleRate !== 24000 || !audio.samples.length)
-        throw new Error("Invalid speech output");
-      return Int16Array.from(audio.samples, (x) =>
-        Math.round(Math.max(-1, Math.min(1, x)) * 32767),
-      );
+      }).then((audio) => {
+        if (chunks.destroyed) return;
+        if (audio.sampleRate !== 24000 || !audio.samples.length) {
+          chunks.destroy(new Error("Invalid speech output"));
+          return;
+        }
+        if (offset < audio.samples.length) chunks.push(pcm(audio.samples.subarray(offset)));
+        chunks.push(null);
+      }, (error) => chunks.destroy(error));
+      yield* chunks;
     },
   };
 }
 
 export function localDetector() {
-  const asset = (...parts) => resolve(".notes/bench", ...parts);
-  const require = createRequire(asset("package.json"));
   const { Vad } = require("sherpa-onnx-node");
   const vad = new Vad(
     {

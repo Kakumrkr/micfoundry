@@ -1,9 +1,10 @@
 import { dispose } from "@livekit/rtc-node";
 import { groqModel, hostedConversationBudget } from "../dist/index.js";
+import { createLevelGate } from "../dist/level-gate.js";
 import { createVoiceReply, joinVoiceRoom } from "../dist/voice-room.js";
 import { deepgramSpeech } from "./cloud-speech.mjs";
 import { uiTools } from "./host.mjs";
-import { hostedDemo } from "./hosted-http.mjs";
+import { hostedDemo, limitHostedTurns } from "./hosted-http.mjs";
 
 function required(name) {
   const value = process.env[name];
@@ -43,7 +44,6 @@ const demo = hostedDemo({
   secret: required("LIVEKIT_API_SECRET"),
   invite,
   connect: ({ host, ...room }) => {
-    let remaining = 12;
     const reply = createVoiceReply({
       speech,
       model,
@@ -57,13 +57,11 @@ const demo = hostedDemo({
     });
     return joinVoiceRoom({
       ...room,
+      detector: createLevelGate(),
+      ...limitHostedTurns({ openTranscription: speech.openTranscription, reply }),
+      handsFreeIdleMs: 60_000,
       budgetTokens: hostedConversationBudget,
       trace: (record) => console.log(JSON.stringify(record)),
-      reply(samples, turn) {
-        if (remaining <= 0) throw new Error("Demo turn limit reached");
-        remaining--;
-        return reply(samples, turn);
-      },
     }).catch((error) => {
       const detail = String(error?.message ?? "Unknown error")
         .replaceAll(room.token, "[redacted]")

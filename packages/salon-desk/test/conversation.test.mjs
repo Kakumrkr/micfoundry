@@ -96,8 +96,8 @@ function session(t, live, budgetTokens = 6_000) {
         assert.ok(spoken, "Typed turns must bypass transcription");
         return spoken;
       },
-      async synthesize() {
-        return Int16Array.of(1);
+      async *synthesize() {
+        yield Int16Array.of(1);
       },
     },
   });
@@ -115,7 +115,7 @@ function session(t, live, budgetTokens = 6_000) {
       const promptTokens = [];
       const firstCall = calls.length;
       const firstResult = results.length;
-      await reply(typed ? new Int16Array() : Int16Array.of(300), {
+      await Array.fromAsync(reply(typed ? new Int16Array() : Int16Array.of(300), {
         id: `turn-${++id}`,
         screen: {},
         conversation,
@@ -130,7 +130,7 @@ function session(t, live, budgetTokens = 6_000) {
         invokeUi() {
           assert.fail("Unexpected UI action");
         },
-      });
+      }));
       if (!live) assert.equal(replies.length, 0);
       assert.equal(
         events.find((e) => e.type === "caption" && e.role === "user")?.text,

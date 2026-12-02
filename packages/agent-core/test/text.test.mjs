@@ -337,10 +337,10 @@ test("voice carries screen data, round-trips a UI action and emits a host confir
       async transcribe() {
         return userText;
       },
-      async synthesize(text) {
+      async *synthesize(text) {
         assert.equal(emitted.at(-1).text, text);
         assert.match(text, /Reading lamp/);
-        return Int16Array.of(420);
+        yield Int16Array.of(420);
       },
     },
     model,
@@ -348,7 +348,7 @@ test("voice carries screen data, round-trips a UI action and emits a host confir
     uiTools: [ui],
     send,
   });
-  const audio = await reply(Int16Array.of(123), {
+  const audio = await Array.fromAsync(reply(Int16Array.of(123), {
     id: "voice-turn",
     screen,
     signal: new AbortController().signal,
@@ -360,8 +360,8 @@ test("voice carries screen data, round-trips a UI action and emits a host confir
       assert.deepEqual(input, { view: "Tomorrow" });
       return { ok: true, value: { shown: "Tomorrow" } };
     },
-  });
-  assert.deepEqual(audio, Int16Array.of(420));
+  }));
+  assert.deepEqual(audio, [Int16Array.of(420)]);
   const [heard, shown, spoken] = emitted;
   assert.deepEqual(heard, { type: "caption", role: "user", text: userText });
   assert.equal(shown.type, "confirmation");

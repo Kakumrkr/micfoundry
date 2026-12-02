@@ -10,6 +10,25 @@ import { demoHttp, json, roomToken } from "./http.mjs";
 
 const hash = (value) => createHash("sha256").update(value).digest();
 
+export function limitHostedTurns({ limit = 12, openTranscription, reply }) {
+  let remaining = limit;
+  const exhausted = () => new Error("Demo turn limit reached");
+  return {
+    openTranscription(signal) {
+      if (remaining === 0) return { push() {}, async finish() { throw exhausted(); } };
+      remaining--;
+      return openTranscription(signal);
+    },
+    reply(samples, turn) {
+      if (!turn.transcribe) {
+        if (remaining === 0) throw exhausted();
+        remaining--;
+      }
+      return reply(samples, turn);
+    },
+  };
+}
+
 export function hostedDemo({
   base,
   url,

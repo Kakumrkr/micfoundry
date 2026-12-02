@@ -26,10 +26,14 @@ export function reportedPromptTokens(data: unknown): number | undefined {
 export async function readModelStream(
   response: Response,
   firstToken: () => void,
+  signal: AbortSignal,
+  onTextDelta?: (delta: string) => void,
 ) {
   if (!response.body) throw new Error("Missing model response stream");
   const input = Readable.fromWeb(response.body);
   const lines = createInterface({ input, crlfDelay: Infinity });
+  const abort = () => { input.destroy(); lines.close(); };
+  signal.addEventListener("abort", abort, { once: true });
   let done = false;
   let tokenSeen = false;
   let finish: string | undefined;
@@ -43,7 +47,9 @@ export async function readModelStream(
       }
     | undefined;
   try {
+    signal.throwIfAborted();
     for await (const line of lines) {
+      signal.throwIfAborted();
       if (!line.startsWith("data:")) continue;
       const data = line.slice(5).trim();
       if (data === "[DONE]") {
@@ -104,12 +110,15 @@ export async function readModelStream(
         tokenSeen = true;
         firstToken();
       }
+      if (!call && delta.content) onTextDelta?.(delta.content);
       if (reason) finish = reason;
     }
   } finally {
+    signal.removeEventListener("abort", abort);
     lines.close();
     input.destroy();
   }
+  signal.throwIfAborted();
   if (!done || !finish) throw new Error("Incomplete model response stream");
   return {
     usage: { prompt_tokens: promptTokens },

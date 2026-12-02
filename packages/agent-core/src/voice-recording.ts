@@ -3,6 +3,7 @@ import type {
   TurnStatus,
 } from "@voice-toolkit/browser-sdk/protocol";
 import type { TurnStage } from "./index.js";
+import type { VoiceTranscription } from "./voice-turn.js";
 
 type Stage =
   | TurnStage
@@ -38,6 +39,7 @@ export type Recording = {
   screen: Promise<JsonObject>;
   resolveScreen: (screen: JsonObject) => void;
   frames: Int16Array[] | undefined;
+  recognition?: VoiceTranscription;
   count: number;
   processing: boolean;
   marks:

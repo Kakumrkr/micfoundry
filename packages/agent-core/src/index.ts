@@ -203,6 +203,7 @@ export async function runTextTurn(options: {
   send: Send;
   prefetched?: ReturnType<typeof prefetchRead>;
   mark?: Mark;
+  onTextDelta?: (delta: string | null) => void;
 }): Promise<Outcome & { messages: readonly Message[] }> {
   if (
     options.model.policy?.trainsOnData !== false ||
@@ -260,7 +261,7 @@ export async function runTextTurn(options: {
         ? " Use earlier turns to resolve follow-ups. For a requested change with one matching record and all required details, call the change tool before replying. It only prepares a proposal. Let the host present that proposal and ask for confirmation. When a requested change conflicts, include the host's reason and any alternative it returns. A pending proposal has not changed the records."
         : "") +
       (options.spokenReply
-        ? " Give one short sentence suitable for speaking aloud. Spell out numbers and symbols in words."
+        ? " Give one short sentence suitable for speaking aloud. Spell out numbers and symbols in words. When using a tool, send only the tool call."
         : "") +
       (options.revise
         ? " Edit the pending proposal. Preserve details the user did not change. Use its action to submit the new details."
@@ -285,6 +286,7 @@ export async function runTextTurn(options: {
       tools,
       options.signal,
       mark ? () => mark("llm-first-token", started) : undefined,
+      options.onTextDelta,
     );
     options.signal?.throwIfAborted();
     const { promptTokens } = reply;
@@ -295,6 +297,7 @@ export async function runTextTurn(options: {
       added.push({ role: "assistant", content: reply.text });
       return { kind: "reply", text: reply.text, messages: added };
     }
+    options.onTextDelta?.(null);
     if (step === 8) throw new Error("Text turn exceeded eight tool calls");
     const { call } = reply;
     const action = call.function.name;

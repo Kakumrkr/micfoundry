@@ -69,6 +69,41 @@ test("a typed turn carries screen context and receives captions without enabling
   assert.deepEqual(microphone, []);
 });
 
+test("worker idle notice mutes the microphone for the current hands-free mode", async () => {
+  const { client, packets, microphone, deliver, reply } = fixture();
+  await client.connect();
+  const enabling = client.setHandsFree(true);
+  const mode = packets.at(-1);
+  reply(mode, "ready");
+  await enabling;
+  deliver({ type: "hands-free-idle", id: "old-mode" });
+  assert.deepEqual(microphone, [true]);
+  deliver({ type: "hands-free-idle", id: mode.id });
+  assert.deepEqual(microphone, [true, false]);
+  assert.equal(client.getSnapshot().phase, "ready");
+  assert.equal(client.getSnapshot().handsFree, false);
+  assert.equal(client.getSnapshot().status, "Microphone muted after inactivity");
+});
+
+test("an idle microphone can mute during a typed request without ending the request", async (t) => {
+  const { client, packets, deliver, reply } = fixture();
+  t.after(() => client.disconnect());
+  await client.connect();
+  const enabling = client.setHandsFree(true);
+  const mode = packets.at(-1);
+  reply(mode, "ready");
+  await enabling;
+  const finished = client.submitText("Hello");
+  const typed = packets.at(-1);
+  deliver({ type: "hands-free-idle", id: mode.id });
+  assert.equal(client.getSnapshot().handsFree, false);
+  assert.equal(client.getSnapshot().phase, "thinking");
+  deliver({ type: "caption", role: "assistant", text: "Hello there", turn: typed.id });
+  reply(typed, "done");
+  await finished;
+  assert.equal(client.getSnapshot().assistantCaption, "Hello there");
+});
+
 test("hands-free turns take fresh screen context and abort stale UI handlers", async () => {
   let view = "Today";
   let actionSignal;

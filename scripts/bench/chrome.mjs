@@ -165,14 +165,16 @@ export async function openChrome(url, executable = browserPath(), { prepare, rea
     await call("Runtime.enable");
     await call("Log.enable");
     await prepare?.({ call, evaluate });
-    await call("Page.navigate", { url });
-    await waitFor(
-      () =>
-        evaluate(
-          ready ?? (() => typeof document.querySelector("#connect")?.onclick === "function"),
-        ),
-      "sample page",
-    );
+    const navigation = await call("Page.navigate", { url });
+    if (navigation.errorText) throw new Error(`Sample navigation failed: ${navigation.errorText}`);
+    try {
+      await waitFor(
+        () => evaluate(ready ?? (() => typeof document.querySelector("#connect")?.onclick === "function")),
+        "sample page",
+      );
+    } catch (cause) {
+      throw new Error(`Sample page did not initialize${errors.length ? ` (${errors.join("; ")})` : ""}`, { cause });
+    }
     return { call, close, evaluate, errors, version: version.product };
   } catch (cause) {
     close();

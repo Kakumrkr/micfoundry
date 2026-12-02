@@ -10,7 +10,7 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 | --- | --- |
 | Browser SDK | Opens the microphone, plays the reply, shows captions and confirmation cards, and sends app-selected context such as the active view. Use it from JavaScript or React. |
 | LiveKit and WebRTC | Connect the browser and voice worker. Audio travels as a media stream. Small messages carry typed requests, captions, screen context and UI calls. |
-| Voice worker | Silero detects speech and pauses in hands-free mode. Whisper turns finished phrases into text. Qwen, served by llama.cpp, reads the request and proposes tools. Kokoro turns the reply into audio. Whisper and Qwen use the Radeon GPU through Vulkan. Silero and Kokoro use the CPU. |
+| Voice worker | Silero detects speech and pauses in local hands-free mode. Whisper recognizes speech and Qwen, served by llama.cpp, reads the request and proposes tools. Kokoro starts turning model clauses into audio while Qwen is still writing. Whisper and Qwen use the Radeon GPU through Vulkan. Silero and Kokoro use the CPU. |
 | Host action server | Runs inside the app's backend. The host defines permitted actions with JSON Schema, which Ajv checks. The server binds actions to the authenticated user and workplace. SQLite records each exact proposal, execution claim, outcome and undo window. |
 | Hosted sample | Render runs the page, voice worker and confirmation server together. LiveKit Cloud carries the audio, Deepgram recognizes and speaks English, and Groq runs the model that proposes actions. |
 
@@ -30,13 +30,13 @@ flowchart LR
     J -->|Private room and session credentials| B
     J -->|Private diary and journal per salon session| H[Host action server]
     B -->|Audio or typed requests plus screen context| W[Voice worker]
-    W -->|Local Whisper and Kokoro or hosted Deepgram| S[Speech recognition and synthesis]
+    W <-->|Recognized text and streamed reply audio| S[Local Whisper and Kokoro or hosted Deepgram]
     W <-->|Turns, latest choices and pending proposal| C[Room memory]
-    W -->|Current request and relevant earlier turns| M[Local Qwen or hosted Groq]
+    W <-->|Request, recent context, tool calls and text as it arrives| M[Local Qwen or hosted Groq]
     W <-->|Registered UI action and result| B
     W -->|Tool name, revised details or history request| H
     H -->|Resolved proposal and read-back, or a question| W
-    W -->|Captions, card, reply audio and spoken decision| B
+    W -->|Captions, card, audio chunks and spoken decision| B
     B -->|Voice or tap decision for the exact displayed card| H
     H -->|Authenticated execution and recorded outcome| A[Host app data]
     H -->|Recorded status| B
@@ -52,11 +52,11 @@ flowchart LR
 
 **How we verify it.** At the root, `pnpm check` checks the docs and dependency licenses, lints and builds the TypeScript packages, and runs the tests. The tests cover stale cards, lost responses, repeat clicks, UI round trips, tenant isolation, ambiguous names and dates, undo, and recovery when a worker exits after changing data. [GitHub Actions](https://github.com/Kakumrkr/voice-toolkit/actions)
 
-**Hosted sample.** The sample is live on Render Free. A private invitation opens a five-minute push-to-talk session with a fresh board. The browser gets separate credentials for media and confirmation. In five synthetic Chrome turns, the board read and view switch worked, a confirmed rename applied, a decline preserved the board, and reconnecting opened a fresh board. Chrome decoded first reply audio 1.57–2.71 seconds after button release. The short video shows the same actions in the Windows sample. [Hosted page](https://voice-toolkit-demo.onrender.com) · [Demo video (MP4)](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-11-demo/voice-toolkit-demo.mp4)
+**Hosted sample.** An invitation opens a fresh board with separate credentials for media and confirmation. The worker streams speech to Deepgram after the user starts talking, clips off the quiet tail and sends Aura audio to the browser as it arrives. In hands-free mode it mutes after one minute without speech. Local Chrome with offline provider fixtures verified the gate and mute through the real media path. [Hosted setup](README.md#deploy-the-hosted-demo) · [Demo video (MP4)](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-11-demo/voice-toolkit-demo.mp4)
 
-**Run the hosted sample on your PC.** With the provider settings in an ignored `.env`, build the Docker image and publish port 7870 to Windows loopback. Open the full invite at `127.0.0.1:7870`. Windows reached both the health check and the Sample board through that port. The Docker preview uses the hosted push-to-talk worker and cloud speech and model providers. [Docker preview commands](README.md#deploy-the-hosted-demo)
+**Run the hosted sample on your PC.** With the provider settings in an ignored `.env`, build the Docker image and publish port 7870 to Windows loopback. Open the full invite at `127.0.0.1:7870`. Connect the microphone and choose push-to-talk or hands-free. The Docker preview uses the cloud speech and model providers. [Docker preview commands](README.md#deploy-the-hosted-demo)
 
-**What the browser benchmark showed.** Run `pnpm bench:voice` to inject spoken clips into an isolated Chrome or Edge tab. The latest push-to-talk run matched all 20 expected tool calls, exact arguments and board outcomes. It decoded the first reply audio 3.84 seconds after the clip ended at the median and 4.13 seconds at p95. Speech synthesis took 2.36 seconds to its first chunk at the median. An earlier synthetic hands-free check also interrupted a spoken confirmation and measured a decoded filler at 1.32–1.41 seconds. [Rerun instructions](README.md#benchmark-the-sample-board-in-a-browser) · [Published browser trials](bench/results/voice-rx-9070-xt.json)
+**What the browser benchmark showed.** Run `pnpm bench:voice` to inject spoken clips into an isolated Chrome or Edge tab. All 20 expected tool calls, exact arguments and board outcomes matched. Chrome decoded first reply audio 3.407 seconds after the clip ended at the median and 3.771 seconds at p95. Kokoro took 2.339 seconds to its first chunk at the median. The shorter phrases cut synthesis time in isolation, but the browser run still missed both S17 targets. [Stage breakdown](README.md#benchmark-the-sample-board-in-a-browser) · [Browser trials](bench/results/voice-s17-rx-9070-xt.json) · [Kokoro tuning](bench/results/kokoro-s17-rx-9070-xt.json)
 
 **What the physical audio check showed.** The Windows sample completed hands-free turns from a physical microphone, and the worker recorded two interruptions during active replies. The first test exposed a pronunciation bug. Kokoro skipped the words in the quoted board name. The local speech adapter now removes double quotes before synthesis. On the speaker retest the listener heard “Front desk” and confirmed the next turn was their own speech. The worker queued the filler at 1.15 seconds and the reply at 3.79 seconds from its estimate of speech end. [Physical test procedure](README.md#check-hands-free-audio-with-a-physical-microphone-and-speakers)
 
@@ -68,7 +68,7 @@ flowchart LR
 
 **What the salon checks cover.** Scripted Chrome runs the same booking and journal code as the live demo. It replays model replies and audio from local fixtures, and checks that the diary stays unchanged while a proposal is pending. It also checks Jordan’s day off, the stylist’s refused cancellation, the Lotus diary boundary, the verbatim client note and reset. A local synthetic live run verified spoken confirmation, tap confirmation and decline through the microphone and host decision paths. The owner approved the desktop and tablet screenshots in both themes. [Scripted checks](scripts/shot/flow.mjs) · [Live checks](scripts/shot/live.mjs) · [Approved screenshots](docs/media/)
 
-**Next milestone.** Session 17 starts speaking short pieces of a reply as they arrive and checks how quickly they reach the browser. The owner runs the 20-turn acoustic check during S17. [Roadmap](docs/ROADMAP.md#s17-streaming-replies) · [Acoustic check procedure](README.md#check-hands-free-audio-with-a-physical-microphone-and-speakers)
+**Next milestone.** S17 stays open until first audio meets both browser timing targets. The owner also runs the 20-turn physical microphone and speaker check and supplies the measured timings and outcomes. [Roadmap](docs/ROADMAP.md#s17-streaming-replies) · [Acoustic check procedure](README.md#check-hands-free-audio-with-a-physical-microphone-and-speakers)
 
 ### Repository file guide
 

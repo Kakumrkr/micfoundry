@@ -133,7 +133,7 @@ The [hosted sample page](https://voice-toolkit-demo.onrender.com) is public. Ope
 2. Create a [Render Blueprint](https://render.com/docs/infrastructure-as-code) from the repository's `main` branch. The [Blueprint](render.yaml) requests one Free Docker web service. Set the required service environment variables using [.env.example](.env.example) as a reference. `DEMO_INVITE` is a random URL-safe string of at least 32 characters. The service takes its public origin from Render.
 3. Visit `/health` on the Render URL to check that the service is running. Open the root URL with `#` followed by the invite value. Select **Connect microphone** and try a board read, view switch, and confirmed rename using sample data. Share the invitation link privately. For a loopback preview with the same hosted providers, fill an ignored `.env`, build, and run `pnpm demo:hosted`.
 
-The hosted demo uses push-to-talk and has two concurrent sessions, each limited to five minutes and 12 voice turns. Each session starts with a fresh board, a private media room and its own temporary action journal. Render may take about a minute to wake. An exhausted speech credit or provider usage limit can make replies unavailable. [Render Free limits](https://render.com/docs/free)
+The hosted board supports push-to-talk and hands-free listening. For hands-free, the worker retains a short lead-in and opens Deepgram recognition when the microphone level crosses the speech threshold. It drops idle audio and the quiet tail at the end of a turn, and mutes the microphone after one minute of inactivity. Each of the two concurrent sessions lasts up to five minutes, allows 12 voice turns and starts with a fresh board, private media room and temporary action journal. A turn counts when recognition starts, including an interrupted turn. Render may take about a minute to wake. An exhausted speech credit or provider usage limit can make replies unavailable. [Render Free limits](https://render.com/docs/free)
 For a local Docker preview, build with `docker build -t voice-toolkit-demo .` and run `docker run --rm -p 127.0.0.1:7870:7870 --env-file .env -e PORT=7870 -e PUBLIC_ORIGIN=http://127.0.0.1:7870 voice-toolkit-demo`. Open `http://127.0.0.1:7870/#` followed by your `DEMO_INVITE`.
 
 Watch the local sample read the board, switch views, and handle both confirmation and decline. The recording uses synthetic speech and the sample board. [Demo video (MP4)](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-11-demo/voice-toolkit-demo.mp4)
@@ -156,7 +156,10 @@ An isolated browser feeds synthetic speech into the sample's microphone track. A
 
 The browser times each clip end and button release to the first decoded reply audio on the incoming WebRTC track. Worker traces time endpoint handling, speech recognition, model work, tools and synthesis. Percentiles use nearest rank. The clip-end metric includes push-to-talk release delay and WebRTC to the decoder. Physical mic, speaker output, echo and hands-free latency are separate measurements.
 
-The RX 9070 XT reference run matched all 20 action outcomes and decoded reply audio on every turn. Clip end to decoded audio was **3.84 s p50 and 4.13 s p95**. From button release it was 3.66 s and 3.93 s. Synthesis took 2.36 s to its first chunk at the median. The rename fixtures use lowercase labels, and every proposed and applied value is compared exactly.
+With streaming replies, the RX 9070 XT matched all 20 action outcomes and decoded audio on every turn. Clip end to decoded audio was **3.407 s p50 and 3.771 s p95**. The default run exits unsuccessfully when these exceed the S17 targets of 1.0 s and 1.5 s. The rename fixtures use lowercase labels, and every proposed and applied value is compared exactly. [S17 browser trials](bench/results/voice-s17-rx-9070-xt.json)
+
+S17 stage timings in milliseconds (p50 / p95) were 151 / 155 for endpoint wait, 28 / 30 for Whisper, 206 / 217 for the first model token, 423 / 564 for total model work, 2 / 7 for host and UI tools, and 2339 / 2672 for Kokoro's first chunk. The worker queued first audio at 2987 / 3414 after its speech-end mark. The browser decoded it at 3216 / 3611 after button release. Stages can overlap.
+Run `node scripts/bench/kokoro.mjs` after the demo assets are installed to time first chunks by thread count and phrase length. Four threads with three words reached first audio fastest in that comparison. Model clauses can start at punctuation after three words. Host read-backs retain their exact wording. [Kokoro trials](bench/results/kokoro-s17-rx-9070-xt.json)
 
 ### Reproduce the local benchmark
 
@@ -209,7 +212,7 @@ The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and ow
 
 **Ahead.** S17 streaming replies · S18 voice devtools and safety check · S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
 
-**Next gate is S17, streaming replies.**
+**Next gate is S17, streaming replies.** Streaming is implemented. The browser latency targets and the owner's [20-turn acoustic check](#check-hands-free-audio-with-a-physical-microphone-and-speakers) are pending.
 
 Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
 

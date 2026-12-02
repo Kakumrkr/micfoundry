@@ -212,6 +212,13 @@ export function summarize(rows, fixtures) {
   };
 }
 
+export function passesStreamingGate(summary) {
+  const { count, p50, p95 } = summary.clipEndToBrowserAudioMs;
+  return summary.turns === 20 && summary.correctActions === 20 &&
+    summary.completedAudioTurns === 20 && count === 20 &&
+    Number.isFinite(p50) && p50 <= 1000 && Number.isFinite(p95) && p95 <= 1500;
+}
+
 async function runTurn(page, demo, expected, clip) {
   const before = await sampleState(page);
   const traceIndex = demo.traces.length;
@@ -323,6 +330,10 @@ async function main() {
     const output = resolve(cache, "voice-results.json");
     writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`);
     console.log(summary, output);
+    if (rounds === 5 && !passesStreamingGate(summary)) {
+      console.error("S17 requires 20 correct actions with decoded audio, p50 ≤ 1000 ms and p95 ≤ 1500 ms.");
+      process.exitCode = 1;
+    }
     if (
       summary.correctActions !== rows.length ||
       summary.completedAudioTurns !== rows.length

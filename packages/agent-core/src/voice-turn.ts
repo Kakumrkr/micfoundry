@@ -4,6 +4,7 @@ import type {
   UiResult,
   WorkerEvent,
 } from "@voice-toolkit/browser-sdk/protocol";
+import { addAbortSignal, Readable } from "node:stream";
 import type { Conversation } from "./conversation.js";
 import {
   type Mark,
@@ -12,6 +13,7 @@ import {
   runTextTurn,
   type Tool,
 } from "./index.js";
+import { speechClauses } from "./speech-clauses.js";
 import {
   armAfterPlayback,
   handleSpokenConfirmation,
@@ -24,16 +26,21 @@ export interface VoiceSpeech {
   synthesize(
     text: string,
     signal: AbortSignal,
-    firstAudio?: () => void,
-  ): Promise<Int16Array>;
+  ): AsyncIterable<Int16Array>;
+}
+
+export interface VoiceTranscription {
+  push(samples: Int16Array): void;
+  finish(): Promise<string>;
 }
 
 export interface SpeechDetector {
-  /** Accept 16 kHz mono PCM. Return the completed segment without the quiet tail. */
+  /** Accept 16 kHz mono PCM. Return gated frames or a completed segment. */
   accept(samples: Int16Array):
     | {
         started?: boolean;
-        ended?: { samples: Int16Array; trailingMs: number };
+        audio?: readonly Int16Array[];
+        ended?: { samples?: Int16Array; trailingMs: number };
       }
     | undefined;
   reset(): void;
@@ -44,6 +51,7 @@ export interface VoiceTurn {
   screen: JsonObject;
   signal: AbortSignal;
   text?: string;
+  transcribe?(): Promise<string>;
   conversation?: Conversation;
   mark?: Mark;
   onReadBackPlayed?(callback: () => void): void;
@@ -68,7 +76,53 @@ export function createVoiceReply(options: {
       options.allowRetention !== true)
   )
     throw new Error("Speech data policy incompatible with this session");
-  return async (samples: Int16Array, turn: VoiceTurn) => {
+  return async function* (samples: Int16Array, originalTurn: VoiceTurn) {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([originalTurn.signal, controller.signal]);
+    const turn = { ...originalTurn, signal };
+    const phrases = addAbortSignal(signal, new Readable({ objectMode: true, read() {} }));
+    const clauses = speechClauses((text) => phrases.push(text));
+    const finished = answer(samples, turn, clauses.add.bind(clauses)).then(
+      (reply) => {
+        if (reply) clauses.finish(reply.text);
+        phrases.push(null);
+        return reply;
+      },
+      (error) => {
+        phrases.destroy(error);
+        controller.abort(error);
+      },
+    );
+    let heard = false;
+    try {
+      for await (const phrase of phrases as AsyncIterable<string>) {
+        signal.throwIfAborted();
+        const started = performance.now();
+        for await (const chunk of options.speech.synthesize(phrase, signal)) {
+          signal.throwIfAborted();
+          if (!chunk.length) continue;
+          if (!heard) turn.mark?.("tts-first-audio", started);
+          heard = true;
+          yield chunk;
+        }
+      }
+      const reply = await finished;
+      signal.throwIfAborted();
+      if (heard && reply?.arm) armAfterPlayback(originalTurn, reply.arm);
+    } catch (error) {
+      signal.throwIfAborted();
+      throw error;
+    } finally {
+      controller.abort();
+      phrases.destroy();
+    }
+  };
+
+  async function answer(
+    samples: Int16Array,
+    turn: VoiceTurn,
+    onTextDelta: (delta: string | null) => void,
+  ) {
     turn.signal.throwIfAborted();
     let prediction: ReadPrediction | undefined;
     try {
@@ -89,21 +143,20 @@ export function createVoiceReply(options: {
         : undefined;
     const sttStarted = performance.now();
     const text = (
-      turn.text ?? (await options.speech.transcribe(samples, turn.signal))
+      turn.text ?? (await (turn.transcribe?.() ?? options.speech.transcribe(samples, turn.signal)))
     ).trim();
     turn.signal.throwIfAborted();
     if (turn.text === undefined) turn.mark?.("stt-final", sttStarted);
-    if (!text) return new Int16Array();
+    if (!text) return;
     await turn.emit({ type: "caption", role: "user", text });
     const memory = options.spokenDecisions ? turn.conversation : undefined;
     const next = memory
       ? await handleSpokenConfirmation(turn, memory, text, options.send)
       : { kind: "model" as const };
-    if (next.kind === "handled") return new Int16Array();
+    if (next.kind === "handled") return;
     if (next.kind === "repeat") {
-      const audio = await speak(options.speech, turn, next.answer);
-      if (audio.length && memory) armAfterPlayback(turn, memory);
-      return audio;
+      await turn.emit({ type: "caption", role: "assistant", text: next.answer });
+      return { text: next.answer, arm: memory };
     }
     const outcome = await runTextTurn({
       turnId: turn.id,
@@ -119,6 +172,7 @@ export function createVoiceReply(options: {
       model: options.model,
       allowRetention: options.allowRetention ?? false,
       spokenReply: true,
+      onTextDelta,
       signal: turn.signal,
       screen: turn.screen,
       ui: { tools: options.uiTools ?? [], invoke: turn.invokeUi },
@@ -165,24 +219,7 @@ export function createVoiceReply(options: {
       if (memory) await presentConfirmation(turn, memory, card, answer);
       else await turn.emit({ type: "confirmation", confirmation: card });
     }
-    const audio = await speak(options.speech, turn, answer);
-    if (audio.length && card && memory) armAfterPlayback(turn, memory);
-    return audio;
-  };
-}
-
-async function speak(speech: VoiceSpeech, turn: VoiceTurn, answer: string) {
-  await turn.emit({ type: "caption", role: "assistant", text: answer });
-  turn.signal.throwIfAborted();
-  const ttsStarted = performance.now();
-  let marked = false;
-  const firstAudio = () => {
-    if (marked || turn.signal.aborted) return;
-    marked = true;
-    turn.mark?.("tts-first-audio", ttsStarted);
-  };
-  const audio = await speech.synthesize(answer, turn.signal, firstAudio);
-  turn.signal.throwIfAborted();
-  if (audio.length) firstAudio();
-  return audio;
+    await turn.emit({ type: "caption", role: "assistant", text: answer });
+    return { text: answer, arm: card ? memory : undefined };
+  }
 }

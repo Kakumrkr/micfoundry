@@ -85,3 +85,8 @@ The journal records the decision source and provides completed changes for histo
 
 Replay timed worker messages and locally recorded reply audio through the browser SDK. The scripted provider returns fixture model replies while the salon host, diary and journal enforce the same rules as live mode.
 Use plain browser modules, CSS and inline SVG for the page and Chrome DevTools for browser checks. No new dependencies.
+
+## 2026-12-02 — Stream voice under one turn cancellation signal
+
+Synthesize model clauses as they arrive and pass PCM chunks directly to room playback. Confirmations still speak the host's complete read-back and arm after playout.
+Use Node's WebSocket for Deepgram recognition and fetch for Aura audio. The hosted worker opens recognition on speech and mutes the browser after inactivity. No new dependencies.

@@ -158,10 +158,9 @@ for (const scenario of [
           assert.equal(commands[0]?.operation, "prefetch");
           return "What is the name of this board?";
         },
-        async synthesize(_text, _signal, firstAudio) {
-          firstAudio();
-          firstAudio();
-          return new Int16Array([1]);
+        async *synthesize() {
+          yield Int16Array.of(1);
+          yield Int16Array.of(2);
         },
       },
       model: localModel({
@@ -224,7 +223,7 @@ for (const scenario of [
         return response;
       },
     });
-    const audio = await reply(new Int16Array([1]), {
+    const audio = await Array.fromAsync(reply(new Int16Array([1]), {
       id: "turn",
       screen: { view: "Today" },
       signal: new AbortController().signal,
@@ -235,8 +234,8 @@ for (const scenario of [
       async emit(event) {
         captions.push(event.text);
       },
-    });
-    assert.equal(audio.length, 1);
+    }));
+    assert.deepEqual(audio, [Int16Array.of(1), Int16Array.of(2)]);
     assert.equal(captions.at(-1), "The board is open.");
     assert.deepEqual(reads, scenario.reads);
     assert.equal(stages.includes("prefetch-hit"), scenario.hit);

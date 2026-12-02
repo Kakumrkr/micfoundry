@@ -63,6 +63,7 @@ export type WorkerEvent =
 
 export type WorkerPacket =
   | { type: "receipt"; id: string; status: Receipt }
+  | { type: "hands-free-idle"; id: string }
   | { type: "speech-start"; turn: string }
   | { type: "speech-end"; turn: string }
   | { type: "turn-end"; turn: string; status: TurnStatus }
@@ -190,6 +191,8 @@ export function readBrowserPacket(data: Uint8Array): BrowserPacket | undefined {
 export function readWorkerPacket(data: Uint8Array): WorkerPacket | undefined {
   const value = decode(data);
   if (!value) return;
+  if (value.type === "hands-free-idle" && id(value.id))
+    return { type: value.type, id: value.id };
   if (value.type === "receipt" && id(value.id)) {
     const { status } = value;
     if (

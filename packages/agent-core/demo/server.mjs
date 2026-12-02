@@ -55,10 +55,16 @@ for (let attempt = 0; ; attempt++) {
 }
 const pronunciation = salonMode ? await import("../../salon-desk/demo/pronunciation.mjs") : undefined;
 const speech = await localSpeech({ lexicon: await pronunciation?.salonLexicon() });
-const filler = await speech.synthesize(
+const fillerChunks = await Array.fromAsync(speech.synthesize(
   "One moment.",
   AbortSignal.timeout(10_000),
-);
+));
+const filler = new Int16Array(fillerChunks.reduce((length, chunk) => length + chunk.length, 0));
+let fillerOffset = 0;
+for (const chunk of fillerChunks) {
+  filler.set(chunk, fillerOffset);
+  fillerOffset += chunk.length;
+}
 const host = createDemoHost({ base, access });
 process.once("exit", host.close);
 const model = localModel({

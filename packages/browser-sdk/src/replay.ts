@@ -20,7 +20,7 @@ export type ReplayRecording =
   | ((packet: BrowserPacket, signal: AbortSignal) => Promise<readonly ReplayFrame[]>);
 
 function correlate(worker: WorkerPacket, recorded: BrowserPacket, live: BrowserPacket): WorkerPacket {
-  if (worker.type === "receipt")
+  if (worker.type === "receipt" || worker.type === "hands-free-idle")
     return worker.id === recorded.id ? { ...worker, id: live.id } : worker;
   const from = "turn" in recorded ? recorded.turn : recorded.id;
   const to = "turn" in live ? live.turn : live.id;

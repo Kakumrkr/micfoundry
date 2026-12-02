@@ -4,7 +4,31 @@ import { once } from "node:events";
 import { test } from "node:test";
 import { groqModel } from "@voice-toolkit/agent-core";
 import { deepgramSpeech } from "../demo/cloud-speech.mjs";
-import { hostedDemo } from "../demo/hosted-http.mjs";
+import { hostedDemo, limitHostedTurns } from "../demo/hosted-http.mjs";
+
+test("starting recognition reserves quota even if the user interrupts that turn", async () => {
+  let opened = 0;
+  const room = limitHostedTurns({
+    limit: 2,
+    openTranscription() {
+      opened++;
+      return { push() {}, async finish() { return "Hello"; } };
+    },
+    async *reply(_samples, turn) {
+      if (turn.transcribe) await turn.transcribe();
+      yield Int16Array.of(1);
+    },
+  });
+  const interrupted = new AbortController();
+  room.openTranscription(interrupted.signal);
+  interrupted.abort();
+  const listener = room.openTranscription(new AbortController().signal);
+  assert.deepEqual(await Array.fromAsync(room.reply(new Int16Array(), { transcribe: listener.finish })), [Int16Array.of(1)]);
+  const blocked = room.openTranscription(new AbortController().signal);
+  await assert.rejects(blocked.finish(), /Demo turn limit reached/);
+  assert.throws(() => room.reply(new Int16Array(), { text: "Hello" }), /Demo turn limit reached/);
+  assert.equal(opened, 2);
+});
 
 test("hosted joins isolate rooms and trusted board decisions", async (t) => {
   const origin = "https://board.example";
@@ -39,6 +63,7 @@ test("hosted joins isolate rooms and trusted board decisions", async (t) => {
     });
   assert.equal((await fetch(`${base}/health`)).status, 200);
   assert.equal((await fetch(`${base}/sdk/index.js`)).status, 200);
+  assert.equal((await fetch(`${base}/sdk/replay.js`)).status, 200);
   assert.equal((await post("join", "wrong-invite")).status, 403);
   assert.equal(
     (await post("join", invite, undefined, "https://elsewhere.example")).status,
@@ -108,9 +133,10 @@ test("hosted joins isolate rooms and trusted board decisions", async (t) => {
   assert.equal((await post("join", invite)).status, 200);
 });
 
-test("cloud speech opts out of model improvement on every request", async () => {
+test("cloud speech opts out of model improvement and returns audio before the response ends", async () => {
   const signal = new AbortController().signal;
   let calls = 0;
+  let sendAudio;
   const speech = deepgramSpeech({
     apiKey: "test-key",
     async transport(request) {
@@ -119,38 +145,29 @@ test("cloud speech opts out of model improvement on every request", async () => 
       assert.equal(url.origin, "https://api.deepgram.com");
       assert.equal(url.searchParams.get("mip_opt_out"), "true");
       assert.equal(request.headers.get("authorization"), "Token test-key");
-      if (url.pathname === "/v1/listen") {
-        const body = Buffer.from(await request.arrayBuffer());
-        assert.equal(request.headers.get("content-type"), "audio/wav");
-        assert.equal(body.toString("ascii", 0, 4), "RIFF");
-        assert.equal(body.readInt16LE(44), -123);
-        assert.equal(body.readUInt32LE(24), 16_000);
-        return Response.json({
-          results: { channels: [{ alternatives: [{ transcript: "test" }] }] },
-        });
-      }
       assert.equal(url.pathname, "/v1/speak");
       assert.equal(url.searchParams.get("sample_rate"), "24000");
       assert.deepEqual(await request.json(), { text: "test" });
-      return new Response(Uint8Array.of(42, 0), {
+      return new Response(new ReadableStream({ start(controller) {
+        sendAudio = controller;
+        controller.enqueue(Uint8Array.of(42, 0, 255));
+      } }), {
         headers: { "content-type": "audio/l16" },
       });
     },
   });
-  assert.equal(await speech.transcribe(Int16Array.of(-123), signal), "test");
-  let firstAudio = 0;
-  assert.deepEqual(
-    await speech.synthesize("test", signal, () => firstAudio++),
-    Int16Array.of(42),
-  );
-  assert.equal(firstAudio, 1);
-  assert.equal(calls, 2);
+  const audio = speech.synthesize("test", signal)[Symbol.asyncIterator]();
+  assert.deepEqual((await audio.next()).value, Int16Array.of(42));
+  sendAudio.enqueue(Uint8Array.of(255));
+  sendAudio.close();
+  assert.deepEqual(await Array.fromAsync(audio), [Int16Array.of(-1)]);
+  assert.equal(calls, 1);
   const throttled = deepgramSpeech({
     apiKey: "test-key",
     transport: async () => new Response("limit", { status: 429 }),
   });
   await assert.rejects(
-    throttled.transcribe(Int16Array.of(0), signal),
+    Array.fromAsync(throttled.synthesize("test", signal)),
     /HTTP 429/,
   );
 });

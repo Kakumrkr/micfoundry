@@ -21,6 +21,7 @@ for (const module of [
   "confirmation-card",
   "livekit",
   "protocol",
+  "replay",
 ]) {
   files.set(`/sdk/${module}.js`, [`dist/${module}.js`, "text/javascript"]);
 }

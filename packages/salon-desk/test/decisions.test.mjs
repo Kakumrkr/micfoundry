@@ -115,8 +115,8 @@ function page(t, spokenDecisions = true) {
       async transcribe() {
         return transcript;
       },
-      async synthesize() {
-        return Int16Array.of(300);
+      async *synthesize() {
+        yield Int16Array.of(300);
       },
     },
   });
@@ -149,7 +149,7 @@ function page(t, spokenDecisions = true) {
       const start = events.length;
       deliver({ type: "speech-start", turn });
       deliver({ type: "speech-end", turn });
-      await reply(Int16Array.of(300), {
+      await Array.fromAsync(reply(Int16Array.of(300), {
         id: turn,
         screen: {},
         conversation,
@@ -160,7 +160,7 @@ function page(t, spokenDecisions = true) {
           deliver({ ...event, turn });
         },
         invokeUi: assert.fail,
-      });
+      }));
       inject?.(turn);
       if (interrupt) controller.abort();
       for (const played of playback) played();
