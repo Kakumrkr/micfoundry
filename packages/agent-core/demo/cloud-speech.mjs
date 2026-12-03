@@ -1,8 +1,8 @@
 import { openDeepgramTranscription } from "./cloud-recognition.mjs";
 
-export function deepgramSpeech({ apiKey, transport = fetch, Socket = WebSocket }) {
+export function deepgramSpeech({ apiKey, transport = fetch, Socket = WebSocket, onRecognitionSamples }) {
   const policy = Object.freeze({ trainsOnData: false, retainsData: false });
-  const openTranscription = (signal) => openDeepgramTranscription(apiKey, Socket, signal);
+  const openTranscription = (signal) => openDeepgramTranscription(apiKey, Socket, signal, onRecognitionSamples);
   return {
     policy,
     openTranscription,

@@ -29,6 +29,7 @@ Each session below lists what to build, the rules that bind it and its gate test
   - A hosted synthetic move flow passes, and each session's Deepgram seconds and Groq tokens are recorded.
   - The Pages build replays all three sessions in headless Chrome with no console errors.
 - **Owner checkpoint:** the owner decides whether the live demo is public with the queue or stays invite-only, and approves the video, the GIF and the replays.
+- **Owner approval:** Invite-only Render access, public Pages replays, the dark-theme video and the README GIF are approved. `pnpm check:pages` passed in Chrome and the loopback salon completed the move with the hosted providers. Deployed verification is pending.
 
 ## S21, open-source launch
 

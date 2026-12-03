@@ -1,5 +1,5 @@
 import type { ActionInputSchema } from "@micfoundry/action-server";
-import { readModelStream, reportedPromptTokens } from "./model-stream.js";
+import { readModelStream, reportedPromptTokens, reportedTotalTokens } from "./model-stream.js";
 
 export interface Tool {
   name: string;
@@ -115,6 +115,7 @@ export function groqModel(options: {
   apiKey: string;
   zeroDataRetention: true;
   transport?: ModelTransport;
+  onUsage?: (totalTokens: number | undefined) => void;
 }) {
   if (!options.apiKey || options.zeroDataRetention !== true)
     throw new Error(
@@ -131,6 +132,7 @@ export function groqModel(options: {
     },
     policy: { trainsOnData: false, retainsData: false },
     transport: options.transport ?? fetch,
+    onUsage: options.onUsage,
   });
 }
 
@@ -166,6 +168,7 @@ function chatModel(options: {
   body: Record<string, string | number | boolean>;
   policy: ProviderPolicy;
   transport: ModelTransport;
+  onUsage?: ((totalTokens: number | undefined) => void) | undefined;
 }) {
   if (
     options.policy?.trainsOnData !== false ||
@@ -205,14 +208,21 @@ function chatModel(options: {
         }),
       });
       const response = await options.transport(request);
-      if (!response.ok)
+      if (!response.ok) {
+        await response.body?.cancel();
         throw new Error(`Chat model returned HTTP ${response.status}`);
+      }
       const streamed =
         (firstToken || onTextDelta) &&
         response.headers.get("content-type")?.startsWith("text/event-stream");
-      const data = streamed
-        ? await readModelStream(response, firstToken ?? (() => {}), request.signal, onTextDelta)
-        : await response.json();
+      let data: unknown;
+      try {
+        data = streamed
+          ? await readModelStream(response, firstToken ?? (() => {}), request.signal, onTextDelta)
+          : await response.json();
+      } finally {
+        options.onUsage?.(reportedTotalTokens(data));
+      }
       const promptTokens = reportedPromptTokens(data);
       return {
         ...parseReply(data),

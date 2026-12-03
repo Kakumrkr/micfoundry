@@ -35,7 +35,7 @@ jobs:
             --env DEMO_INVITE=demo-test-invite-00000000000000000000 voice-toolkit-demo
           trap 'docker logs voice-toolkit-demo; docker rm --force voice-toolkit-demo' EXIT
           curl --fail --retry 15 --retry-delay 1 --retry-all-errors --max-time 2 http://127.0.0.1:7870/health
-          curl --fail --silent http://127.0.0.1:7870/ | grep 'Sample board'
+          curl --fail --silent http://127.0.0.1:7870/ | grep 'Appointment diary'
           curl --fail --silent http://127.0.0.1:7870/sdk/index.js --output /dev/null
           curl --fail --silent http://127.0.0.1:7870/livekit.js --output /dev/null
           docker exec voice-toolkit-demo sh -c 'test -s "$SSL_CERT_FILE"'

@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Salon Desk</title>
-  <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/salon/desk.css">
-  <link rel="stylesheet" href="/salon/assistant.css">
-  <script src="/livekit.js" defer></script>
-  <script type="importmap">{"imports":{"livekit-client":"/livekit-global.js"}}</script>
-  <script type="module" src="/salon/app.js"></script>
+  <link rel="icon" href="salon/mark.svg">
+  <link rel="stylesheet" href="salon/desk.css">
+  <link rel="stylesheet" href="salon/assistant.css">
+  <script src="livekit.js" defer></script>
+  <script type="importmap">{"imports":{"livekit-client":"./livekit-global.js"}}</script>
+  <script type="module" src="salon/app.js"></script>
 </head>
 <body>
   <header class="top">
     <div class="brand">
-      <img src="/favicon.ico" alt="" width="39" height="39">
+      <img src="salon/mark.svg" alt="" width="39" height="39">
       <div><strong id="salon-name">Maple Street Salon</strong><span>Demo day: Monday 7 December</span></div>
     </div>
     <div class="top-tools">
@@ -61,10 +61,17 @@
         <p id="status" role="status" aria-live="polite">Ready for you</p>
         <button id="connect" class="primary" type="button">Connect microphone</button>
         <button id="talk" class="primary" type="button" aria-describedby="voice-hint" hidden disabled>Hold to talk</button>
+        <button id="hands-free" type="button" aria-pressed="false" hidden>Hands-free</button>
         <p id="voice-hint">Hold Space after connecting</p>
+        <div id="replay-controls" hidden>
+          <label for="replays">Recorded session</label>
+          <select id="replays"></select>
+          <button id="play-replay" class="primary" type="button">Play replay</button>
+        </div>
         <div id="audio" hidden></div>
       </div>
       <div id="notice" class="notice" role="status" hidden></div>
+      <a id="replay-link" href="https://kakumrkr.github.io/voice-toolkit/" hidden>Watch a replay</a>
       <div id="captions" class="captions">
         <p id="user-caption" class="bubble you"></p>
         <p id="assistant-caption" class="bubble reply" aria-live="polite"></p>
@@ -99,7 +106,7 @@
     <div><strong>Diary updated</strong><p>Say “undo that” or tap Undo</p></div><button id="undo" type="button">Undo</button>
   </aside>
   <dialog id="intro" aria-labelledby="intro-title">
-    <div class="intro-art"><div class="intro-ring"><img src="/favicon.ico" alt="" width="55" height="55"></div></div>
+    <div class="intro-art"><div class="intro-ring"><img src="salon/mark.svg" alt="" width="55" height="55"></div></div>
     <div class="dialog-body">
       <h2 id="intro-title">Make yourself at home.</h2>
       <p>Try a change in the practice diary.</p>

@@ -24,7 +24,9 @@ RUN node --input-type=module -e 'import { writeFileSync } from "node:fs"; import
 COPY --from=build /app/packages/action-server/dist packages/action-server/dist
 COPY --from=build /app/packages/agent-core/dist packages/agent-core/dist
 COPY --from=build /app/packages/browser-sdk/dist packages/browser-sdk/dist
+COPY --from=build /app/packages/salon-desk/dist packages/salon-desk/dist
 COPY packages/agent-core/demo/ packages/agent-core/demo/
 COPY packages/browser-sdk/demo/ packages/browser-sdk/demo/
+COPY packages/salon-desk/demo/ packages/salon-desk/demo/
 USER node
-CMD ["node", "packages/agent-core/demo/hosted.mjs"]
+CMD ["node", "packages/salon-desk/demo/hosted.mjs"]

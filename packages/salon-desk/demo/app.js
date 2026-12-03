@@ -1,12 +1,17 @@
-import { createLiveKitTransport, createReplayTransport, createVoiceClient } from "/sdk/index.js";
-import { mountVoiceDevtools } from "/sdk/devtools.js";
+import { createVoiceClient } from "../sdk/client.js";
+import { createReplayTransport } from "../sdk/replay.js";
+import { mountVoiceDevtools } from "../sdk/devtools.js";
 import { createAssistant, renderTimeline } from "./assistant.js";
 import { createAudio } from "./audio.js";
 import { createCalendar } from "./calendar.js";
+import { hostedControls } from "./hosted-ui.js";
 import { roleNames } from "./prompts.js";
+import { mountReplay } from "./replay-page.js";
 
 const $ = (id) => document.getElementById(id);
-const config = await fetch("/salon/config").then((response) => response.json());
+const config = await fetch("salon/config.json").then((response) => response.json());
+const liveKit = config.mode === "live" && await import("../sdk/livekit.js");
+document.body.dataset.mode = config.mode;
 const devtools = mountVoiceDevtools($("devtools"), { enabled: config.devtools });
 $("latency-title").hidden = $("latency").hidden = !!devtools;
 let client;
@@ -22,6 +27,11 @@ const waiting = new Set();
 const calendar = createCalendar();
 const assistant = createAssistant({ say, client: () => client, getDiary: () => diary });
 const audio = createAudio(assistant.phase);
+const hosted = hostedControls(config, () => client);
+const replay = mountReplay(config.replays, {
+  reset: () => replaceSession(), current: () => ({ client, session }), ready: audio.resume,
+  render: (events) => renderTimeline(events, []), failed: tellError,
+});
 const setting = (name, value) => {
   try {
     if (value === undefined) return localStorage.getItem(name);
@@ -36,7 +46,7 @@ function notice(message, kind) {
 }
 
 async function request(path, body, { signal, key, keepalive } = {}) {
-  const headers = {};
+  const headers = path === "join" ? { ...hosted.header } : {};
   if (key) headers.authorization = `Bearer ${key}`;
   const response = await fetch(`/salon/${path}`, {
     method: body === undefined ? "GET" : "POST",
@@ -55,7 +65,7 @@ async function request(path, body, { signal, key, keepalive } = {}) {
 }
 
 function tellError(error) {
-  if (error?.status === 429) notice("Free voice quota used up. Try the scripted demo.", "quota");
+  if (error?.status === 429) notice(hosted.quotaMessage(), "quota");
   else if (["NotAllowedError", "PermissionDeniedError"].includes(error?.name))
     notice("Microphone denied. Allow microphone access in your browser, then reconnect.", "denied");
   else notice(error?.message ?? "Voice provider unavailable. Try again.", "provider");
@@ -81,7 +91,7 @@ function reference(card) {
 }
 
 async function commit(active, card, decision, signal, source) {
-  const { result, diary: updated } = await request("decision", {
+  const { result, diary: updated } = active.recorded?.decision ?? await request("decision", {
     operation: card.operation ?? "decide", ...reference(card), decision, source,
   }, { key: active.key, signal });
   if (active !== session || signal?.aborted) return;
@@ -104,7 +114,8 @@ async function commit(active, card, decision, signal, source) {
 }
 
 function makeClient(active) {
-  const transport = config.mode === "scripted" ? createReplayTransport(async (packet, signal) => {
+  const transport = active.recorded ? createReplayTransport(active.recorded.recording, { playAudio: audio.play }) :
+    config.mode === "scripted" ? createReplayTransport(async (packet, signal) => {
     if (packet.type === "typed") {
       try {
         return await request("turn", packet, { signal, key: active.key });
@@ -116,10 +127,14 @@ function makeClient(active) {
     }
     const status = { start: "recording", finish: "silence" }[packet.type] ?? "ready";
     return [{ atMs: 0, packet: { type: "receipt", id: packet.id, status } }];
-  }, { playAudio: audio.play }) : createLiveKitTransport({
+  }, { playAudio: audio.play }) : liveKit.createLiveKitTransport({
     audio: $("audio"), workerIdentity: "worker", onAudioTrack: audio.track,
     async getCredentials(signal) {
-      try { return await request("join", {}, { signal, key: active.key }); }
+      try {
+        const result = await request("join", {}, { signal, key: active.key });
+        active.expiresAt = result.expiresAt;
+        return result;
+      }
       catch (error) { if (!signal.aborted) tellError(error); throw error; }
     },
   });
@@ -151,6 +166,7 @@ function makeClient(active) {
       calendar.setPreview(preview);
     }
     assistant.update(snapshot);
+    hosted.update(snapshot);
     if (changed && phase === "ready") {
       if (snapshot.status.startsWith("Turn failed") && $("notice").hidden) tellError();
       void telemetry(true);
@@ -184,12 +200,13 @@ async function replaceSession(tenantId, role, resetDay = true) {
   if (resetDay) calendar.resetDay();
   renderTimeline([], []);
   devtools?.update({ turns: [] });
-  if (old) void request("close", {}, { key: old.key, keepalive: true }).catch(() => {});
+  if (old?.key) void request("close", {}, { key: old.key, keepalive: true }).catch(() => {});
   $("salon").disabled = $("role").disabled = $("connect").disabled = true;
   try {
-    const active = await request("session", { tenantId, role });
+    const recorded = replay?.();
+    const active = recorded ? { diary: recorded.diary, recorded } : await request("session", { tenantId, role });
     if (turn !== serial) {
-      void request("close", {}, { key: active.key }).catch(() => {});
+      if (active.key) void request("close", {}, { key: active.key }).catch(() => {});
       return;
     }
     applyDiary(active.diary);
@@ -227,10 +244,11 @@ async function say(text) {
 
 async function telemetry(force = false) {
   const active = session;
-  if (!active || (!force && $("timeline-panel").hidden)) return;
+  if (!active?.key || (!force && $("timeline-panel").hidden)) return;
   try {
-    const { events, traces } = await request("telemetry", undefined, { key: active.key });
+    const { events, traces, quota } = await request("telemetry", undefined, { key: active.key });
     if (active !== session) return;
+    if (quota) notice(hosted.quotaMessage(), "quota");
     const timeline = events.flatMap((event) => event.label === "Proposal created" && waiting.has(event.detail) ?
       [event, { label: "Waiting for your yes" }] : [event]);
     const signature = JSON.stringify([timeline, traces]);
@@ -292,11 +310,11 @@ window.addEventListener("keyup", (event) => {
 });
 window.addEventListener("blur", stopTalking);
 window.addEventListener("offline", () => notice("Connection interrupted. Reconnecting when the network returns.", "reconnecting"));
-window.addEventListener("online", () => void connect());
+window.addEventListener("online", () => { if (!replay) void connect(); });
 window.addEventListener("pagehide", () => {
   closing = true;
   client?.disconnect();
-  if (session) void request("close", {}, { key: session.key, keepalive: true }).catch(() => {});
+  if (session?.key) void request("close", {}, { key: session.key, keepalive: true }).catch(() => {});
 });
 
 $("typed").onsubmit = (event) => {
@@ -340,6 +358,6 @@ $("close-timeline").onclick = () => { showTimeline(false); $("toggle-timeline").
 $("intro").onclose = () => setting("salon-intro", "seen");
 $("skip-intro").onclick = () => $("intro").close();
 $("start-intro").onclick = () => { $("intro").close(); $("connect").click(); };
-$("mode").textContent = config.mode === "scripted" ? "Scripted practice" : "Live microphone";
+$("mode").textContent = { live: "Live microphone", scripted: "Scripted practice", replay: "Recorded practice" }[config.mode];
 await replaceSession("maple", "front-desk");
-if (!setting("salon-intro")) $("intro").showModal();
+if (!replay && !setting("salon-intro")) $("intro").showModal();

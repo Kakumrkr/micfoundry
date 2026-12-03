@@ -16,7 +16,7 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 
 **What makes a change safe?** The model can propose a change. Only the authenticated host can execute it, after an explicit decision bound to the exact proposal. Edits need a new decision. Retries reuse the same request and proposal. Screen fields, tool results and record names are treated as data. Audio and captions stay in memory by default. A retaining adapter requires host opt-in, and adapters must declare a never-train policy.
 
-**What counts as finished?** The local salon previews changes, takes a spoken yes and can undo a confirmed change. Developers can inspect a turn, save it as a test and check their app's actions. A public release will add installable packages, a hosted salon, a GitHub Pages replay and a launch video. The speed goal is first audio within 0.8 seconds at the median and 1.5 seconds at the 95th percentile.
+**What counts as finished?** The local salon previews changes, takes a spoken yes and can undo a confirmed change. Developers can inspect a turn, save it as a test and check their app's actions. The hosted salon, static replay and video enter review in S20. Publishing the packages is part of S21. The speed goal is first audio within 0.8 seconds at the median and 1.5 seconds at the 95th percentile.
 
 ## What have we built so far?
 
@@ -43,6 +43,7 @@ flowchart LR
     W -->|Turn timings and opted-in conversation| T[Under the hood]
     H -->|Proposal states and opted-in tool results| T
     T -->|Save as test| R[Replay file for browser and CI]
+    H -->|Build static replays with synthetic audio| B
 ```
 
 **How to integrate an app.** The three MIT-licensed packages are `@micfoundry/action-server`, `@micfoundry/agent-core` and `@micfoundry/browser-sdk`. Try the packed files in a separate app while publication is pending. Bind a read-only action and the worker’s private room to the signed-in staff session. Use the same browser client from JavaScript or React. For a write, connect the review card to the host’s trusted user route. [Integration quickstart](README.md#add-voice-to-your-app)
@@ -55,11 +56,11 @@ flowchart LR
 
 **How we verify it.** `pnpm check` lints and builds the toolkit, checks documentation and licenses, and runs the test suite. The manifest check catches identity fields in model arguments and missing write handlers. Its route checks rejected extra identity fields, worker decisions and stale approval, and proved duplicate clicks applied one change. The salon produced zero findings. [Manifest and replay commands](README.md#check-actions-and-replay-scenarios) · [GitHub Actions](https://github.com/Kakumrkr/voice-toolkit/actions)
 
-**Hosted sample.** An invitation opens a fresh board with separate credentials for media and confirmation. The worker streams speech to Deepgram after the user starts talking, clips off the quiet tail and sends Aura audio to the browser as it arrives. In hands-free mode it mutes after one minute without speech. Local Chrome with offline provider fixtures verified the gate and mute through the real media path. [Hosted setup](README.md#deploy-the-hosted-demo) · [Demo video (MP4)](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-11-demo/voice-toolkit-demo.mp4)
+**Hosted salon.** The Render build serves one live session with a fresh practice diary, a five-minute timer and a 12-turn cap. A live session can use push-to-talk or hands-free. Groq sends the remaining allowance with each response so the app can direct visitors to the replay when quota is low. A synthetic move completed in Chrome against a loopback copy of the Render service with the hosted providers, and the service recorded speech seconds and model tokens. [Hosted setup](README.md#deploy-the-hosted-demo)
 
 **What the salon benchmark showed.** `pnpm bench:voice` feeds synthetic speech to the browser microphone track. The RX 9070 XT run checked a diary read, which Priya, a confirmed move and a declined cancellation. All 20 trials matched and decoded audio. From clip end to first decoded audio, the median was 1,551 ms and p95 was 2,198 ms. Both exceed the project's speed targets. [Salon browser trials](bench/results/voice-salon-rx-9070-xt.json)
 
-**Earlier board measurements.** The owner accepted a hands-free recording with seven command-and-reply pairs including warm-up. The timing file records individual turns and the reply that began after a filler. The board remains the hosted example until the S20 salon migration. [Board browser trials](bench/results/voice-s17-compact-rx-9070-xt.json) · [Acoustic timings](bench/results/voice-s17-acoustic-rx-9070-xt.json)
+**Static replay.** Build and test it with `pnpm check:pages`. The build captures three practice sessions through the real salon host and pairs them with locally generated speech. Chrome played the full Priya move, Tom Becker’s note and a stylist’s refused cancellation with decoded audio and zero console errors. [Replay check](scripts/check-pages.mjs)
 
 **Save a practice session.** Run `pnpm demo --scripted --devtools` and open **Under the hood** to see what the assistant heard, which tools it asked for, what the host returned and where it spent time. **Save as test** downloads a JSON file that replays the browser turn and checks calls and the final diary in CI. Capture is opt-in and stays in the page session until you save it. [Recorded example](packages/salon-desk/test/scenarios/saved-priya-move.json)
 
@@ -69,7 +70,7 @@ flowchart LR
 
 **Packaging evidence.** Fresh Linux and Windows CI checkouts completed a scripted salon turn and three npm publish dry runs. A separate app installed the packages and ran a recorded turn against the real salon database and journal. The live launcher also started with the pinned local models on the owner's Windows PC. [CI evidence](https://github.com/Kakumrkr/voice-toolkit/actions/runs/47158808683) · [Packaging check](scripts/check-pack.mjs)
 
-**Next milestone.** S20 moves the hosted demo from the board to the salon, adds a replay that works without provider quotas and records the confirmation flow. [Roadmap](docs/ROADMAP.md#s20-live-demo-replay-demo-and-video)
+**Next milestone.** Review the replays, video and GIF and decide how visitors get live access. After approval, enable Pages, publish the media and verify the deployed Render move and Pages replays. [Roadmap](docs/ROADMAP.md#s20-live-demo-replay-demo-and-video)
 
 ### Repository file guide
 
@@ -77,7 +78,7 @@ flowchart LR
 | --- | --- |
 | Root | `README.md` holds the design, setup, rules and session gates. `PROJECT.md` is this guide. `AGENTS.md` gives Codex its rules, and `.agents/skills/` holds its session-close and UI review procedures. |
 | Root | `package.json`, `pnpm-lock.yaml` and `.node-version` pin the tooling and dependencies. `Dockerfile`, `render.yaml`, and `.env.example` describe the hosted service and its provider settings. |
-| `.github/workflows/` | `ci.yml` runs checks on Linux and Windows and smoke-tests the hosted image on Linux. |
+| `.github/workflows/` | `ci.yml` runs checks on Linux and Windows and smoke-tests the hosted image on Linux. `pages.yml` verifies the three Chrome replays and deploys the static build. |
 | `docs/` | `DECISIONS.md` records why dependencies and architectural choices were introduced. `ROADMAP.md` holds each session's contract, gate tests and owner checkpoints. |
 | `scripts/` | `demo.mjs` starts the salon. `check-pack.mjs` inspects, dry-runs and installs the package archives. `check-scripted.mjs` runs a recorded turn. Policy scripts enforce the documentation and license rules. |
 | `scripts/bench/` | `local.ts` compares speech recognizers. `salon-voice.mjs` scores the salon flows and reports timings. `chrome.mjs` injects clips into Chrome and detects decoded reply audio. The report tests check the published evidence. |
@@ -96,5 +97,4 @@ flowchart LR
 | `packages/browser-sdk/src/` | `index.ts` exports the browser API. `client.ts` and `client-types.ts` cover microphone modes, typed turns, captions and decisions. `connection.ts` handles requests and UI responses. `protocol.ts` checks and encodes room messages. |
 | `packages/browser-sdk/src/` | `livekit.ts` connects the microphone and room messages. `confirmation-card.ts` binds buttons to the displayed revision. `devtools.ts` mounts the opt-in panel and `replay.ts` plays captured turns. `react.ts` exposes SDK hooks. |
 | `packages/browser-sdk/demo/` | `index.html` lays out the local demo. `client.js` wires the board, keyboard, microphone and card. `livekit-global.js` lets the unbundled demo import the local LiveKit script. |
-| `packages/browser-sdk/test/` | `client.test.mjs` checks screen snapshots, captions, UI results, confirmation retries and invalid messages. |
-| `packages/salon-desk/` | The private sample serves live and scripted practice and captures opted-in turns. `src/host.ts` binds actions to the signed-in staff member. `src/store.ts` applies diary changes. `test/scenarios/` contains the recorded practice runs. |
+| `packages/salon-desk/` | The sample serves local, hosted and replay modes. `src/host.ts` binds actions to signed-in staff and `src/store.ts` applies diary changes. `demo/build-pages.mjs` generates the static site and `test/scenarios/` contains recorded model replies. |

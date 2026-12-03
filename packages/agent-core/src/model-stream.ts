@@ -23,6 +23,12 @@ export function reportedPromptTokens(data: unknown): number | undefined {
     return count;
 }
 
+export function reportedTotalTokens(data: unknown): number | undefined {
+  const packet = data as { usage?: { total_tokens?: number }; x_groq?: { usage?: { total_tokens?: number } } } | null;
+  const count = packet?.usage?.total_tokens ?? packet?.x_groq?.usage?.total_tokens;
+  if (count !== undefined && Number.isSafeInteger(count) && count >= 0) return count;
+}
+
 export async function readModelStream(
   response: Response,
   firstToken: () => void,
@@ -39,6 +45,7 @@ export async function readModelStream(
   let finish: string | undefined;
   let content = "";
   let promptTokens: number | undefined;
+  let totalTokens: number | undefined;
   let call:
     | {
         id: string;
@@ -64,6 +71,7 @@ export async function readModelStream(
         }[];
       };
       promptTokens = reportedPromptTokens(packet) ?? promptTokens;
+      totalTokens = reportedTotalTokens(packet) ?? totalTokens;
       if (
         !Array.isArray(packet?.choices) ||
         packet.choices.length > 1 ||
@@ -121,7 +129,7 @@ export async function readModelStream(
   signal.throwIfAborted();
   if (!done || !finish) throw new Error("Incomplete model response stream");
   return {
-    usage: { prompt_tokens: promptTokens },
+    usage: { prompt_tokens: promptTokens, total_tokens: totalTokens },
     choices: [
       {
         finish_reason: finish,

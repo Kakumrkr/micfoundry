@@ -24,6 +24,7 @@ export function createSession({ tenantId, role, live, devtools, replayModel }) {
   const requests = new Map();
   let worker;
   let workerStarting;
+  let shutdown;
   let closed = false;
   let scriptedBusy = false;
   let sequence = 0;
@@ -222,9 +223,9 @@ export function createSession({ tenantId, role, live, devtools, replayModel }) {
         return capture ? capture.stream(turn.id, turn.screen, chunks) : chunks;
       },
       trace, onSessionEnd,
-    }).then((connection) => {
+    }).then(async (connection) => {
       if (closed) {
-        void connection.close().catch(() => {});
+        await connection.close().catch(() => {});
         throw new Error("Session closed");
       }
       worker = connection;
@@ -234,14 +235,15 @@ export function createSession({ tenantId, role, live, devtools, replayModel }) {
   }
 
   function close() {
-    if (closed) return;
+    if (closed) return shutdown;
     closed = true;
     controller.abort();
     capture?.close();
     conversation.clear();
     data.close();
     rmSync(journalDirectory, { recursive: true, force: true });
-    void worker?.close().catch(() => {});
+    shutdown = (worker ? worker.close() : workerStarting)?.catch(() => {}) ?? Promise.resolve();
+    return shutdown;
   }
 
   return {

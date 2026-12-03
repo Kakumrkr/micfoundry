@@ -77,7 +77,7 @@ async function run(width, height, theme) {
         localStorage.setItem("salon-intro","seen");
         const originalFetch = window.fetch;
         window.fetch = async (url, ...args) => {
-          if (String(url).endsWith("/config")) return Response.json({ mode: "live" });
+          if (String(url).endsWith("/config.json")) return Response.json({ mode: "live" });
           if (String(url).endsWith("/session")) {
             const result = await originalFetch(url, ...args);
             return Response.json({ ...await result.json(), expiresAt: Date.now() + 297000 });

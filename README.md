@@ -1,6 +1,7 @@
 # MicFoundry
 
 Add voice to your TypeScript web app, with previews and explicit approval for changes.
+![A previewed salon appointment moves from 3 PM to 4 PM after confirmation](docs/media/salon-move.gif)
 
 ## Quickstart
 
@@ -136,16 +137,16 @@ Build with `pnpm build` and run `pnpm shot` to capture both themes and viewport 
 
 ### Deploy the hosted demo
 
-The [hosted sample page](https://voice-toolkit-demo.onrender.com) is public. Open a private invitation link to connect the microphone.
+Open the [salon replay](https://kakumrkr.github.io/voice-toolkit/) or watch the [66-second walkthrough](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-20-demo/micfoundry-salon-demo.mp4). The [live salon desk](https://voice-toolkit-demo.onrender.com/) requires a private invitation to use the microphone.
 
 1. Use [LiveKit Cloud Build](https://livekit.com/pricing) for media, [Deepgram signup credit](https://developers.deepgram.com/guides/fundamentals/make-your-first-api-request) for speech, and [Groq Free](https://console.groq.com/docs/rate-limits) for tool calls. Enable [Groq Zero Data Retention](https://console.groq.com/docs/your-data) in Data Controls before using its key. Deepgram requests opt out of model improvement and content retention.
 2. Create a [Render Blueprint](https://render.com/docs/infrastructure-as-code) from the repository's `main` branch. The [Blueprint](render.yaml) requests one Free Docker web service. Set the required service environment variables using [.env.example](.env.example) as a reference. `DEMO_INVITE` is a random URL-safe string of at least 32 characters. The service takes its public origin from Render.
-3. Visit `/health` on the Render URL to check that the service is running. Open the root URL with `#` followed by the invite value. Select **Connect microphone** and try a board read, view switch, and confirmed rename using sample data. Share the invitation link privately. For a loopback preview with the same hosted providers, fill an ignored `.env`, build, and run `pnpm demo:hosted`.
+3. Visit `/health` on the Render URL to check that the service is running. Copy `DEMO_INVITE` from the Render service’s **Environment** page, add `/#` and that value to the service URL, and send the full link privately. Select **Connect microphone**, ask to move Priya’s 3 PM appointment to 4, choose Priya Sharma and confirm the read-back. For a loopback preview, fill an ignored `.env`, run `pnpm build`, then `pnpm demo:hosted`.
 
-The hosted board supports push-to-talk and hands-free listening. For hands-free, the worker retains a short lead-in and opens Deepgram recognition when the microphone level crosses the speech threshold. It drops idle audio and the quiet tail at the end of a turn, and mutes the microphone after one minute of inactivity. Each of the two concurrent sessions lasts up to five minutes, allows 12 voice turns and starts with a fresh board, private media room and temporary action journal. A turn counts when recognition starts, including an interrupted turn. Render may take about a minute to wake. An exhausted speech credit or provider usage limit can make replies unavailable. [Render Free limits](https://render.com/docs/free)
+The hosted salon supports push-to-talk and hands-free listening, with one live session at a time. Other visitors see a queue message. Every live session has a fresh diary, a private room, five minutes and 12 turns. Recognition counts even if interrupted. When Groq quota runs low, the page points visitors to the replay. The service records recognition and synthesis seconds and reported model tokens per session. [Render Free limits](https://render.com/docs/free) · [Groq rate limits](https://console.groq.com/docs/rate-limits)
 For a local Docker preview, build with `docker build -t voice-toolkit-demo .` and run `docker run --rm -p 127.0.0.1:7870:7870 --env-file .env -e PORT=7870 -e PUBLIC_ORIGIN=http://127.0.0.1:7870 voice-toolkit-demo`. Open `http://127.0.0.1:7870/#` followed by your `DEMO_INVITE`.
 
-Watch the local sample read the board, switch views, and handle both confirmation and decline. The recording uses synthetic speech and the sample board. [Demo video (MP4)](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-11-demo/voice-toolkit-demo.mp4)
+Run `pnpm demo:replay` to try the three static salon replays at the printed link. `pnpm check:pages` verifies all three in Chrome. The Pages workflow deploys the verified build from `main` after GitHub Pages is enabled. It needs no microphone, worker or provider keys.
 
 ### Add voice to your app
 
@@ -183,7 +184,7 @@ Each recognizer gets one uncounted warm-up turn, then five rounds of the same fo
 
 ### Earlier board benchmarks
 
-The S17 board browser benchmark scored 20 of 20 and reached 817 ms p50 and 915 ms p95. The owner also accepted a hands-free acoustic recording with seven command-and-reply pairs including warm-up. The local launcher and benchmark now use the salon. The hosted board is scheduled to migrate to the salon in S20. [Board browser trials](bench/results/voice-s17-compact-rx-9070-xt.json) · [Acoustic timings](bench/results/voice-s17-acoustic-rx-9070-xt.json)
+The S17 board browser benchmark scored 20 of 20 and reached 817 ms p50 and 915 ms p95. The owner also accepted a hands-free acoustic recording with seven command-and-reply pairs including warm-up. The local launcher and benchmark now use the salon. [Board browser trials](bench/results/voice-s17-compact-rx-9070-xt.json) · [Acoustic timings](bench/results/voice-s17-acoustic-rx-9070-xt.json)
 
 ## Speed targets
 
@@ -218,7 +219,7 @@ The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and ow
 
 **Ahead.** S20 live demo, replay demo and video · S21 open-source launch.
 
-**Next gate is S20, live demo, replay demo and video.** Move the hosted demo from the board to the salon, add a replay and record the move and confirmation flow. [S20 contract](docs/ROADMAP.md#s20-live-demo-replay-demo-and-video)
+**Next gate is S20, live demo, replay demo and video.** The preview build and three replays run locally. Owner approval, publication and deployed verification are pending. [S20 contract](docs/ROADMAP.md#s20-live-demo-replay-demo-and-video)
 
 ## Left for Codex to decide
 

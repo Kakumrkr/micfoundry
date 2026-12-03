@@ -107,3 +107,8 @@ Use a versioned JSON download for both the browser packet playback and tests tha
 Use MicFoundry with the `@micfoundry` npm scope and the MIT license. The owner picked a name tied to voice and a permissive license with simple attribution terms.
 The action server, agent core and browser SDK are publishable. The salon is a private practice sample.
 The Node launcher uses pinned local tools, including the MIT Whisper and Apache-2.0 sherpa-onnx bindings for Linux x64. This replaces the private `@voice-toolkit` scope and Windows-only demo command.
+
+## 2026-12-03 — Build the static salon replay from the practice host
+
+Generate the replay packets and diary snapshots through the salon host and its SQLite journal at build time. The deployed page plays those packets and locally synthesized PCM WAV clips through the browser replay transport without provider keys.
+The Render image reuses the salon server over LiveKit and gates provider calls from Groq response headers. No new dependencies.

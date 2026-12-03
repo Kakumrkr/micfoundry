@@ -32,6 +32,8 @@ import {
 } from "./voice-recording.js";
 import type { SpeechDetector, VoiceTranscription, VoiceTurn } from "./voice-turn.js";
 
+export { dispose as disposeVoiceRuntime } from "@livekit/rtc-node";
+
 export {
   createVoiceReply,
   type SpeechDetector,

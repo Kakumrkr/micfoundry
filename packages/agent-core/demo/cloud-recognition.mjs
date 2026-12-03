@@ -1,4 +1,4 @@
-export function openDeepgramTranscription(apiKey, Socket, signal) {
+export function openDeepgramTranscription(apiKey, Socket, signal, onSamples) {
   signal.throwIfAborted();
   const url = new URL("wss://api.deepgram.com/v1/listen");
   url.search = new URLSearchParams({
@@ -31,6 +31,7 @@ export function openDeepgramTranscription(apiKey, Socket, signal) {
   function send(data) {
     try {
       socket.send(data);
+      if (Buffer.isBuffer(data)) onSamples?.(data.length / 2);
     } catch {
       end(new Error("Speech recognition send failed"));
     }

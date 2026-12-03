@@ -28,6 +28,10 @@
 #talk { touch-action: none; }
 #talk[aria-pressed=true] { background: var(--blue); color: var(--blue-ink); }
 .notice { color: var(--warning-ink); background: var(--warning); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+#replay-controls:not([hidden]) { display: grid; gap: 7px; width: min(100%, 250px); font-size: 12px; }
+#replay-link { color: var(--green); font-size: 12px; }
+#hands-free[aria-pressed=true] { background: var(--blue); color: var(--blue-ink); }
+[data-mode=replay] :is(.switch, .try, #typed, #connect, #talk, #voice-hint, #card-actions, #card-instruction, #undo-toast, #latency-title, #latency) { display: none; }
 .captions { display: grid; gap: 6px; }
 .captions:not(:has(.bubble:not(:empty))) { display: none; }
 .bubble { max-width: 100%; width: fit-content; color: var(--ink); background: var(--surface); padding: 7px 10px; border-radius: 10px 10px 10px 2px; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
