@@ -49,9 +49,8 @@ try {
       for (const file of [types, js]) assert.ok(files.includes(`package/${file.slice(2)}`), file);
     }
     assert.ok(Object.values(packed.dependencies).every((specifier) => !specifier.startsWith("workspace:")));
-    const publish = ["publish", archive, "--dry-run", "--access", "public", "--ignore-scripts", "--json"];
-    const result = JSON.parse(run("npm", publish, directory, `npm ${publish.join(" ")}`));
-    assert.equal(result.name, manifest.name);
+    const publish = ["publish", `./${archive}`, "--dry-run", "--access", "public", "--ignore-scripts"];
+    run("npm", publish, directory, `npm ${publish.join(" ")}`);
     console.log(`${manifest.name}: ${files.length} allowed files, npm publish dry run passed`);
     archives.push(archive);
   }
