@@ -6,8 +6,8 @@ import { test } from "node:test";
 import {
   createActionServer,
   defineActions,
-} from "@voice-toolkit/action-server";
-import { localModel, runTextTurn } from "@voice-toolkit/agent-core";
+} from "@micfoundry/action-server";
+import { localModel, runTextTurn } from "@micfoundry/agent-core";
 import { createVoiceReply } from "../dist/voice-turn.js";
 
 function schema(fields) {

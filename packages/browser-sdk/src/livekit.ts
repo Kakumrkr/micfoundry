@@ -3,6 +3,7 @@ import type { LocalAudioTrack, RemoteTrack } from "livekit-client";
 import type { VoiceTransport } from "./client.js";
 import { voiceTopic } from "./protocol.js";
 
+/** Connect the browser transport using short-lived credentials issued by the host. */
 export function createLiveKitTransport(options: {
   getCredentials(signal: AbortSignal): Promise<{ url: string; token: string }>;
   workerIdentity: string;

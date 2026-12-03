@@ -10,7 +10,7 @@ import {
   SlotUnavailableError,
   StaleRecordError,
   UnknownTenantError,
-} from "@voice-toolkit/salon-desk";
+} from "@micfoundry/salon-desk";
 
 // Update only for a deliberate seed change, together with the scenarios that rely on it.
 const SEED_SHA256 =

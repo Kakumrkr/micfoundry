@@ -2,7 +2,7 @@ import {
   type JsonValue,
   resolveName,
   type UserActionHandler,
-} from "@voice-toolkit/action-server";
+} from "@micfoundry/action-server";
 import { NeedsClarification, type SalonContext } from "./action-context.js";
 
 type Input = Parameters<UserActionHandler["execute"]>[1];

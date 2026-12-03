@@ -1,4 +1,4 @@
-import { createActionServer } from "@voice-toolkit/action-server";
+import { createActionServer } from "@micfoundry/action-server";
 import { salonContext } from "./action-context.js";
 import { salonManifest } from "./actions.js";
 import { permissionsFor } from "./model.js";

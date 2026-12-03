@@ -1,0 +1,8 @@
+{
+  "text": {
+    "choices": [
+      { "finish_reason": "stop", "message": { "role": "assistant", "content": "Ready." } }
+    ],
+    "usage": { "prompt_tokens": 12 }
+  }
+}

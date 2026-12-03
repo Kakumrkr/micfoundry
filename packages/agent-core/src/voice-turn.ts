@@ -3,7 +3,7 @@ import type {
   JsonObject,
   UiResult,
   WorkerEvent,
-} from "@voice-toolkit/browser-sdk/protocol";
+} from "@micfoundry/browser-sdk/protocol";
 import { addAbortSignal, Readable } from "node:stream";
 import type { Conversation } from "./conversation.js";
 import {
@@ -59,6 +59,7 @@ export interface VoiceTurn {
   invokeUi(name: string, input: JsonObject): Promise<UiResult>;
 }
 
+/** Build the voice reply pipeline for a model, speech adapter and authenticated host. */
 export function createVoiceReply(options: {
   speech: VoiceSpeech;
   model: Parameters<typeof runTextTurn>[0]["model"];

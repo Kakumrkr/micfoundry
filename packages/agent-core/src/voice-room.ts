@@ -17,7 +17,7 @@ import {
   type UiResult,
   voiceTopic,
   type WorkerPacket,
-} from "@voice-toolkit/browser-sdk/protocol";
+} from "@micfoundry/browser-sdk/protocol";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { createConversation, localConversationBudget } from "./conversation.js";
@@ -42,6 +42,7 @@ export {
 
 export type { VoiceLatencyTrace } from "./voice-recording.js";
 
+/** Join a private LiveKit room and serve turns for the expected listener. */
 export async function joinVoiceRoom(options: {
   url: string;
   token: string;

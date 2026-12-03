@@ -1,5 +1,5 @@
 {
-  "name": "voice-toolkit",
+  "name": "micfoundry",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.25.0",
@@ -8,11 +8,13 @@
   },
   "scripts": {
     "build": "tsc -b",
-    "demo": "pnpm build && pwsh -NoProfile -File bench/windows.ps1 -SalonDemo",
+    "demo": "pnpm build && node scripts/demo.mjs",
     "bench:voice": "pnpm build && node scripts/bench/salon-voice.mjs",
     "voice-check": "pnpm build && node packages/action-server/voice-check.mjs",
     "eval:local": "pnpm build && pwsh -NoProfile -File bench/windows.ps1 -SalonEval",
-    "demo:scripted": "pnpm build && node packages/salon-desk/demo/server.mjs",
+    "demo:scripted": "pnpm demo --scripted",
+    "check:pack": "node scripts/check-pack.mjs",
+    "check:scripted": "node scripts/check-scripted.mjs",
     "shot": "node scripts/shot/shot.mjs",
     "demo:hosted": "node --env-file-if-exists=.env packages/agent-core/demo/hosted.mjs",
     "lint": "biome lint --error-on-warnings .",

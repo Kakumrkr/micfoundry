@@ -1,5 +1,5 @@
-import type { ExecutionStatus } from "@voice-toolkit/action-server";
-import type { Confirmation } from "@voice-toolkit/browser-sdk/protocol";
+import type { ExecutionStatus } from "@micfoundry/action-server";
+import type { Confirmation } from "@micfoundry/browser-sdk/protocol";
 import { type Message, type Tool, toolDefinitions } from "./local-model.js";
 
 export const localConversationBudget = 6_000;

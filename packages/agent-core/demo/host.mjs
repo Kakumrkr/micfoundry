@@ -1,7 +1,7 @@
 import {
   createActionServer,
   defineActions,
-} from "@voice-toolkit/action-server";
+} from "@micfoundry/action-server";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

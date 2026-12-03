@@ -1,7 +1,7 @@
 import type {
   JsonObject,
   TurnStatus,
-} from "@voice-toolkit/browser-sdk/protocol";
+} from "@micfoundry/browser-sdk/protocol";
 import type { TurnStage } from "./index.js";
 import type { VoiceTranscription } from "./voice-turn.js";
 

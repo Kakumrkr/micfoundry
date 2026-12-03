@@ -1,5 +1,5 @@
-import type { ExecutionStatus } from "@voice-toolkit/action-server";
-import type { Confirmation } from "@voice-toolkit/browser-sdk/protocol";
+import type { ExecutionStatus } from "@micfoundry/action-server";
+import type { Confirmation } from "@micfoundry/browser-sdk/protocol";
 import { type Send, sendCommand } from "./action-client.js";
 import type { Conversation } from "./conversation.js";
 import type { VoiceTurn } from "./voice-turn.js";

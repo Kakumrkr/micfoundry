@@ -33,6 +33,7 @@ export const initialVoiceSnapshot: VoiceSnapshot = Object.freeze({
   status: "Connect microphone",
 });
 
+/** Create a browser session for microphone, typed turns, captions and confirmation. */
 export function createVoiceClient(options: VoiceClientOptions) {
   const listeners = new Set<() => void>();
   const actions = new Map(options.uiActions);

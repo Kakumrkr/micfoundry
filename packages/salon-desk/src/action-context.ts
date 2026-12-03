@@ -4,7 +4,7 @@ import {
   resolveDateTime,
   resolveName,
   selectRecord,
-} from "@voice-toolkit/action-server";
+} from "@micfoundry/action-server";
 import type { Appointment } from "./model.js";
 import type { SalonData, SlotRequest } from "./store.js";
 import { clockMinutes, localParts } from "./time.js";

@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12-03 — Release the toolkit as MicFoundry under MIT
+
+Use MicFoundry with the `@micfoundry` npm scope and the MIT license. The owner picked a name tied to voice and a permissive license with simple attribution terms.
+The action server, agent core and browser SDK are publishable; the salon remains a private practice sample.
+The Node launcher reuses pinned local tools, including the MIT Whisper binding and Apache-2.0 sherpa-onnx binding for Linux x64. This replaces the private `@voice-toolkit` scope and Windows-only demo command.
+
 ## 2026-11-27 — Workspace toolchain
 
 Use TypeScript for strict builds, Biome for linting, and Node 24 with its test runner and `@types/node` for repository checks.

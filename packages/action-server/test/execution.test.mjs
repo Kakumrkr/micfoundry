@@ -10,7 +10,7 @@ import {
   ActionNotAppliedError,
   defineActions,
   openActionExecutor,
-} from "@voice-toolkit/action-server";
+} from "@micfoundry/action-server";
 
 const schema = {
   type: "object",
@@ -326,7 +326,7 @@ test("after worker loss, a persisted claim blocks replay even if the side effect
         "-e",
         `
       import { appendFileSync } from "node:fs";
-      import { defineActions, openActionExecutor } from "@voice-toolkit/action-server";
+      import { defineActions, openActionExecutor } from "@micfoundry/action-server";
       const [path, proposal, marker, phase] = process.argv.slice(1);
       function stop() { appendFileSync(marker, phase); process.exit(17); }
       const host = openActionExecutor(path, defineActions(${JSON.stringify(declarations)}), new Map([

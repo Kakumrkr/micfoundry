@@ -2,7 +2,7 @@ import {
   ActionNotAppliedError,
   type ActionPreparation,
   type UserActionHandler,
-} from "@voice-toolkit/action-server";
+} from "@micfoundry/action-server";
 import { NeedsClarification, type SalonContext } from "./action-context.js";
 import {
   type Appointment,

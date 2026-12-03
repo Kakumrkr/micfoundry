@@ -1,7 +1,20 @@
 {
-  "name": "@voice-toolkit/action-server",
+  "name": "@micfoundry/action-server",
   "version": "0.0.0",
-  "private": true,
+  "description": "Permission-scoped host actions with confirmations, retries and undo.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kakumrkr/voice-toolkit.git",
+    "directory": "packages/action-server"
+  },
+  "homepage": "https://github.com/Kakumrkr/voice-toolkit/tree/main/packages/action-server#readme",
+  "bugs": { "url": "https://github.com/Kakumrkr/voice-toolkit/issues" },
+  "keywords": ["voice", "tool-calling", "confirmation", "sqlite"],
+  "files": ["dist"],
+  "engines": { "node": ">=24.2.0 <25" },
+  "sideEffects": false,
+  "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
     ".": {

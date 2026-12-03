@@ -1,4 +1,4 @@
-import type { JsonObject, TurnStatus, UiResult, WorkerPacket } from "@voice-toolkit/browser-sdk/protocol";
+import type { JsonObject, TurnStatus, UiResult, WorkerPacket } from "@micfoundry/browser-sdk/protocol";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Conversation } from "./conversation.js";
 import type { createVoicePlayback } from "./voice-playback.js";

@@ -4,7 +4,7 @@ import {
   resolveDateTime,
   resolveName,
   selectRecord,
-} from "@voice-toolkit/action-server";
+} from "@micfoundry/action-server";
 
 const patel = { id: "7", name: "Priya Patel" };
 const shah = { id: "2", name: "Priya Shah" };

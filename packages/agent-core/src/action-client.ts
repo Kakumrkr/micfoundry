@@ -2,8 +2,8 @@ import type {
 	CompletedChange,
 	ExecutionStatus,
 	ProposalResult,
-} from "@voice-toolkit/action-server";
-import type { JsonObject } from "@voice-toolkit/browser-sdk/protocol";
+} from "@micfoundry/action-server";
+import type { JsonObject } from "@micfoundry/browser-sdk/protocol";
 
 type ProposalCommand =
 	| {

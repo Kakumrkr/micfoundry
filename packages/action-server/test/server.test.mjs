@@ -7,7 +7,7 @@ import {
   ActionNotAppliedError,
   createActionServer,
   defineActions,
-} from "@voice-toolkit/action-server";
+} from "@micfoundry/action-server";
 
 function fixture(t) {
   const journalDirectory = mkdtempSync(join(tmpdir(), "mounted-actions-"));

@@ -1,5 +1,5 @@
 {
-  "name": "@voice-toolkit/salon-desk",
+  "name": "@micfoundry/salon-desk",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,6 +10,6 @@
     }
   },
   "dependencies": {
-    "@voice-toolkit/action-server": "workspace:*"
+    "@micfoundry/action-server": "workspace:*"
   }
 }

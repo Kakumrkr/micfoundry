@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { once } from "node:events";
 import { test } from "node:test";
-import { groqModel } from "@voice-toolkit/agent-core";
+import { groqModel } from "@micfoundry/agent-core";
 import { deepgramSpeech } from "../demo/cloud-speech.mjs";
 import { hostedDemo, limitHostedTurns } from "../demo/hosted-http.mjs";
 

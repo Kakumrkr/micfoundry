@@ -29,6 +29,7 @@ type CardReference = {
   operation?: "undo";
 };
 
+/** Compare a decision or update with the exact displayed proposal. */
 export function matchesCard(
   card: Confirmation | undefined,
   reference: CardReference,
@@ -95,6 +96,7 @@ function id(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= 256;
 }
 
+/** Encode a packet for the voice data channel. */
 export function encodePacket(
   packet: BrowserPacket | WorkerPacket,
 ): Uint8Array<ArrayBuffer> {
@@ -123,6 +125,7 @@ function decode(data: Uint8Array) {
   }
 }
 
+/** Decode and validate a packet from the browser. */
 export function readBrowserPacket(data: Uint8Array): BrowserPacket | undefined {
   const value = decode(data);
   if (!value || !id(value.id)) return;
@@ -188,6 +191,7 @@ export function readBrowserPacket(data: Uint8Array): BrowserPacket | undefined {
   }
 }
 
+/** Decode and validate a packet from the worker. */
 export function readWorkerPacket(data: Uint8Array): WorkerPacket | undefined {
   const value = decode(data);
   if (!value) return;

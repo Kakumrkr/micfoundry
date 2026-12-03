@@ -1,0 +1,58 @@
+{
+  "bindings": [
+    {
+      "name": "sherpa-onnx-node",
+      "url": "https://registry.npmjs.org/sherpa-onnx-node/-/sherpa-onnx-node-2.0.3.tgz",
+      "sha256": "aef90cc7c7923266e58e1f52405ac1967ea3a3a4478602301e3b9e3e683a1380"
+    },
+    {
+      "name": "@fugood/whisper.node",
+      "url": "https://registry.npmjs.org/@fugood/whisper.node/-/whisper.node-1.2.0-rc.2.tgz",
+      "sha256": "ab12b0daad30bcb877216e1461c1eb35c17d48b81c9cde90c04aff768491fc2f"
+    }
+  ],
+  "win32-x64": {
+    "llama": {
+      "file": "llama.zip", "binary": "llama-server.exe"
+    },
+    "livekit": {
+      "file": "livekit.zip", "binary": "livekit-server.exe"
+    },
+    "bindings": [
+      {
+        "name": "sherpa-onnx-win-x64",
+        "url": "https://registry.npmjs.org/sherpa-onnx-win-x64/-/sherpa-onnx-win-x64-2.0.3.tgz",
+        "sha256": "a965ef89c99381d99e0ae45e94021df6e2bd4db47f5cf97914dbde2507f32191"
+      },
+      {
+        "name": "@fugood/node-whisper-win32-x64-vulkan",
+        "url": "https://registry.npmjs.org/@fugood/node-whisper-win32-x64-vulkan/-/node-whisper-win32-x64-vulkan-1.2.0-rc.2.tgz",
+        "sha256": "b386588838eaa3763bf9fe967fdd0bc51c681db76d0f1be722ff409522eea85a"
+      }
+    ]
+  },
+  "linux-x64": {
+    "llama": {
+      "file": "llama-b12818-bin-ubuntu-vulkan-x64.tar.gz", "binary": "llama-server", "strip": 1,
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12818/llama-b12818-bin-ubuntu-vulkan-x64.tar.gz",
+      "sha256": "d9eb24826e4fd20ca3ca22feb2087faae21184606fd595602ca8704510b78317"
+    },
+    "livekit": {
+      "file": "livekit_1.13.11_linux_amd64.tar.gz", "binary": "livekit-server",
+      "url": "https://github.com/livekit/livekit/releases/download/v1.13.11/livekit_1.13.11_linux_amd64.tar.gz",
+      "sha256": "1e9ee90ca301e1842b2887fc77cb122759756a9c8aeb4334ee91de3325ec43fb"
+    },
+    "bindings": [
+      {
+        "name": "sherpa-onnx-linux-x64",
+        "url": "https://registry.npmjs.org/sherpa-onnx-linux-x64/-/sherpa-onnx-linux-x64-2.0.3.tgz",
+        "sha256": "7db826dabf368aacc5bb63a918948d5aff206d01730c1153e5918ba67d705880"
+      },
+      {
+        "name": "@fugood/node-whisper-linux-x64-vulkan",
+        "url": "https://registry.npmjs.org/@fugood/node-whisper-linux-x64-vulkan/-/node-whisper-linux-x64-vulkan-1.2.0-rc.2.tgz",
+        "sha256": "f55a4894d865eb008d05389bd9d628eb90db176abef397aef9da4b84683bbbec"
+      }
+    ]
+  }
+}

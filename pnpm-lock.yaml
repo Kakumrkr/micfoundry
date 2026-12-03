@@ -29,10 +29,10 @@ importers:
       '@livekit/rtc-node':
         specifier: 0.13.0
         version: 0.13.0
-      '@voice-toolkit/action-server':
+      '@micfoundry/action-server':
         specifier: workspace:*
         version: link:../action-server
-      '@voice-toolkit/browser-sdk':
+      '@micfoundry/browser-sdk':
         specifier: workspace:*
         version: link:../browser-sdk
 
@@ -51,7 +51,7 @@ importers:
 
   packages/salon-desk:
     dependencies:
-      '@voice-toolkit/action-server':
+      '@micfoundry/action-server':
         specifier: workspace:*
         version: link:../action-server
 

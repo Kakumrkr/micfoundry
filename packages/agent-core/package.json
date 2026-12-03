@@ -1,12 +1,25 @@
 {
-  "name": "@voice-toolkit/agent-core",
+  "name": "@micfoundry/agent-core",
   "version": "0.0.0",
-  "private": true,
+  "description": "Voice and text turns for permission-scoped application actions.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kakumrkr/voice-toolkit.git",
+    "directory": "packages/agent-core"
+  },
+  "homepage": "https://github.com/Kakumrkr/voice-toolkit/tree/main/packages/agent-core#readme",
+  "bugs": { "url": "https://github.com/Kakumrkr/voice-toolkit/issues" },
+  "keywords": ["voice", "tool-calling", "agent", "typescript"],
+  "files": ["dist"],
+  "engines": { "node": ">=24.2.0 <25" },
+  "sideEffects": false,
+  "publishConfig": { "access": "public" },
   "type": "module",
   "dependencies": {
     "@livekit/rtc-node": "0.13.0",
-    "@voice-toolkit/action-server": "workspace:*",
-    "@voice-toolkit/browser-sdk": "workspace:*"
+    "@micfoundry/action-server": "workspace:*",
+    "@micfoundry/browser-sdk": "workspace:*"
   },
   "exports": {
     ".": {

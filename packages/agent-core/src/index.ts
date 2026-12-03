@@ -1,5 +1,5 @@
-import type { CompletedChange, ExecutionStatus } from "@voice-toolkit/action-server";
-import type { JsonObject, UiResult } from "@voice-toolkit/browser-sdk/protocol";
+import type { CompletedChange, ExecutionStatus } from "@micfoundry/action-server";
+import type { JsonObject, UiResult } from "@micfoundry/browser-sdk/protocol";
 import { once } from "node:events";
 import { isDeepStrictEqual } from "node:util";
 import { type Send, sendCommand } from "./action-client.js";
@@ -18,6 +18,7 @@ export {
 export {
   groqModel,
   localModel,
+  openAiCompatibleModel,
   type Message,
   type Tool,
 } from "./local-model.js";
@@ -41,6 +42,7 @@ export type Mark = (
   promptTokens?: number,
 ) => void;
 
+/** Start a likely read and reuse it when the resolved action and arguments match. */
 export function prefetchRead(options: {
   turnId: string;
   read: ReadPrediction;

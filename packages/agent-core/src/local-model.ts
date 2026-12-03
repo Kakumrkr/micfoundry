@@ -1,4 +1,4 @@
-import type { ActionInputSchema } from "@voice-toolkit/action-server";
+import type { ActionInputSchema } from "@micfoundry/action-server";
 import { readModelStream, reportedPromptTokens } from "./model-stream.js";
 
 export interface Tool {
@@ -83,16 +83,21 @@ function parseReply(data: unknown): Reply {
   throw new Error("Expected one complete model reply or tool call");
 }
 
+type ProviderPolicy = { trainsOnData: false; retainsData: boolean };
+type ModelTransport = (request: Request) => Promise<Response>;
+const loopback = new Set(["127.0.0.1", "[::1]", "localhost"]);
+
+/** Connect a worker to a local chat model on a loopback interface. */
 export function localModel(options: {
   endpoint: string;
   model: string;
-  policy: { trainsOnData: false; retainsData: boolean };
-  transport?: (request: Request) => Promise<Response>;
+  policy: ProviderPolicy;
+  transport?: ModelTransport;
 }) {
   const url = new URL(options.endpoint);
   if (
     !["http:", "https:"].includes(url.protocol) ||
-    !["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) ||
+    !loopback.has(url.hostname) ||
     url.username ||
     url.password
   )
@@ -105,10 +110,11 @@ export function localModel(options: {
   });
 }
 
+/** Connect to the hosted demo model after verifying Zero Data Retention. */
 export function groqModel(options: {
   apiKey: string;
   zeroDataRetention: true;
-  transport?: (request: Request) => Promise<Response>;
+  transport?: ModelTransport;
 }) {
   if (!options.apiKey || options.zeroDataRetention !== true)
     throw new Error(
@@ -128,12 +134,38 @@ export function groqModel(options: {
   });
 }
 
+/** Connect to a provider's OpenAI-compatible API with a declared never-train policy. */
+export function openAiCompatibleModel(options: {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  policy: ProviderPolicy;
+  transport?: ModelTransport;
+}) {
+  const url = URL.parse(options.baseUrl);
+  if (
+    !url ||
+    (url.protocol !== "https:" && !(url.protocol === "http:" && loopback.has(url.hostname))) ||
+    url.username || url.password || url.href.includes("?") || url.href.includes("#")
+  ) throw new Error("Expected an HTTPS API base URL or a loopback HTTP base URL");
+  if (!options.apiKey?.trim() || !options.model?.trim())
+    throw new Error("Expected a provider API key and model name");
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/chat/completions`;
+  return chatModel({
+    url,
+    authorization: `Bearer ${options.apiKey}`,
+    body: { model: options.model },
+    policy: options.policy,
+    transport: options.transport ?? fetch,
+  });
+}
+
 function chatModel(options: {
   url: URL;
   authorization?: string;
   body: Record<string, string | number | boolean>;
-  policy: { trainsOnData: false; retainsData: boolean };
-  transport: (request: Request) => Promise<Response>;
+  policy: ProviderPolicy;
+  transport: ModelTransport;
 }) {
   if (
     options.policy?.trainsOnData !== false ||

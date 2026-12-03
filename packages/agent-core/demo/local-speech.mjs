@@ -7,9 +7,9 @@ const require = createRequire(asset("package.json"));
 
 export const replyTts = Object.freeze({ model: "kitten-nano-en-v0_8-fp32", threads: 8 });
 
-function createTts(kind, directory, model, numThreads, lexicon = asset("lexicon-en-us.txt")) {
+function createTts(kind, directory, model, numThreads, lexicon = asset("lexicon-en-us.txt"), load = require) {
   const voice = (name) => asset(directory, name);
-  const { OfflineTts } = require("sherpa-onnx-node");
+  const { OfflineTts } = load("sherpa-onnx-node");
   return new OfflineTts({
     model: {
       [kind]: {
@@ -36,12 +36,13 @@ export function trimSpeechLeadIn(samples) {
   return samples.subarray(Math.max(0, onset - 25 * samplesPerMs));
 }
 
-export async function localSpeech({ lexicon } = {}) {
-  const whisper = await require("@fugood/whisper.node").initWhisper(
+export async function localSpeech({ lexicon, bindings } = {}) {
+  const load = bindings ? createRequire(resolve(bindings, "package.json")) : require;
+  const whisper = await load("@fugood/whisper.node").initWhisper(
     { filePath: asset("ggml-base.en.bin"), useGpu: true },
     "vulkan",
   );
-  const tts = createTts("kitten", replyTts.model, "model.fp32.onnx", replyTts.threads, lexicon);
+  const tts = createTts("kitten", replyTts.model, "model.fp32.onnx", replyTts.threads, lexicon, load);
   const policy = Object.freeze({ trainsOnData: false, retainsData: false });
   return {
     policy,

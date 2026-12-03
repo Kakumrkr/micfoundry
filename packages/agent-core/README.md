@@ -1,9 +1,13 @@
 # Run a text turn
 
-Start a local llama.cpp server with tool calling enabled. In your worker, pass the local chat completions endpoint, the served model name and the deployment’s actual training and retention policy. The worker requires a never-train declaration. A retaining deployment also needs the host’s explicit `allowRetention` opt-in for that turn.
+```sh
+npm install @micfoundry/agent-core
+```
+
+Start a tool-capable llama.cpp server on port 8080 and set its model alias to `local-qwen`. Run this example with Node 24.
 
 ```ts
-import { localModel, runTextTurn } from "@voice-toolkit/agent-core";
+import { localModel, runTextTurn } from "@micfoundry/agent-core";
 
 const model = localModel({
   endpoint: "http://127.0.0.1:8080/v1/chat/completions",
@@ -11,15 +15,17 @@ const model = localModel({
   policy: { trainsOnData: false, retainsData: false },
 });
 const outcome = await runTextTurn({
-  model, turnId, conversation: [{ role: "user", content: text }],
-  tools: manifest.toMcpTools().tools.filter(tool => grants.includes(tool.name)),
-  send: command => fetch(hostActionUrl, {
-    method: "POST", redirect: "error",
-    headers: { authorization: userToken, "content-type": "application/json" },
-    body: JSON.stringify(command),
-  }),
+  model, turnId: crypto.randomUUID(),
+  conversation: [{ role: "user", content: "Say hello." }],
+  tools: [],
+  send: async () => { throw new Error("No host actions supplied"); },
 });
+if (outcome.kind === "reply") console.log(outcome.text);
 ```
+
+To use your own provider, call `openAiCompatibleModel({ baseUrl, apiKey, model, policy })` with its API root, such as `https://provider.example/v1`. Set `policy.trainsOnData` to `false` after checking the deployment's terms. Declare `policy.retainsData` too. A retaining provider needs the host's explicit `allowRetention` opt-in. [MicFoundry docs](https://github.com/Kakumrkr/voice-toolkit#add-voice-to-your-app)
+
+For host actions, pass `tools` filtered to the signed-in user's grants. Implement `send(command, signal)` with an authenticated, abortable POST to the host action server.
 
 Use a fresh host-generated turn ID for each user message and reuse it for retries of that message. Pass prior user, assistant and paired tool messages from the same signed-in session. `outcome.messages` contains the messages added by the turn. Set `context` to a short host-provided description such as the workplace, current date and signed-in name. The action server checks current permissions on every request.
 
@@ -29,7 +35,7 @@ Run `pnpm check` at the repository root to replay the inventory scenarios. On th
 
 ## Add voice and screen actions
 
-Import `joinVoiceRoom` and `createVoiceReply` from `@voice-toolkit/agent-core/voice`. Bind the room token and expected listener identity to the same user and tenant as your `send` adapter. Pass the app's permitted host tools and a separate list of UI tools with distinct names.
+Import `joinVoiceRoom` and `createVoiceReply` from `@micfoundry/agent-core/voice`. Bind the room token and expected listener identity to the same user and tenant as your `send` adapter. Pass the app's permitted host tools and a separate list of UI tools with distinct names.
 
 ```ts
 const leave = await joinVoiceRoom({

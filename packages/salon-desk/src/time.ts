@@ -1,4 +1,4 @@
-import { resolveDateTime } from "@voice-toolkit/action-server";
+import { resolveDateTime } from "@micfoundry/action-server";
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 

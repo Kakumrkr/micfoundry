@@ -14,7 +14,7 @@ const secret = randomBytes(32).toString("hex");
 const token = (identity, room) => roomToken({
   key: "localdemo", secret, room, identity, seconds: 900,
 });
-const media = spawn(resolve(".notes/bench/livekit-server.exe"), [], {
+const media = spawn(process.env.MICFOUNDRY_LIVEKIT ?? resolve(".notes/bench/livekit-server.exe"), [], {
   windowsHide: true,
   stdio: ["ignore", "ignore", "inherit"],
   env: {
@@ -35,6 +35,8 @@ const media = spawn(resolve(".notes/bench/livekit-server.exe"), [], {
 process.on("exit", () => media.kill());
 process.on("SIGINT", () => process.exit(0));
 process.on("SIGTERM", () => process.exit(0));
+process.on("disconnect", () => process.exit(0));
+process.on("message", (message) => { if (message === "model-exited") process.exit(1); });
 media.on("exit", () => process.exit(1));
 for (let attempt = 0; ; attempt++) {
   try {
@@ -43,7 +45,7 @@ for (let attempt = 0; ; attempt++) {
   if (attempt === 100) throw new Error("Local media server startup timed out");
   await delay(100);
 }
-const speech = await localSpeech({ lexicon: await salonLexicon() });
+const speech = await localSpeech({ lexicon: await salonLexicon(), bindings: process.env.MICFOUNDRY_BINDINGS });
 const model = localModel({
   endpoint: process.argv[2],
   model: "local-qwen",

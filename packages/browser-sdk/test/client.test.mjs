@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createVoiceClient } from "@voice-toolkit/browser-sdk";
+import { createVoiceClient } from "@micfoundry/browser-sdk";
 import {
   encodePacket,
   readBrowserPacket,
   readWorkerPacket,
-} from "@voice-toolkit/browser-sdk/protocol";
+} from "@micfoundry/browser-sdk/protocol";
 
 function fixture(options = {}) {
   let handlers;

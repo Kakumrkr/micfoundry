@@ -6,8 +6,8 @@ import { test } from "node:test";
 import {
   createActionServer,
   defineActions,
-} from "@voice-toolkit/action-server";
-import { localModel } from "@voice-toolkit/agent-core";
+} from "@micfoundry/action-server";
+import { localModel } from "@micfoundry/agent-core";
 import { createVoiceReply } from "../dist/voice-turn.js";
 
 const policy = { trainsOnData: false, retainsData: false };

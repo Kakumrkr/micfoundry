@@ -1,7 +1,7 @@
 import {
   type ActionDeclaration,
   defineActions,
-} from "@voice-toolkit/action-server";
+} from "@micfoundry/action-server";
 
 const phrase = { type: "string", minLength: 1, maxLength: 120 } as const;
 const day = {

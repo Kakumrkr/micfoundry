@@ -49,6 +49,7 @@ function confirmationFor(
   throw new Error(`Invalid confirmation policy for ${effect} action`);
 }
 
+/** Register action declarations and compile their argument schemas. */
 export function defineActions(declarations: readonly ActionDeclaration[]) {
   const validator = new Ajv2020({
     strict: true,

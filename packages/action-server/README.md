@@ -1,10 +1,11 @@
 # Declare and run host actions
 
-Use `defineActions` in the host backend to declare the tasks a model can propose.
-Each action has a unique name, a description, an input schema and an effect. Run `checkManifest(manifest, handlers)` to inspect model arguments and write safeguards. The workspace command `pnpm voice-check <module>` also runs the route checks. [Command and module format](../../README.md#check-actions-and-replay-scenarios)
+```sh
+npm install @micfoundry/action-server
+```
 
 ```ts
-import { defineActions } from "@voice-toolkit/action-server";
+import { defineActions } from "@micfoundry/action-server";
 
 const inventory = defineActions([{
   name: "renameItem",
@@ -21,14 +22,12 @@ const inventory = defineActions([{
   },
 }]);
 
-const { tools } = inventory.toMcpTools();
+console.log(inventory.toMcpTools().tools.map(({ name }) => name));
 ```
 
-| Effect | Meaning | Confirmation |
-| --- | --- | --- |
-| `read` | Looks up records | Defaults to `"none"`. Set `confirmation: "required"` for a sensitive read. |
-| `write` | Creates or updates records | Always required |
-| `destructive` | Removes records or causes a destructive change | Always required |
+Use `defineActions` in the host backend to declare the tasks a model can propose. Run `checkManifest(manifest, handlers)` to inspect model arguments and safeguards. The workspace command `pnpm voice-check <module>` also exercises the routes. [MicFoundry docs](https://github.com/Kakumrkr/voice-toolkit#check-actions-and-replay-scenarios)
+
+Writes and destructive actions always require confirmation. Reads default to `"none"`. Use `confirmation: "required"` for sensitive reads.
 
 Declare the arguments as a self-contained JSON Schema (draft 2020-12) with an object at the root and `additionalProperties: false`. Ajv checks the declaration at registration and checks decoded JSON arguments on each proposal. Unknown actions and invalid inputs throw. Take identity and tenant from the authenticated host session.
 
@@ -37,7 +36,7 @@ Declare the arguments as a self-contained JSON Schema (draft 2020-12) with an ob
 ## Mount in the host backend
 
 ```ts
-import { createActionServer } from "@voice-toolkit/action-server";
+import { createActionServer } from "@micfoundry/action-server";
 
 const server = createActionServer({
   manifest: inventory, journalDirectory, // existing private, durable directory

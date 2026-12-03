@@ -1,10 +1,17 @@
-# Voice toolkit
+# MicFoundry
 
-Nov 30, 2026 · @Rama Krishna Rao Kakumani
+Add voice to your TypeScript web app, with previews and explicit approval for changes.
 
-Build an open, TypeScript-first toolkit that lets a web app's signed-in users talk to it, and lets it safely do real work in that app as that user. The voice pipe is mostly solved in open source; the gap is the action layer around it. This brief fixes the decisions and the boundaries. Implementation details are left for Codex to work out, session by session.
+## Quickstart
 
-**v1 is done:** the safe action layer, voice, the browser SDK, a board sample, a hosted demo and a benchmark. **Keep v2 small:** a salon desk sample with practice data, memory for the page session, spoken confirmation, streaming replies, the four signature features below and an open-source release. Scope is the main risk on this project.
+In a clone with Node 24 and pnpm 11.25.0, run:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm demo --scripted
+```
+
+Open the printed link. Choose **Move Priya’s 3 PM to 4**, then **Priya Sharma**. Check the dashed preview, click **Confirm**, and use **Undo** to restore the appointment. This practice flow runs with recorded replies and needs no microphone, API keys or model downloads. [Project guide](PROJECT.md) · [License](LICENSE)
 
 ## Working from this brief
 
@@ -107,23 +114,23 @@ The table records the design assumptions about providers and cost. Local timing 
 
 AMD notes: Vulkan needs no ROCm and works on Windows. ROCm on Windows is partial; use WSL2 or Linux only if PyTorch or vLLM is needed. faster-whisper is CPU-only on AMD. Never attach the home PC as a CI runner to a public repo.
 
-### Run the sample app on Windows
+### Run the sample app with a microphone
 
-After the [frozen workspace install](#working-from-this-brief), use PowerShell 7 on the RX 9070 XT PC. From the repository root:
+With Node 24, `tar`, and a Vulkan-capable GPU on Windows or Linux x64, run from the repository root:
 
-```powershell
+```sh
 pnpm demo
 ```
 
 The command builds the packages and fetches the pinned local speech, model and media assets the first time. Open the printed Chrome or Edge link and select **Connect microphone**. Hold **Hold to talk** or Space and ask “Move Priya’s 3 PM to 4.” Choose Priya Sharma, check the dashed preview and say yes after the read-back, or tap **Confirm**. While the undo notice is open, tap **Undo** or say “undo that.” Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
 
-The launcher uses ports 7870 and 7880–7882. Set `$env:SALON_DEVTOOLS = '1'` before `pnpm demo` to record live practice turns for inspection in **Under the hood**.
+The launcher uses ports 7870 and 7880–7882. Run `pnpm demo --devtools` to inspect live practice turns in **Under the hood**.
 
 ### Run the scripted salon desk
 
-Run `pnpm demo:scripted` and open the printed link. Choose a **Try saying** prompt to see the practice calendar, hear recorded replies and try confirmation or undo. **Under the hood** shows events from the signed-in host and measured stages from the worker. **Reset** starts with fresh bookings and conversation state. Scripted mode needs no microphone, provider keys or model downloads.
+Run `pnpm demo --scripted` and choose a **Try saying** prompt. **Under the hood** shows events from the signed-in host and measured stages from the worker. **Reset** starts with fresh bookings and conversation state.
 
-Run `pnpm demo:scripted --devtools` to add transcripts, tool arguments, host results, proposal states and a per-turn waterfall to **Under the hood**. **Save as test** downloads the completed session with screen context, model replies, expected calls and the final practice diary. The host keeps capture in memory for the page session. Enable capture only in a session whose records you can export.
+Run `pnpm demo --scripted --devtools` to add transcripts, tool arguments, host results, proposal states and a per-turn waterfall to **Under the hood**. **Save as test** downloads the completed session with screen context, model replies, expected calls and the final practice diary. The host keeps capture in memory for the page session. Enable capture only in a session whose records you can export.
 
 Build with `pnpm build` and run `pnpm shot` to capture both themes and viewport sizes under `.notes/shots/s18/`. Use `pnpm shot --check` to exercise the suggested flows and verify console errors, accessible names, contrast, keyboard operation and reduced motion. On the RX 9070 XT PC, run `node scripts/shot/live.mjs` after building to verify spoken confirmation, tap confirmation and decline with synthetic audio.
 
@@ -140,11 +147,11 @@ For a local Docker preview, build with `docker build -t voice-toolkit-demo .` an
 
 Watch the local sample read the board, switch views, and handle both confirmation and decline. The recording uses synthetic speech and the sample board. [Demo video (MP4)](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-11-demo/voice-toolkit-demo.mp4)
 
-### Add voice to your app in about 10 minutes
+### Add voice to your app
 
-Start with one read-only action after your local models or hosted providers are ready. The packages are private workspace packages. Add your app to this checkout's [pnpm workspace](pnpm-workspace.yaml) and use `workspace:*` for the toolkit packages.
+Start with one read-only action. To try the three `@micfoundry` packages before release, run `pnpm build`. Run `pnpm pack` in each of `packages/action-server`, `packages/agent-core` and `packages/browser-sdk`. In a separate app, install all three resulting tarballs together with `npm install` followed by their paths. Run `pnpm check:pack` to see the full install test.
 
-1. Run [the local sample](#run-the-sample-app-on-windows). Ask “What time is Priya Sharma's haircut today?” Use the salon as the working template for the three pieces below.
+1. Run [the local sample](#run-the-sample-app-with-a-microphone). Ask “What time is Priya Sharma's haircut today?” Use the salon as the working template for the three pieces below.
 2. **Backend.** Copy the shape of `listAppointments`, replace its handler with an existing query, and pass your authenticated user to that query. Supply current permissions and a private, durable journal directory to `createActionServer`. Mount its `handle` route in your backend. [Host guide](packages/action-server/README.md#mount-in-the-host-backend) · [Salon host](packages/salon-desk/src/host.ts)
 3. **Worker.** Give the browser and worker separate short-lived LiveKit credentials for the same private room. Bind the expected listener, filtered host tools and signed host requests to the same authenticated session. Start `joinVoiceRoom` with your speech and model adapters. [Worker guide](packages/agent-core/README.md#add-voice-and-screen-actions) · [Local worker](packages/salon-desk/demo/live.mjs)
 4. **Browser.** Add Connect, Hold to talk, an audio container and captions. Fetch the room credentials from your backend in `getCredentials` and wire `createVoiceClient` to the controls. Ask for your read and check that the caption and audio reflect the signed-in user's records. [Browser and React guide](packages/browser-sdk/README.md) · [Salon client](packages/salon-desk/demo/app.js)
@@ -211,13 +218,10 @@ The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and ow
 
 **Ahead.** S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
 
-**Next gate is S19, open-source packaging.** The owner chooses the name, npm scope and license before package changes begin. [S19 contract](docs/ROADMAP.md#s19-open-source-packaging)
-
-Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
+**Next gate is S19, open-source packaging.** MicFoundry uses the `@micfoundry` scope and MIT license. [S19 contract](docs/ROADMAP.md#s19-open-source-packaging)
 
 ## Left for Codex to decide
 
-- Project and package names.
 - Seed contents, the demo clock and how history is trimmed to its budget.
 - How yes, no and edits are recognized in speech, and how a spoken yes reaches the host as the user's decision.
 - How the hosted demo meters free quotas per session.
@@ -241,6 +245,5 @@ Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max f
 - [ROCm on Windows compatibility](https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/docs/compatibility/compatibilityrad/windows/windows_compatibility.html)
 - [LiveKit pricing](https://livekit.com/pricing)
 - [Cartesia pricing](https://www.cartesia.ai/pricing)
-- [OpenAI Codex models](https://learn.chatgpt.com/docs/models)
 
 Most figures come from vendor pages and were not measured by us.

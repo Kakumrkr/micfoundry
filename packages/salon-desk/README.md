@@ -2,12 +2,12 @@
 
 Practice data and host actions for the toolkit's salon sample. Every person, phone number and note is made up. The sample uses a fixed demo clock.
 
-From the workspace root, run `pnpm demo:scripted` for guided practice with recorded audio or `pnpm demo` on the Windows RX 9070 XT PC for live speech. [Demo setup](../../README.md#run-the-scripted-salon-desk)
+From the workspace root, run `pnpm demo --scripted` for guided practice or `pnpm demo` for live speech on Windows or Linux x64 with Vulkan. [Demo setup](../../README.md#run-the-scripted-salon-desk)
 
 Add `--devtools` to the scripted command to enable Save as test. Exported practice sessions replay with `replaySalonScenario` in CI or with `createReplayTransport` in the browser. [Scenario directory](test/scenarios/)
 
 ```ts
-import { createSalonHost, openSalonData } from "@voice-toolkit/salon-desk";
+import { createSalonHost, openSalonData } from "@micfoundry/salon-desk";
 
 const data = openSalonData(); // one per page session, held in memory
 const host = createSalonHost({

@@ -1,7 +1,20 @@
 {
-  "name": "@voice-toolkit/browser-sdk",
+  "name": "@micfoundry/browser-sdk",
   "version": "0.0.0",
-  "private": true,
+  "description": "Browser and React clients for interactive voice sessions.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kakumrkr/voice-toolkit.git",
+    "directory": "packages/browser-sdk"
+  },
+  "homepage": "https://github.com/Kakumrkr/voice-toolkit/tree/main/packages/browser-sdk#readme",
+  "bugs": { "url": "https://github.com/Kakumrkr/voice-toolkit/issues" },
+  "keywords": ["voice", "livekit", "webrtc", "react"],
+  "files": ["dist"],
+  "engines": { "node": ">=24.2.0 <25" },
+  "sideEffects": false,
+  "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
     ".": {

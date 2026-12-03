@@ -1,8 +1,8 @@
-# Voice Toolkit
+# MicFoundry
 
 ## What is our goal?
 
-Voice Toolkit lets a signed-in staff member speak to a web app and have it carry out work with that person's access. Anyone can run it free on local models or with their own provider keys. It costs the owner nothing to build, test or demo. Version 2 adds a salon desk sample with a practice database of made-up salons, staff, clients and appointments in memory for each page session.
+MicFoundry lets a signed-in staff member speak to a web app and have it carry out work with that person's access. Anyone can run it free on local models or use a provider they choose. The salon desk gives each page session a fresh practice database of made-up salons, staff, clients and appointments.
 
 Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches records visible to that staff member and interprets times in their workplace’s time zone. It asks a follow-up question if two records match. It remembers the conversation until the page closes or reloads, so “actually, make it 4:30” can revise a pending change. When the details are clear, the salon calendar shows a preview while the agent reads the details back. The user says yes or taps Confirm, and the host applies the change once. “Undo that” asks for fresh approval while undo is open.
 
@@ -16,13 +16,13 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 
 **What makes a change safe?** The model can propose a change. Only the authenticated host can execute it, after an explicit decision bound to the exact proposal. Edits need a new decision. Retries reuse the same request and proposal. Screen fields, tool results and record names are treated as data. Audio and captions stay in memory by default. A retaining adapter requires host opt-in, and adapters must declare a never-train policy.
 
-**What counts as finished?** The local salon shows a proposed change on the calendar, takes a spoken yes, reads back changes and can undo them. A developer can inspect a turn, save it as a test and run a safety check on the app's actions. The remaining version 2 work is open-source packaging, a hosted salon with both microphone modes, a GitHub Pages replay and a launch video. The speed goal is first audio within 0.8 seconds at the median and 1.5 seconds at the 95th percentile.
+**What counts as finished?** The local salon previews changes, takes a spoken yes and can undo a confirmed change. Developers can inspect a turn, save it as a test and check their app's actions. A public release will add installable packages, a hosted salon, a GitHub Pages replay and a launch video. The speed goal is first audio within 0.8 seconds at the median and 1.5 seconds at the 95th percentile.
 
 ## What have we built so far?
 
-**Try the salon desk.** Install the workspace with Node 24 and the pinned pnpm, then run `pnpm demo:scripted`. Open the printed link, select **Try saying**, and choose Priya Sharma when the assistant asks which Priya. A dashed appointment appears at 4 PM. Confirm to move the solid booking and tap **Undo** during the countdown to restore it. **Under the hood** shows when the host resolves records, prepares a specific proposal and executes it. Reset restores the practice data and clears the conversation. [Scripted setup](README.md#run-the-scripted-salon-desk)
+**Try the salon desk.** Install the workspace with Node 24 and the pinned pnpm, then run `pnpm demo --scripted`. Open the printed link, select **Try saying**, and choose Priya Sharma when the assistant asks which Priya. A dashed appointment appears at 4 PM. Confirm the change and tap **Undo** during the countdown to restore it. **Under the hood** shows the host's steps. Reset restores the practice data and clears the conversation. [Scripted setup](README.md#run-the-scripted-salon-desk)
 
-On the RX 9070 XT PC, run `pnpm demo` and connect your microphone. Hold **Hold to talk** or Space to speak. Say yes after the read-back finishes, or use the confirmation buttons. [Live setup](README.md#run-the-sample-app-on-windows)
+The Node launcher supports Windows and Linux x64 with a Vulkan-capable GPU. In live mode it downloads fixed versions of the local programs and models and checks each file against its expected fingerprint. Run `pnpm demo`, connect your microphone and hold **Hold to talk** or Space to speak. Say yes after the read-back or use the confirmation buttons. [Live setup](README.md#run-the-sample-app-with-a-microphone)
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,9 @@ flowchart LR
     T -->|Save as test| R[Replay file for browser and CI]
 ```
 
-**How to integrate an app.** The quickstart walks through one read-only action using the sample as a template. Authenticate the host query and bind the worker’s private room and allowed tools to that staff session. In the browser, add the microphone controls, audio and captions. For a write, mount the host’s trusted user route and connect the review card to it. React apps can use `useVoice`, `useCaptions` and `useConfirmation` with the same client. [Integration quickstart](README.md#add-voice-to-your-app-in-about-10-minutes)
+**How to integrate an app.** The three MIT-licensed packages are `@micfoundry/action-server`, `@micfoundry/agent-core` and `@micfoundry/browser-sdk`. Try the packed files in a separate app while publication is pending. Bind a read-only action and the worker’s private room to the signed-in staff session. Use the same browser client from JavaScript or React. For a write, connect the review card to the host’s trusted user route. [Integration quickstart](README.md#add-voice-to-your-app)
+
+**Bring a model provider.** A worker can connect to a provider that speaks the OpenAI chat format. It requires the app to declare that the provider never trains on its data and to say whether the provider keeps it. An app must opt in separately to retention. [Worker setup](packages/agent-core/README.md)
 
 **How a request becomes exact.** The host gives the model each permitted tool's description and input fields. The salon host checks those fields, finds visible records, and interprets times in the salon's own time zone. If the host needs more detail, it returns a question to the model without creating a proposal. Otherwise it saves the record IDs, time and version together with a read-back and a before-and-after preview. The worker speaks that saved sentence and the trusted host route applies the saved details after a yes. [Action server setup](packages/action-server/README.md#mount-in-the-host-backend)
 
@@ -55,30 +57,29 @@ flowchart LR
 
 **Hosted sample.** An invitation opens a fresh board with separate credentials for media and confirmation. The worker streams speech to Deepgram after the user starts talking, clips off the quiet tail and sends Aura audio to the browser as it arrives. In hands-free mode it mutes after one minute without speech. Local Chrome with offline provider fixtures verified the gate and mute through the real media path. [Hosted setup](README.md#deploy-the-hosted-demo) · [Demo video (MP4)](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-11-demo/voice-toolkit-demo.mp4)
 
-**Run the hosted sample on your PC.** With the provider settings in an ignored `.env`, build the Docker image and publish port 7870 to Windows loopback. Open the full invite at `127.0.0.1:7870`. Connect the microphone and choose push-to-talk or hands-free. The Docker preview uses the cloud speech and model providers. [Docker preview commands](README.md#deploy-the-hosted-demo)
-
 **What the salon benchmark showed.** `pnpm bench:voice` feeds synthetic speech to the browser microphone track. The RX 9070 XT run checked a diary read, which Priya, a confirmed move and a declined cancellation. All 20 trials matched and decoded audio. From clip end to first decoded audio, the median was 1,551 ms and p95 was 2,198 ms. Both exceed the project's speed targets. [Salon browser trials](bench/results/voice-salon-rx-9070-xt.json)
 
 **Earlier board measurements.** The owner accepted a hands-free recording with seven command-and-reply pairs including warm-up. The timing file records individual turns and the reply that began after a filler. The board remains the hosted example until the S20 salon migration. [Board browser trials](bench/results/voice-s17-compact-rx-9070-xt.json) · [Acoustic timings](bench/results/voice-s17-acoustic-rx-9070-xt.json)
 
-**Save a practice session.** Run `pnpm demo:scripted --devtools` and open **Under the hood** to see what the assistant heard, which tools it asked for, what the host returned and where it spent time. **Save as test** downloads a JSON file that plays the same turn packets in the browser and checks the same calls and final diary in CI. The recording is opt-in and lives in the page session until you save it. [Recorded example](packages/salon-desk/test/scenarios/saved-priya-move.json)
+**Save a practice session.** Run `pnpm demo --scripted --devtools` and open **Under the hood** to see what the assistant heard, which tools it asked for, what the host returned and where it spent time. **Save as test** downloads a JSON file that replays the browser turn and checks calls and the final diary in CI. Capture is opt-in and stays in the page session until you save it. [Recorded example](packages/salon-desk/test/scenarios/saved-priya-move.json)
 
 **Try the salon’s spoken decisions.** The recorded tests drive the real salon store, journal and browser SDK without provider keys. Say “yes” after the read-back and the change runs once. Change the time or staff member and the revised details need fresh approval. “Maybe” repeats the read-back once, and speech that interrupts the read-back leaves the booking alone. Ask what changed or say “undo that” and confirm to restore Priya Sharma’s booking to 3 PM. [Salon decision tests](packages/salon-desk/test/decisions.test.mjs)
 
 **What the salon checks cover.** Scripted Chrome checks the export, keyboard controls, contrast and reduced motion across both sizes and themes. The scenario suite uses the real practice diary and confirmation journal with recorded model replies. On the owner's PC, live Qwen passed 32 of 33 scenarios, including the two-Priya follow-up and confirmed undo. It missed the expected result for Jordan's Wednesday diary. Synthetic live audio also verified spoken confirmation, tap confirmation and decline. [Scripted checks](scripts/shot/flow.mjs) · [Scenario checks](packages/salon-desk/test/scenarios.test.mjs) · [Live checks](scripts/shot/live.mjs)
 
-**Next milestone.** In S19, the owner chooses a project name, npm scope and license. Packaging then makes the toolkit installable and verifies a fresh app can run a scripted turn with it. [Roadmap](docs/ROADMAP.md#s19-open-source-packaging)
+**Packaging evidence.** The Windows run completed one turn through the scripted launcher. The three package archives passed the publish dry run, and a separate temporary app installed them and ran a recorded turn against the real salon database and journal. The CI packaging matrix repeats both checks on Linux and Windows. [Packaging check](scripts/check-pack.mjs) · [Demo check](scripts/check-scripted.mjs)
+
+**Next milestone.** Once the packaging matrix passes, S20 moves the hosted demo from the board to the salon, adds a replay that works without provider quotas and records the confirmation flow. [Roadmap](docs/ROADMAP.md#s20-live-demo-replay-demo-and-video)
 
 ### Repository file guide
 
 | Folder | Files and what they do |
 | --- | --- |
 | Root | `README.md` holds the design, setup, rules and session gates. `PROJECT.md` is this guide. `AGENTS.md` gives Codex its rules, and `.agents/skills/` holds its session-close and UI review procedures. |
-| Root | `package.json` pins the tools and defines commands. `pnpm-workspace.yaml` locates packages. `pnpm-lock.yaml` fixes resolved dependencies. `.node-version` selects Node 24 for CI. |
-| Root | `tsconfig.json` builds the workspace projects. `tsconfig.base.json` sets strict TypeScript defaults. `biome.json` configures linting. `Dockerfile` and `render.yaml` package the hosted service. `.env.example` lists provider settings. |
+| Root | `package.json`, `pnpm-lock.yaml` and `.node-version` pin the tooling and dependencies. `Dockerfile`, `render.yaml`, and `.env.example` describe the hosted service and its provider settings. |
 | `.github/workflows/` | `ci.yml` runs checks on Linux and Windows and smoke-tests the hosted image on Linux. |
 | `docs/` | `DECISIONS.md` records why dependencies and architectural choices were introduced. `ROADMAP.md` holds each session's contract, gate tests and owner checkpoints. |
-| `scripts/` | `check-docs.ts` enforces allowed Markdown paths and sizes. `check-licenses.ts` enforces the license allowlist. `policy.test.ts` tests both policies. `tsconfig.json` typechecks the scripts. |
+| `scripts/` | `demo.mjs` starts the salon. `check-pack.mjs` inspects, dry-runs and installs the package archives. `check-scripted.mjs` runs a recorded turn. Policy scripts enforce the documentation and license rules. |
 | `scripts/bench/` | `local.ts` compares speech recognizers. `salon-voice.mjs` scores the salon flows and reports timings. `chrome.mjs` injects clips into Chrome and detects decoded reply audio. The report tests check the published evidence. |
 | `bench/` | `windows.ps1` prepares assets and launches model, text or voice modes. `windows-assets.json` pins downloads and checksums. `results/` contains the speech-model and browser trial measurements. |
 | `packages/action-server/` | `README.md` shows host integration. `package.json` declares exports and Ajv. `tsconfig.json` builds the package. |
@@ -96,4 +97,4 @@ flowchart LR
 | `packages/browser-sdk/src/` | `livekit.ts` connects the microphone and room messages. `confirmation-card.ts` binds buttons to the displayed revision. `devtools.ts` mounts the opt-in panel and `replay.ts` plays captured turns. `react.ts` exposes SDK hooks. |
 | `packages/browser-sdk/demo/` | `index.html` lays out the local demo. `client.js` wires the board, keyboard, microphone and card. `livekit-global.js` lets the unbundled demo import the local LiveKit script. |
 | `packages/browser-sdk/test/` | `client.test.mjs` checks screen snapshots, captions, UI results, confirmation retries and invalid messages. |
-| `packages/salon-desk/` | `demo/live.mjs` starts the Windows sample. `demo/` also serves scripted practice and captures opted-in turns. `src/host.ts` binds actions to the signed-in staff member. `src/store.ts` applies diary changes. `test/scenarios/` contains sample runs and a saved session. |
+| `packages/salon-desk/` | The private sample serves live and scripted practice and captures opted-in turns. `src/host.ts` binds actions to the signed-in staff member. `src/store.ts` applies diary changes. `test/scenarios/` contains the recorded practice runs. |
