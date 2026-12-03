@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** S0–S18 done. **Current gate: S19, open-source packaging.** Codex updates this line when it meets a gate.
+**Status:** S0–S19 done. **Current gate: S20, live demo, replay demo and video.** Codex updates this line when it meets a gate.
 
 Each session below lists what to build, the rules that bind it and its gate tests. A gate is the minimum. **Owner checkpoint** lines mark where Codex stops and asks the owner instead of guessing. Codex can split or merge sessions, but every session ends at a gate with `pnpm check` and CI green.
 
@@ -18,17 +18,7 @@ Each session below lists what to build, the rules that bind it and its gate test
 
 - **S18, voice devtools and safety check.** Opt-in turn inspection and Save as test replay through the browser SDK and CI. Local Qwen passed 32 of 33 salon scenarios (97.0%). The salon manifest had zero errors, the bad manifest produced every expected finding, and four route checks passed on the real practice store. The salon replaced the local board sample and scored 20 of 20 with first decoded audio at 1,551 ms p50 and 2,198 ms p95. [Saved session](../packages/salon-desk/test/saved-session.test.mjs) · [Scenario pack](../packages/salon-desk/test/scenarios.test.mjs) · [Manifest tests](../packages/action-server/test/manifest-check.test.mjs) · [Salon benchmark](../bench/results/voice-salon-rx-9070-xt.json)
 
-## S19, open-source packaging
-
-- **Owner checkpoint:** before any change, propose three project names. Check each for free npm scope and package names, a free GitHub repository name and no clash with a well-known project. Ask the owner to pick one, and to pick MIT or Apache-2.0. Record both in DECISIONS.
-- Rename the packages to the chosen scope. Add `LICENSE` and each published package's `license`, `repository` (with `directory`), `homepage`, `bugs`, `keywords`, `files`, `engines`, `exports` with types and `sideEffects: false`. Salon-desk stays private.
-- Each published package's README starts with install, a minimal working example and links to the docs. Exported functions carry short JSDoc comments.
-- A CI job packs the packages, checks that each tarball holds only `dist`, the README, `LICENSE` and `package.json`, installs the tarballs into a temporary app outside the workspace and runs one text turn with a scripted model.
-- Replace the PowerShell launcher with `scripts/demo.mjs` for Windows and Linux. It uses per-platform pinned assets checked by SHA-256, and `pnpm demo --scripted` runs without models.
-- Add `openAiCompatibleModel({ baseUrl, apiKey, model, policy })` for adopters' own providers. It refuses to start unless the policy says the provider never trains on the data.
-- Gate:
-  - On Linux and Windows CI, a fresh clone runs `pnpm demo --scripted` and completes one turn, and the tarball install test passes.
-  - `npm publish --dry-run` succeeds for every published package.
+- **S19, open-source packaging.** MicFoundry uses the `@micfoundry` scope and MIT. The Node launcher checks the pinned live assets by SHA-256, and the provider adapter requires a never-train declaration. Fresh Linux and Windows checkouts completed a scripted salon turn, inspected all three archives, installed them in a separate app, completed a turn against the real salon database and journal, and passed all three npm publish dry runs. [CI evidence](https://github.com/Kakumrkr/voice-toolkit/actions/runs/47158808683) · [Packaging check](../scripts/check-pack.mjs) · [Provider tests](../packages/agent-core/test/openai-compatible.test.mjs)
 
 ## S20, live demo, replay demo and video
 
@@ -81,6 +71,6 @@ Make the repository look and work like a mature open-source project. Change the 
 
 1. S16: approved the [salon desk screenshots](media/).
 2. S17: accepted [one acoustic recording](../bench/results/voice-s17-acoustic-rx-9070-xt.json).
-3. S19: choose the project name, npm scope and license.
+3. S19: chose MicFoundry, `@micfoundry` and MIT.
 4. S20: decide live-demo access, and approve the video, GIF and replays.
 5. S21: apply repository settings, create the npm org, approve the `v0.1.0` release and the launch posts.

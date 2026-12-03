@@ -32,7 +32,7 @@ flowchart LR
     B -->|Audio or typed requests plus screen context| W[Voice worker]
     W <-->|Recognized text and streamed reply audio| S[Local Whisper and KittenTTS or hosted Deepgram]
     W <-->|Turns, latest choices and pending proposal| C[Room memory]
-    W <-->|Request, recent context, tool calls and text as it arrives| M[Local Qwen or hosted Groq]
+    W <-->|Request, recent context, tool calls and text as it arrives| M[Local Qwen, hosted Groq or your provider]
     W <-->|Registered UI action and result| B
     W -->|Tool name, revised details or history request| H
     H -->|Resolved proposal and read-back, or a question| W
@@ -67,9 +67,9 @@ flowchart LR
 
 **What the salon checks cover.** Scripted Chrome checks the export, keyboard controls, contrast and reduced motion across both sizes and themes. The scenario suite uses the real practice diary and confirmation journal with recorded model replies. On the owner's PC, live Qwen passed 32 of 33 scenarios, including the two-Priya follow-up and confirmed undo. It missed the expected result for Jordan's Wednesday diary. Synthetic live audio also verified spoken confirmation, tap confirmation and decline. [Scripted checks](scripts/shot/flow.mjs) · [Scenario checks](packages/salon-desk/test/scenarios.test.mjs) · [Live checks](scripts/shot/live.mjs)
 
-**Packaging evidence.** The Windows run completed one turn through the scripted launcher. The three package archives passed the publish dry run, and a separate temporary app installed them and ran a recorded turn against the real salon database and journal. The CI packaging matrix repeats both checks on Linux and Windows. [Packaging check](scripts/check-pack.mjs) · [Demo check](scripts/check-scripted.mjs)
+**Packaging evidence.** Fresh Linux and Windows CI checkouts completed a scripted salon turn and three npm publish dry runs. A separate app installed the packages and ran a recorded turn against the real salon database and journal. The live launcher also started with the pinned local models on the owner's Windows PC. [CI evidence](https://github.com/Kakumrkr/voice-toolkit/actions/runs/47158808683) · [Packaging check](scripts/check-pack.mjs)
 
-**Next milestone.** Once the packaging matrix passes, S20 moves the hosted demo from the board to the salon, adds a replay that works without provider quotas and records the confirmation flow. [Roadmap](docs/ROADMAP.md#s20-live-demo-replay-demo-and-video)
+**Next milestone.** S20 moves the hosted demo from the board to the salon, adds a replay that works without provider quotas and records the confirmation flow. [Roadmap](docs/ROADMAP.md#s20-live-demo-replay-demo-and-video)
 
 ### Repository file guide
 

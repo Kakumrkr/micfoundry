@@ -4,7 +4,7 @@ Add voice to your TypeScript web app, with previews and explicit approval for ch
 
 ## Quickstart
 
-In a clone with Node 24 and pnpm 11.25.0, run:
+With Node 24 and pnpm 11.25.0, install the workspace and start the demo.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -116,7 +116,7 @@ AMD notes: Vulkan needs no ROCm and works on Windows. ROCm on Windows is partial
 
 ### Run the sample app with a microphone
 
-With Node 24, `tar`, and a Vulkan-capable GPU on Windows or Linux x64, run from the repository root:
+Start from the repository root with Node 24, `tar` and a Vulkan-capable GPU on Windows or Linux x64.
 
 ```sh
 pnpm demo
@@ -214,11 +214,11 @@ The repo holds code, tests and a few short docs. Everything else stays out.
 
 The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and owner checkpoints, and its status line names the current gate. Codex can split or merge sessions, but each one ends at its gate. Repository skills in `.agents/skills/` give Codex its session-close and UI review procedures.
 
-**Done, S0–S18.** Safe actions, voice, browser SDK, hosted demo, salon diary and conversation, spoken confirmation and undo, streaming replies, opt-in devtools, saved scenario replay, manifest safety checks and the salon benchmark.
+**Done, S0–S19.** Safe actions, voice, browser SDK, hosted board, salon diary and conversation, spoken confirmation and undo, streaming replies, opt-in devtools, replay and safety checks, the salon benchmark and verified MicFoundry packages.
 
-**Ahead.** S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
+**Ahead.** S20 live demo, replay demo and video · S21 open-source launch.
 
-**Next gate is S19, open-source packaging.** MicFoundry uses the `@micfoundry` scope and MIT license. [S19 contract](docs/ROADMAP.md#s19-open-source-packaging)
+**Next gate is S20, live demo, replay demo and video.** Move the hosted demo from the board to the salon, add a replay and record the move and confirmation flow. [S20 contract](docs/ROADMAP.md#s20-live-demo-replay-demo-and-video)
 
 ## Left for Codex to decide
 
