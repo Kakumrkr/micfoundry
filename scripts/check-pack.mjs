@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { copyFile, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -23,7 +23,9 @@ function run(command, args, cwd, windowsCommand) {
 }
 
 try {
-  assert.ok(relative(root, directory).startsWith(".."), "The test app must be outside the workspace");
+  const fromWorkspace = relative(root, directory);
+  assert.ok(isAbsolute(fromWorkspace) || fromWorkspace.startsWith(`..${sep}`),
+    "The test app must be outside the workspace");
   const archives = [];
   const license = await readFile(join(root, "LICENSE"), "utf8");
   for (const name of packages) {
@@ -67,7 +69,7 @@ try {
   await cp(join(root, "packages/salon-desk/dist"), join(app, "salon"), { recursive: true });
   await copyFile(join(root, "packages/salon-desk/demo/replies.json"), join(app, "replies.json"));
   await copyFile(join(root, "scripts/pack-turn.mjs"), join(app, "turn.mjs"));
-  console.log(run(process.execPath, ["turn.mjs"], resolve(app)));
+  console.log(run(process.execPath, ["turn.mjs"], app));
 } finally {
   await rm(directory, { recursive: true, force: true, maxRetries: 5 });
 }
