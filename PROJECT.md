@@ -16,7 +16,7 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 
 **What makes a change safe?** The model can propose a change. Only the authenticated host can execute it, after an explicit decision bound to the exact proposal. Edits need a new decision. Retries reuse the same request and proposal. Screen fields, tool results and record names are treated as data. Audio and captions stay in memory by default. A retaining adapter requires host opt-in, and adapters must declare a never-train policy.
 
-**What counts as finished?** The local salon previews changes, takes a spoken yes and can undo a confirmed change. Developers can inspect a turn, save it as a test and check their app's actions. The hosted salon, static replay and video enter review in S20. Publishing the packages is part of S21. The speed goal is first audio within 0.8 seconds at the median and 1.5 seconds at the 95th percentile.
+**What counts as finished?** The local salon previews changes, takes a spoken yes and can undo a confirmed change. Developers can inspect a turn, save it as a test and check their app's actions. An invited visitor can try the hosted salon, and anyone can watch the replays and video. Publishing the packages is part of S21. The speed goal is first audio within 0.8 seconds at the median and 1.5 seconds at the 95th percentile.
 
 ## What have we built so far?
 
@@ -56,11 +56,11 @@ flowchart LR
 
 **How we verify it.** `pnpm check` lints and builds the toolkit, checks documentation and licenses, and runs the test suite. The manifest check catches identity fields in model arguments and missing write handlers. Its route checks rejected extra identity fields, worker decisions and stale approval, and proved duplicate clicks applied one change. The salon produced zero findings. [Manifest and replay commands](README.md#check-actions-and-replay-scenarios) · [GitHub Actions](https://github.com/Kakumrkr/voice-toolkit/actions)
 
-**Hosted salon.** The Render build serves one live session with a fresh practice diary, a five-minute timer and a 12-turn cap. A live session can use push-to-talk or hands-free. Groq sends the remaining allowance with each response so the app can direct visitors to the replay when quota is low. A synthetic move completed in Chrome against a loopback copy of the Render service with the hosted providers, and the service recorded speech seconds and model tokens. [Hosted setup](README.md#deploy-the-hosted-demo)
+**Hosted salon.** Share the full private Render link with a visitor to open a fresh practice diary. One visitor at a time can use push-to-talk or hands-free for five minutes and up to 12 turns. The deployed Chrome check confirmed invitation access, the waiting message and the exact move. The matching Render log recorded recognition seconds, synthesis seconds and model tokens. [Hosted setup](README.md#deploy-the-hosted-demo) · [Render evidence](bench/results/salon-render-s20.json)
 
 **What the salon benchmark showed.** `pnpm bench:voice` feeds synthetic speech to the browser microphone track. The RX 9070 XT run checked a diary read, which Priya, a confirmed move and a declined cancellation. All 20 trials matched and decoded audio. From clip end to first decoded audio, the median was 1,551 ms and p95 was 2,198 ms. Both exceed the project's speed targets. [Salon browser trials](bench/results/voice-salon-rx-9070-xt.json)
 
-**Static replay.** Build and test it with `pnpm check:pages`. The build captures three practice sessions through the real salon host and pairs them with locally generated speech. Chrome played the full Priya move, Tom Becker’s note and a stylist’s refused cancellation with decoded audio and zero console errors. [Replay check](scripts/check-pages.mjs)
+**Static replay.** Pick the Priya move, Tom Becker’s note or a stylist’s refused cancellation on the public replay site. The build captures the real salon host’s practice responses and pairs them with locally generated speech. Headless Chrome decoded the audio and verified all three deployed flows with zero console errors. The dark-theme walkthrough shows the preview and confirmation with **Under the hood** open. [Public replay](https://kakumrkr.github.io/voice-toolkit/) · [Video release](https://github.com/Kakumrkr/voice-toolkit/releases/tag/session-20-demo)
 
 **Save a practice session.** Run `pnpm demo --scripted --devtools` and open **Under the hood** to see what the assistant heard, which tools it asked for, what the host returned and where it spent time. **Save as test** downloads a JSON file that replays the browser turn and checks calls and the final diary in CI. Capture is opt-in and stays in the page session until you save it. [Recorded example](packages/salon-desk/test/scenarios/saved-priya-move.json)
 
@@ -70,7 +70,7 @@ flowchart LR
 
 **Packaging evidence.** Fresh Linux and Windows CI checkouts completed a scripted salon turn and three npm publish dry runs. A separate app installed the packages and ran a recorded turn against the real salon database and journal. The live launcher also started with the pinned local models on the owner's Windows PC. [CI evidence](https://github.com/Kakumrkr/voice-toolkit/actions/runs/47158808683) · [Packaging check](scripts/check-pack.mjs)
 
-**Next milestone.** Review the replays, video and GIF and decide how visitors get live access. After approval, enable Pages, publish the media and verify the deployed Render move and Pages replays. [Roadmap](docs/ROADMAP.md#s20-live-demo-replay-demo-and-video)
+**Next milestone.** S21 prepares the public repository and release workflow for launch. The owner checkpoint covers package publishing, repository settings and the launch materials. [Roadmap](docs/ROADMAP.md#s21-open-source-launch)
 
 ### Repository file guide
 

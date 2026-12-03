@@ -1,0 +1,13 @@
+{
+  "commit": "429d7ddd5c1db69c2dbf068eee5211fb6584b518",
+  "chrome": "Chrome/158.0.8127.89",
+  "target": "https://voice-toolkit-demo.onrender.com",
+  "inviteRequired": true,
+  "secondSessionQueued": true,
+  "handsFreeEnabled": true,
+  "syntheticVoiceBookingMovedAfterConfirmation": true,
+  "deepgramRecognitionSeconds": 5.62,
+  "deepgramSynthesisSeconds": 7.88,
+  "groqTokens": 2979,
+  "unreportedGroqResponses": 0
+}

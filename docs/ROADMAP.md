@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** S0–S19 done. **Current gate: S20, live demo, replay demo and video.** Codex updates this line when it meets a gate.
+**Status:** S0–S20 done. **Current gate: S21, open-source launch.** Codex updates this line when it meets a gate.
 
 Each session below lists what to build, the rules that bind it and its gate tests. A gate is the minimum. **Owner checkpoint** lines mark where Codex stops and asks the owner instead of guessing. Codex can split or merge sessions, but every session ends at a gate with `pnpm check` and CI green.
 
@@ -20,16 +20,7 @@ Each session below lists what to build, the rules that bind it and its gate test
 
 - **S19, open-source packaging.** MicFoundry uses the `@micfoundry` scope and MIT. The Node launcher checks the pinned live assets by SHA-256, and the provider adapter requires a never-train declaration. Fresh Linux and Windows checkouts completed a scripted salon turn, inspected all three archives, installed them in a separate app, completed a turn against the real salon database and journal, and passed all three npm publish dry runs. [CI evidence](https://github.com/Kakumrkr/voice-toolkit/actions/runs/47158808683) · [Packaging check](../scripts/check-pack.mjs) · [Provider tests](../packages/agent-core/test/openai-compatible.test.mjs)
 
-## S20, live demo, replay demo and video
-
-- **Live demo on Render.** It serves the salon desk with a fresh in-memory salon per page session and both mic modes. It runs one live session at a time; other visitors see a queue message. Each session is capped at five minutes and 12 turns. Read Groq's rate-limit headers. When the free quota is low or gone, say so in one sentence and offer the replay.
-- **Replay demo on GitHub Pages.** It is free, never runs out of quota and is always warm. `pnpm build:pages` builds a static site with the salon page, the replay transport and three recorded sessions: the full Priya move, Tom Becker's note and a stylist's refused cancel. A Pages workflow deploys it from `main`. Recordings come from a local run with synthetic voices for both sides, in a codec browsers decode natively, under 5 MB in total.
-- **Video.** Record a 60–90 second video of the move flow with the Under the hood panel open. Publish it as a release asset, and make a 10-second GIF under 4 MB for the README.
-- Gate:
-  - A hosted synthetic move flow passes, and each session's Deepgram seconds and Groq tokens are recorded.
-  - The Pages build replays all three sessions in headless Chrome with no console errors.
-- **Owner checkpoint:** the owner decides whether the live demo is public with the queue or stays invite-only, and approves the video, the GIF and the replays.
-- **Owner approval:** Invite-only Render access, public Pages replays, the dark-theme video and the README GIF are approved. `pnpm check:pages` passed in Chrome and the loopback salon completed the move with the hosted providers. Deployed verification is pending.
+- **S20, live salon, replays and video.** Render serves the invite-only salon with push-to-talk and hands-free, a fresh diary, one live slot and a five-minute, 12-turn allowance. A deployed Chrome run rejected an uninvited join, queued a second visitor and moved Priya’s booking once after confirmation. The matching Render log recorded 5.62 seconds of recognition, 7.88 seconds of synthesis and 2,979 Groq tokens. All three public Pages replays decoded their audio with zero console errors. The approved 66-second dark-theme video is a release asset, and the 10-second GIF is in the README. [Render evidence](../bench/results/salon-render-s20.json) · [Pages workflow](https://github.com/Kakumrkr/voice-toolkit/actions/runs/47171977347) · [Video release](https://github.com/Kakumrkr/voice-toolkit/releases/tag/session-20-demo)
 
 ## S21, open-source launch
 
@@ -73,5 +64,5 @@ Make the repository look and work like a mature open-source project. Change the 
 1. S16: approved the [salon desk screenshots](media/).
 2. S17: accepted [one acoustic recording](../bench/results/voice-s17-acoustic-rx-9070-xt.json).
 3. S19: chose MicFoundry, `@micfoundry` and MIT.
-4. S20: decide live-demo access, and approve the video, GIF and replays.
+4. S20: approved invite-only live access, public replays, the dark-theme video and the README GIF.
 5. S21: apply repository settings, create the npm org, approve the `v0.1.0` release and the launch posts.

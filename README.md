@@ -215,11 +215,11 @@ The repo holds code, tests and a few short docs. Everything else stays out.
 
 The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and owner checkpoints, and its status line names the current gate. Codex can split or merge sessions, but each one ends at its gate. Repository skills in `.agents/skills/` give Codex its session-close and UI review procedures.
 
-**Done, S0–S19.** Safe actions, voice, browser SDK, hosted board, salon diary and conversation, spoken confirmation and undo, streaming replies, opt-in devtools, replay and safety checks, the salon benchmark and verified MicFoundry packages.
+**Done, S0–S20.** Safe actions, voice, browser SDK, salon diary and conversation, spoken confirmation and undo, streaming replies, opt-in devtools, safety checks, verified MicFoundry packages, the invite-only salon demo, public replays and a walkthrough.
 
-**Ahead.** S20 live demo, replay demo and video · S21 open-source launch.
+**Ahead.** S21 open-source launch.
 
-**Next gate is S20, live demo, replay demo and video.** The preview build and three replays run locally. Owner approval, publication and deployed verification are pending. [S20 contract](docs/ROADMAP.md#s20-live-demo-replay-demo-and-video)
+**Next gate is S21, open-source launch.** Prepare the repository, release workflow and launch materials for the owner’s approval. [S21 contract](docs/ROADMAP.md#s21-open-source-launch)
 
 ## Left for Codex to decide
 
