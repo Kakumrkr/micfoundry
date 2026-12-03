@@ -1,4 +1,5 @@
 import { createLiveKitTransport, createReplayTransport, createVoiceClient } from "/sdk/index.js";
+import { mountVoiceDevtools } from "/sdk/devtools.js";
 import { createAssistant, renderTimeline } from "./assistant.js";
 import { createAudio } from "./audio.js";
 import { createCalendar } from "./calendar.js";
@@ -6,6 +7,8 @@ import { roleNames } from "./prompts.js";
 
 const $ = (id) => document.getElementById(id);
 const config = await fetch("/salon/config").then((response) => response.json());
+const devtools = mountVoiceDevtools($("devtools"), { enabled: config.devtools });
+$("latency-title").hidden = $("latency").hidden = !!devtools;
 let client;
 let session;
 let diary;
@@ -180,6 +183,7 @@ async function replaceSession(tenantId, role, resetDay = true) {
   calendar.setPreview(undefined);
   if (resetDay) calendar.resetDay();
   renderTimeline([], []);
+  devtools?.update({ turns: [] });
   if (old) void request("close", {}, { key: old.key, keepalive: true }).catch(() => {});
   $("salon").disabled = $("role").disabled = $("connect").disabled = true;
   try {
@@ -232,7 +236,16 @@ async function telemetry(force = false) {
     const signature = JSON.stringify([timeline, traces]);
     if (active.telemetry !== signature) {
       active.telemetry = signature;
-      renderTimeline(timeline, traces);
+      renderTimeline(timeline, devtools ? [] : traces);
+    }
+    if (devtools && !$("timeline-panel").hidden && !active.inspecting) {
+      active.inspecting = true;
+      try {
+        const view = await request("devtools", undefined, { key: active.key });
+        if (active === session) devtools.update(view);
+      } finally {
+        active.inspecting = false;
+      }
     }
   } catch {}
 }
@@ -328,6 +341,5 @@ $("intro").onclose = () => setting("salon-intro", "seen");
 $("skip-intro").onclick = () => $("intro").close();
 $("start-intro").onclick = () => { $("intro").close(); $("connect").click(); };
 $("mode").textContent = config.mode === "scripted" ? "Scripted practice" : "Live microphone";
-$("board-link").hidden = !config.board;
 await replaceSession("maple", "front-desk");
 if (!setting("salon-intro")) $("intro").showModal();

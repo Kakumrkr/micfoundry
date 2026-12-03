@@ -42,7 +42,7 @@
       <nav id="days" class="day-tabs" aria-label="Demo week"></nav>
       <div class="calendar" id="calendar"></div>
       <div id="empty-day" class="empty" hidden><strong>No appointments</strong><span id="empty-detail"></span></div>
-      <footer class="diary-foot"><p id="booking-count"></p><p id="time-zone"></p><a href="/board" id="board-link" hidden>Board sample</a></footer>
+      <footer class="diary-foot"><p id="booking-count"></p><p id="time-zone"></p></footer>
     </section>
     <aside class="assistant" aria-labelledby="assistant-title">
       <header class="assistant-head">
@@ -88,8 +88,9 @@
     </aside>
     <aside id="timeline-panel" class="timeline" aria-labelledby="timeline-title" hidden>
       <div class="timeline-head"><h2 id="timeline-title">Under the hood</h2><button class="icon-button" id="close-timeline" type="button" aria-label="Close Under the hood">×</button></div>
+      <section id="devtools" aria-label="Voice devtools" hidden></section>
       <ol id="timeline"></ol>
-      <h3>Turn latency</h3>
+      <h3 id="latency-title">Turn latency</h3>
       <div id="latency"></div>
     </aside>
   </main>

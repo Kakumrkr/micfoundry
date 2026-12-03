@@ -9,7 +9,8 @@
   "scripts": {
     "build": "tsc -b",
     "demo": "pnpm build && pwsh -NoProfile -File bench/windows.ps1 -SalonDemo",
-    "bench:voice": "pnpm build && node scripts/bench/voice.mjs",
+    "bench:voice": "pnpm build && node scripts/bench/salon-voice.mjs",
+    "voice-check": "pnpm build && node packages/action-server/voice-check.mjs",
     "eval:local": "pnpm build && pwsh -NoProfile -File bench/windows.ps1 -SalonEval",
     "demo:scripted": "pnpm build && node packages/salon-desk/demo/server.mjs",
     "shot": "node scripts/shot/shot.mjs",

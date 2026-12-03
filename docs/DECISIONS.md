@@ -96,3 +96,8 @@ Use Node's WebSocket for Deepgram recognition and fetch for Aura audio. The host
 Run the Apache-2.0 KittenTTS Nano model with eight CPU threads through the existing sherpa-onnx binding. Keep the English lexicon and shorten the quiet lead-in before speaking.
 Kokoro still supplies benchmark input and the offline reference. The board uses short action selections from the same Qwen 9B weights, then renders verified results in app code. The full tool loop handles other requests and the salon.
 The owner accepted one acoustic recording for S17. The timing report records the seven observed pairs, and the 20-turn browser run supplies the gate percentiles.
+
+## 2026-12-02 — Keep session capture opt-in and replay it through the host
+
+Keep transcripts, model replies and host results in a per-session inspector that the host explicitly enables. Ordinary traces continue to carry timings and identifiers.
+Use a versioned JSON download for both the browser packet playback and tests that replay model replies against a fresh SQLite diary and journal. No new dependencies.

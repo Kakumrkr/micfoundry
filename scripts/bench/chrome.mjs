@@ -80,6 +80,7 @@ export async function openChrome(url, executable = browserPath(), { prepare, rea
     executable,
     [
       "--headless",
+      "--mute-audio",
       "--disable-dev-shm-usage",
       "--disable-extensions",
       "--no-first-run",
@@ -267,29 +268,4 @@ export function click(page, selector) {
     (target) => document.querySelector(target).click(),
     selector,
   );
-}
-
-export function sampleState(page) {
-  return page.evaluate(() => {
-    const text = (selector) => document.querySelector(selector).textContent;
-    const { firstAudio, released, clipEnd } = window.voiceBench;
-    return {
-      status: text("#status"),
-      reply: text("#assistant-caption"),
-      view: document.querySelector("[data-view][aria-pressed=true]").dataset
-        .view,
-      board: text("#board"),
-      decision: text("#decision-result"),
-      card: document.querySelector("#confirmation").hidden
-        ? null
-        : {
-            name: text("#confirmation p"),
-            input: JSON.parse(text("#confirmation pre")),
-          },
-      clipEndToBrowserAudioMs:
-        firstAudio == null ? null : Math.round((firstAudio - clipEnd) * 1000),
-      releaseToBrowserAudioMs:
-        firstAudio == null ? null : Math.round((firstAudio - released) * 1000),
-    };
-  });
 }

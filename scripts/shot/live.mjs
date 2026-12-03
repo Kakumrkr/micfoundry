@@ -21,9 +21,7 @@ let page;
 try {
   await waitFor(() => { demo.check(); return url; }, "local salon demo", 180_000);
   const response = await fetch(new URL("board", url), { redirect: "manual" });
-  assert.equal(response.status, 302);
-  const board = await fetch(response.headers.get("location"));
-  assert.ok(board.ok && (await board.text()).includes("Sample board"));
+  assert.equal(response.status, 404);
   page = await openChrome(url, undefined, {
     prepare: ({ call }) => call("Emulation.setDeviceMetricsOverride", {
       width: 1440, height: 900, deviceScaleFactor: 1, mobile: false,

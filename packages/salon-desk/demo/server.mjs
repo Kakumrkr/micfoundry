@@ -16,7 +16,7 @@ const staticFiles = new Map([
 ]);
 for (const name of ["app", "calendar", "assistant", "audio", "prompts"])
   staticFiles.set(`/salon/${name}.js`, [`./${name}.js`, "text/javascript"]);
-for (const name of ["index", "client", "connection", "confirmation-card", "livekit", "protocol", "replay"])
+for (const name of ["index", "client", "connection", "confirmation-card", "devtools", "livekit", "protocol", "replay"])
   staticFiles.set(`/sdk/${name}.js`, [`../../browser-sdk/dist/${name}.js`, "text/javascript"]);
 for (const name of ["which-priya", "move", "jordan", "role", "tenant", "note"])
   staticFiles.set(`/salon/clips/${name}.wav`, [`./clips/${name}.wav`, "audio/wav"]);
@@ -35,7 +35,7 @@ async function body(req) {
   return Buffer.concat(parts);
 }
 
-export function startSalonDesk({ port = 7870, live, board } = {}) {
+export function startSalonDesk({ port = 7870, live, devtools = false } = {}) {
   const sessions = new Map();
   const ttl = 30 * 60_000;
   const mode = live ? "live" : "scripted";
@@ -64,8 +64,7 @@ export function startSalonDesk({ port = 7870, live, board } = {}) {
           const content = await readFile(new URL(source, import.meta.url));
           return res.writeHead(200, { "content-type": mime }).end(content);
         }
-        if (path === "/salon/config") return json(res, 200, { mode, board: Boolean(board) });
-        if (path === "/board" && board) return res.writeHead(302, { location: board }).end();
+        if (path === "/salon/config") return json(res, 200, { mode, devtools });
       }
       if (!path.startsWith("/salon/")) return res.writeHead(404).end();
       if (req.method === "POST" && req.headers.origin !== origin) return res.writeHead(403).end();
@@ -76,7 +75,7 @@ export function startSalonDesk({ port = 7870, live, board } = {}) {
           return json(res, 400, { message: "Choose a salon and an available role." });
         if (sessions.size >= 32) return json(res, 503, { message: "Too many open practice sessions." });
         const key = randomBytes(24).toString("hex");
-        const session = createSession({ tenantId, role, live });
+        const session = createSession({ tenantId, role, live, devtools });
         const timer = setTimeout(() => closeSession(key), ttl);
         timer.unref();
         sessions.set(key, { session, timer });
@@ -86,6 +85,8 @@ export function startSalonDesk({ port = 7870, live, board } = {}) {
       const session = sessions.get(key)?.session;
       if (!session) return json(res, 401, { message: "Your practice session has ended." });
       if (req.method === "GET" && path === "/salon/telemetry") return json(res, 200, session.telemetry());
+      if (req.method === "GET" && path === "/salon/devtools")
+        return session.devtools ? json(res, 200, session.devtools()) : res.writeHead(404).end();
       if (req.method !== "POST") return res.writeHead(405).end();
       if (path === "/salon/close") {
         closeSession(key);
@@ -102,7 +103,7 @@ export function startSalonDesk({ port = 7870, live, board } = {}) {
       if (path === "/salon/turn" && mode === "scripted") {
         const packet = readBrowserPacket(await body(req));
         if (packet?.type !== "typed") return res.writeHead(400).end();
-        return json(res, 200, await session.scripted(packet.text, packet.id));
+        return json(res, 200, await session.scripted(packet.text, packet.id, packet.screen));
       }
       if (path === "/salon/decision") {
         const command = JSON.parse(await body(req));
@@ -125,6 +126,6 @@ export function startSalonDesk({ port = 7870, live, board } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.SALON_PORT ?? 7870);
-  const server = startSalonDesk({ port });
+  const server = startSalonDesk({ port, devtools: process.argv.includes("--devtools") });
   server.on("listening", () => console.log(`Open http://127.0.0.1:${server.address().port}/`));
 }

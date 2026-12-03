@@ -1,7 +1,7 @@
 # Declare and run host actions
 
 Use `defineActions` in the host backend to declare the tasks a model can propose.
-Each action has a unique name, a description, an input schema and an effect.
+Each action has a unique name, a description, an input schema and an effect. Run `checkManifest(manifest, handlers)` to inspect model arguments and write safeguards. The workspace command `pnpm voice-check <module>` also runs the route checks. [Command and module format](../../README.md#check-actions-and-replay-scenarios)
 
 ```ts
 import { defineActions } from "@voice-toolkit/action-server";

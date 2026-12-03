@@ -38,7 +38,7 @@ const leave = await joinVoiceRoom({
 });
 ```
 
-The speech adapter declares its training and retention policy and supplies `transcribe` and `synthesize`. The worker receives mono 16 kHz PCM. `synthesize(text, signal)` yields mono 24 kHz `Int16Array` chunks through an async iterable. The worker sends each chunk as it arrives. Typed and spoken turns share the same tool loop, captions and playback. The worker speaks the host's exact read-back and the browser submits decisions to the authenticated host. [Local wiring](demo/server.mjs)
+The speech adapter declares its training and retention policy and supplies `transcribe` and `synthesize`. The worker receives mono 16 kHz PCM. `synthesize(text, signal)` yields mono 24 kHz `Int16Array` chunks through an async iterable. The worker sends each chunk as it arrives. Typed and spoken turns share the same tool loop, captions and playback. The worker speaks the host's exact read-back and the browser submits decisions to the authenticated host. [Local wiring](../salon-desk/demo/live.mjs)
 
 Each room has one conversation in memory. A disconnect or `leave()` clears it. The room keeps the latest offered choices and pending proposal when it drops older turns to fit the prompt. The default budget is 6,000 tokens for local rooms. Use `budgetTokens: hostedConversationBudget` for the 2,500-token hosted budget. A trace reports prompt tokens for each model request, using the provider count when available and a character-based estimate otherwise.
 

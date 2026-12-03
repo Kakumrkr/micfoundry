@@ -143,3 +143,5 @@ export function defineActions(declarations: readonly ActionDeclaration[]) {
 export * from "./server.js";
 export * from "./names.js";
 export * from "./date-time.js";
+export * from "./manifest-check.js";
+export * from "./safety-checks.js";

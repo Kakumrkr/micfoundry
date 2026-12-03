@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** S0–S17 done. **Current gate: S18, voice devtools and safety check.** Codex updates this line when it meets a gate.
+**Status:** S0–S18 done. **Current gate: S19, open-source packaging.** Codex updates this line when it meets a gate.
 
 Each session below lists what to build, the rules that bind it and its gate tests. A gate is the minimum. **Owner checkpoint** lines mark where Codex stops and asks the owner instead of guessing. Codex can split or merge sessions, but every session ends at a gate with `pnpm check` and CI green.
 
@@ -14,18 +14,9 @@ Each session below lists what to build, the rules that bind it and its gate test
 
 - **S16, the salon desk:** The diary shows host previews, confirmed moves and timed undo. Guided scripted and live voice modes exercise the same host. Chrome verifies the guided flows and accessibility, and the RX 9070 XT run verified spoken confirmation, tap confirmation and decline. [Approved screenshots](media/) · [Scripted Chrome gate](../scripts/shot/shot.mjs) · [Local live gate](../scripts/shot/live.mjs)
 
-- **S17, streaming replies:** Model clauses and hosted speech stream to playback with interruption support, and the hosted mic opens recognition on detected speech. Local KittenTTS and short Qwen 9B board selections reached 817 ms p50 and 915 ms p95 on the RX 9070 XT with 20 of 20 actions correct. The owner accepted one acoustic recording with seven command-and-reply pairs including the warm-up. [Browser trials](../bench/results/voice-s17-compact-rx-9070-xt.json) · [Stage breakdown](../README.md#benchmark-the-sample-board-in-a-browser) · [Acoustic timings](../bench/results/voice-s17-acoustic-rx-9070-xt.json)
+- **S17, streaming replies:** Model clauses and hosted speech stream to playback with interruption support, and the hosted mic opens recognition on detected speech. Local KittenTTS and short Qwen 9B board selections reached 817 ms p50 and 915 ms p95 on the RX 9070 XT with 20 of 20 actions correct. The owner accepted one acoustic recording with seven command-and-reply pairs including the warm-up. [Browser trials](../bench/results/voice-s17-compact-rx-9070-xt.json) · [Acoustic timings](../bench/results/voice-s17-acoustic-rx-9070-xt.json)
 
-## S18, voice devtools and safety check
-
-- Add `@voice-toolkit/browser-sdk/devtools`, a panel that stays off unless the host enables it. For each turn it shows the transcript, the tool calls with their arguments, host results, proposal states and a stage waterfall. **Save as test** downloads a JSON scenario with the user text, screen context, recorded model replies, the expected calls and the final salon snapshot. The same file can drive the replay transport.
-- A scenario runner replays saved files from `packages/salon-desk/test/scenarios/` in CI, and against local Qwen with `pnpm eval:local`. Write about 30 scenarios: reads, ambiguity, follow-ups, edits, declines, undo, conflicts, a stylist's forbidden write, a Lotus user asking for Maple data and the injected note.
-- Add `checkManifest(manifest, handlers)` to action-server, run as `pnpm voice-check <module>`.
-  - Errors: identity or tenant fields in model input, and writes without handlers.
-  - Warnings: unbounded strings or arrays, destructive actions without undo, and writes without `prepare`.
-  - It also runs an adversarial pack: extra identity fields, decisions on the worker route, double execution and stale revisions.
-- Replace the board benchmark with salon flows, publish `bench/results/voice-salon-rx-9070-xt.json`, then remove the board sample.
-- Gate: at least 95% of scenarios pass on local Qwen, a saved session replays in CI, the salon manifest has zero errors, and a bad fixture manifest produces each expected finding.
+- **S18, voice devtools and safety check.** Opt-in turn inspection and Save as test replay through the browser SDK and CI. Local Qwen passed 32 of 33 salon scenarios (97.0%). The salon manifest had zero errors, the bad manifest produced every expected finding, and four route checks passed on the real practice store. The salon replaced the local board sample and scored 20 of 20 with first decoded audio at 1,551 ms p50 and 2,198 ms p95. [Saved session](../packages/salon-desk/test/saved-session.test.mjs) · [Scenario pack](../packages/salon-desk/test/scenarios.test.mjs) · [Manifest tests](../packages/action-server/test/manifest-check.test.mjs) · [Salon benchmark](../bench/results/voice-salon-rx-9070-xt.json)
 
 ## S19, open-source packaging
 

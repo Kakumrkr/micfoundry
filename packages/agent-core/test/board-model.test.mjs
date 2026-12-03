@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createBoardTurnModel } from "../demo/board-model.mjs";
+import { createBoardTurnModel } from "../test-support/board-model.mjs";
 import { createDemoHost, uiTools } from "../demo/host.mjs";
 import { runTextTurn } from "../dist/index.js";
 import replies from "./board-model-replies.json" with { type: "json" };

@@ -62,6 +62,23 @@ export async function flow(page, shot) {
   for (const label of ["Heard", "Records resolved", "Proposal created", "Waiting for your yes", "Executed once", "Undo open"])
     assert.ok(timeline.includes(label), label);
   assert.equal(timeline.match(/Executed once/g)?.length, 1);
+  await check(page, "#devtools button:not(:disabled)");
+  await click(page, "#devtools summary");
+  await waitFor(async () => (await text(page, "#devtools details[open]"))?.includes("appointmentId"), "host proposal in devtools");
+  assert.ok((await text(page, "#devtools details[open]")).includes("4 PM"));
+  const download = await page.evaluate(async () => {
+    const click = HTMLAnchorElement.prototype.click;
+    let href;
+    HTMLAnchorElement.prototype.click = function captureDownload() { href = this.href; };
+    try {
+      document.querySelector("#devtools button").click();
+      return href && (await fetch(href)).json();
+    } finally {
+      HTMLAnchorElement.prototype.click = click;
+    }
+  });
+  assert.equal(download.version, 1);
+  assert.equal(download.snapshot.appointments.find(({ id }) => id === "a05").startsAt, "2026-12-07T21:00:00.000Z");
   await shot("timeline");
   await click(page, "#close-timeline");
   await waitFor(async () => !(await visible(page, "#confirm")), "completed card controls hidden");

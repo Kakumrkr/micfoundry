@@ -46,7 +46,7 @@ For later sessions, start with the current gate and read the sections it touches
 
 ## What sets it apart
 
-Ranked. Items 1 to 6 are built. Items 7 to 10 are the v2 signature features; 11 and 12 follow.
+Items 1 to 10 are built, including the four v2 signature features. Items 11 and 12 follow.
 
 1. **Safe actions:** each action is read, write or destructive. The runtime, not the model, enforces read-back confirmation, keeps listening while it waits, blocks double execution, tracks status (pending, running, done, failed, unknown) and offers undo.
 2. **Act as the user:** the user's identity, permissions and tenant flow into every action, typed. The tenant never comes from model output.
@@ -56,7 +56,7 @@ Ranked. Items 1 to 6 are built. Items 7 to 10 are the v2 signature features; 11 
 6. **Fast tool turns:** prefetch likely reads, short spoken fillers, and a latency breakdown that includes tool time. v2 speaks replies as they stream.
 7. **Ghost preview:** while the agent reads a change back, the real screen shows it in its new place, marked pending. The host supplies the before and after records; the browser only renders them.
 8. **Spoken history and undo:** “What did you just change?” and “Undo that” read and reverse the signed-in user's own journal entries, under the same confirmation rules.
-9. **Voice devtools:** a browser panel shows each turn's transcript, tool calls, host data and latency waterfall. **Save as test** turns any session into a replayable scenario that CI runs.
+9. **Voice devtools.** Hosts can enable a browser panel that shows each turn's transcript, tool calls, host data and latency waterfall. **Save as test** turns a completed capture into a replayable CI scenario.
 10. **Action safety check:** one command lints a host's action manifest (identity fields in model input, writes without undo, unbounded text) and runs the adversarial scenario pack against it.
 11. **Privacy:** never-train adapters, optional on-device wake word.
 12. **Import:** turn existing MCP tools or OpenAPI routes into actions.
@@ -117,13 +117,15 @@ pnpm demo
 
 The command builds the packages and fetches the pinned local speech, model and media assets the first time. Open the printed Chrome or Edge link and select **Connect microphone**. Hold **Hold to talk** or Space and ask “Move Priya’s 3 PM to 4.” Choose Priya Sharma, check the dashed preview and say yes after the read-back, or tap **Confirm**. While the undo notice is open, tap **Undo** or say “undo that.” Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
 
-Use **Board sample** below the diary to open the original Windows demo. On the board, **Hands-free listening** listens between turns and accepts interruptions during a reply. The board supports “What is the name of this board?”, “Show tomorrow” and a confirmed rename. The launcher uses ports 7870–7871 and 7880–7882.
+The launcher uses ports 7870 and 7880–7882. Set `$env:SALON_DEVTOOLS = '1'` before `pnpm demo` to record live practice turns for inspection in **Under the hood**.
 
 ### Run the scripted salon desk
 
 Run `pnpm demo:scripted` and open the printed link. Choose a **Try saying** prompt to see the practice calendar, hear recorded replies and try confirmation or undo. **Under the hood** shows events from the signed-in host and measured stages from the worker. **Reset** starts with fresh bookings and conversation state. Scripted mode needs no microphone, provider keys or model downloads.
 
-Build with `pnpm build` and run `pnpm shot` to capture both themes and viewport sizes under `.notes/shots/s16/`. Use `pnpm shot --check` to exercise the suggested flows and verify console errors, accessible names, contrast, keyboard operation and reduced motion. On the RX 9070 XT PC, run `node scripts/shot/live.mjs` after building to verify spoken confirmation, tap confirmation and decline with synthetic audio.
+Run `pnpm demo:scripted --devtools` to add transcripts, tool arguments, host results, proposal states and a per-turn waterfall to **Under the hood**. **Save as test** downloads the completed session with screen context, model replies, expected calls and the final practice diary. The host keeps capture in memory for the page session. Enable capture only in a session whose records you can export.
+
+Build with `pnpm build` and run `pnpm shot` to capture both themes and viewport sizes under `.notes/shots/s18/`. Use `pnpm shot --check` to exercise the suggested flows and verify console errors, accessible names, contrast, keyboard operation and reduced motion. On the RX 9070 XT PC, run `node scripts/shot/live.mjs` after building to verify spoken confirmation, tap confirmation and decline with synthetic audio.
 
 ### Deploy the hosted demo
 
@@ -142,24 +144,23 @@ Watch the local sample read the board, switch views, and handle both confirmatio
 
 Start with one read-only action after your local models or hosted providers are ready. The packages are private workspace packages. Add your app to this checkout's [pnpm workspace](pnpm-workspace.yaml) and use `workspace:*` for the toolkit packages.
 
-1. Run [the local sample](#run-the-sample-app-on-windows). Say “What is the name of this board?” and “Show tomorrow.” Use the sample as the working template for the three pieces below.
-2. **Backend.** Copy the shape of `readBoard`, replace its handler with an existing query, and pass your authenticated user to that query. Supply current permissions and a private, durable journal directory to `createActionServer`. Mount its `handle` route in your backend. [Host guide](packages/action-server/README.md#mount-in-the-host-backend) · [Sample host](packages/agent-core/demo/host.mjs)
-3. **Worker.** Give the browser and worker separate short-lived LiveKit credentials for the same private room. Bind the expected listener, filtered host tools and signed host requests to the same authenticated session. Start `joinVoiceRoom` with your speech and model adapters. [Worker guide](packages/agent-core/README.md#add-voice-and-screen-actions) · [Local worker](packages/agent-core/demo/server.mjs)
-4. **Browser.** Add Connect, Hold to talk, an audio container and captions. Fetch the room credentials from your backend in `getCredentials` and wire `createVoiceClient` to the controls. Ask for your read and check that the caption and audio reflect the signed-in user's records. [Browser and React guide](packages/browser-sdk/README.md) · [Sample client](packages/browser-sdk/demo/client.js)
+1. Run [the local sample](#run-the-sample-app-on-windows). Ask “What time is Priya Sharma's haircut today?” Use the salon as the working template for the three pieces below.
+2. **Backend.** Copy the shape of `listAppointments`, replace its handler with an existing query, and pass your authenticated user to that query. Supply current permissions and a private, durable journal directory to `createActionServer`. Mount its `handle` route in your backend. [Host guide](packages/action-server/README.md#mount-in-the-host-backend) · [Salon host](packages/salon-desk/src/host.ts)
+3. **Worker.** Give the browser and worker separate short-lived LiveKit credentials for the same private room. Bind the expected listener, filtered host tools and signed host requests to the same authenticated session. Start `joinVoiceRoom` with your speech and model adapters. [Worker guide](packages/agent-core/README.md#add-voice-and-screen-actions) · [Local worker](packages/salon-desk/demo/live.mjs)
+4. **Browser.** Add Connect, Hold to talk, an audio container and captions. Fetch the room credentials from your backend in `getCredentials` and wire `createVoiceClient` to the controls. Ask for your read and check that the caption and audio reflect the signed-in user's records. [Browser and React guide](packages/browser-sdk/README.md) · [Salon client](packages/salon-desk/demo/app.js)
 5. **First write.** Add a write action with a strict input schema. Mount `handleUser` behind your trusted, authenticated, CSRF-protected interaction route and send card decisions there. Check that the record stays unchanged while the card is pending, then confirm and retry the same decision. [Confirmation contract](packages/action-server/README.md#mount-in-the-host-backend)
 
-### Benchmark the sample board in a browser
+### Check actions and replay scenarios
 
-On the Windows benchmark PC, install Node 24, pinned pnpm, PowerShell 7 and Chrome or Edge. After the workspace install, run `pnpm bench:voice` from the root with the sample ports free. The launcher prepares any missing assets. Use `pnpm bench:voice --rounds 1` for a smoke run or `--browser "C:\path\to\chrome.exe"` to pick a browser. The report is written to `.notes/bench/voice-results.json`. [Published browser trials](bench/results/voice-rx-9070-xt.json)
+Run `pnpm voice-check packages/salon-desk/demo/voice-check.mjs` to lint the salon manifest and exercise extra identity fields, worker-only routes, duplicate decisions and stale revisions. Your own module can export `manifest` and `handlers`, or an `openVoiceCheck()` factory. The route tests use a disposable fixture. The salon factory supplies its real practice store and handlers. Errors or failed route checks produce a nonzero exit status.
 
-An isolated browser feeds synthetic speech into the sample's microphone track. After one warm-up, five rounds test an exact board read, a browser view switch, a confirmed rename and a declined rename. A turn scores only if the model called the expected tool with the expected fields and the visible board and card outcomes match. The command exits unsuccessfully for incorrect actions or missing reply audio and still writes the trial results when the rounds complete.
+Copy a downloaded practice session into `packages/salon-desk/test/scenarios/` and run `pnpm check`. CI replays its model replies against a fresh authenticated salon and compares the calls and final diary. Pass the same JSON to `createReplayTransport` to play back the captured turn packets. On the RX 9070 XT PC, `pnpm eval:local` runs the scenario pack with live Qwen. Qwen passed 32 of 33 scenarios. The remaining miss was the Wednesday day-off lookup. [Scenario tests](packages/salon-desk/test/scenarios.test.mjs)
 
-The browser times each clip end and button release to the first decoded reply audio on the incoming WebRTC track. Worker traces time endpoint handling, speech recognition, model work, tools and synthesis. Percentiles use nearest rank. The clip-end metric includes push-to-talk release delay and WebRTC to the decoder. Physical mic, speaker output, echo and hands-free latency are separate measurements.
+### Benchmark the salon desk in a browser
 
-The RX 9070 XT matched all 20 actions and decoded audio on every turn at **817 ms p50 and 915 ms p95**, passing the browser targets of 1.0 s and 1.5 s. The local board asks the pinned Qwen 9B model for one short action when the command stands on its own, and the board speaks a successful read or view change from the tool result. Follow-ups and compound requests can use the full tool loop. The report includes the model file's SHA-256. [Current trials](bench/results/voice-s17-compact-rx-9070-xt.json) · [Earlier KittenTTS trials](bench/results/voice-s17-kitten-rx-9070-xt.json) · [Kokoro trials](bench/results/voice-s17-rx-9070-xt.json)
+On the Windows benchmark PC with Node 24, pinned pnpm, PowerShell 7 and Chrome or Edge, run `pnpm bench:voice`. Use `--rounds 1` for a smoke run or `--browser "C:\path\to\chrome.exe"` to select the browser. The command writes `.notes/bench/voice-salon-results.json`.
 
-Current stage timings in milliseconds (p50 / p95) were 150 / 151 for endpoint wait, 34 / 40 for Whisper, 79 / 85 for the first model token, 169 / 188 for total model work, 3 / 10 for host and UI tools, and 166 / 176 for the first synthesis chunk. The worker queued first audio at 501 / 555 after its speech-end mark. The browser decoded it at 640 / 709 after button release. Stages can overlap.
-Run `node scripts/bench/kokoro.mjs` after the demo assets are installed to time Kokoro by thread count and phrase length. The live demo streams model clauses starting at punctuation after three words. It speaks the host's complete confirmation read-back with a shorter lead-in. [Kokoro tuning](bench/results/kokoro-s17-rx-9070-xt.json) · [Synthesis comparison](bench/results/reply-tts-s17-rx-9070-xt.json)
+An isolated browser feeds synthetic speech into its microphone track. After one warm-up, five rounds check an appointment read, the two-Priya clarification, a confirmed move and a declined cancellation. The browser records the first decoded reply from both clip end and button release. The report includes nearest-rank percentiles, stage timings and the model hash. The salon matched all 20 actions and decoded audio on every turn at **1,551 ms p50 and 2,198 ms p95** from clip end. [Salon trials](bench/results/voice-salon-rx-9070-xt.json)
 
 ### Reproduce the local benchmark
 
@@ -173,15 +174,13 @@ The first run downloads about 6.5 GB of model and runtime assets, verifies their
 
 Each recognizer gets one uncounted warm-up turn, then five rounds of the same four synthetic staff requests. The runner alternates engine order, streams 160 ms chunks to Nemotron at playback speed and gives Whisper the complete clip at its known end. It times the final transcript from that boundary, Qwen's first visible text and complete reply over loopback, and Kokoro's first returned audio chunk. The combined time includes waiting for Qwen’s complete reply before starting synthesis. Real microphone endpoint detection, app actions, WebRTC and speaker playback are future measurements. The p95 is the 19th fastest of 20 trials per recognizer.
 
-### Check hands-free audio with a physical microphone and speakers
+### Earlier board benchmarks
 
-Run the local sample with the microphone and speakers selected in Windows. Turn on hands-free listening and keep the tab visible. At normal speaker volume, ask for the board name, listen to the full reply, then stay quiet for five seconds. The reply should cause no extra listening turn or response. Ask to rename the board to Reception. During the spoken read-back, say “Show tomorrow.” The old reply should stop, Tomorrow should open and the board name should stay unchanged. If the reply is too short, try the label North Reception and Appointment Scheduling. Check the launcher's traces for a completed read and an interrupted rename with `reply-first-audio` followed by `interrupted`.
-
-For latency, use a phone or another recorder beside the test position to capture both your voice and the speaker output for the sample commands. After one warm-up, run five rounds of the four [browser benchmark](#benchmark-the-sample-board-in-a-browser) scenarios in hands-free mode. Measure the last audible part of each command to the first audible output from the assistant on that same recording. Mark fillers and time the substantive reply separately. Report failed turns, the audio devices and volume, and the 10th and 19th ordered times when all 20 turns have audio. Keep the recording local and retain only timing and outcome data. For S17, the owner accepted one acoustic recording and the results report per-turn estimates. [Acoustic timings](bench/results/voice-s17-acoustic-rx-9070-xt.json)
+The S17 board browser benchmark scored 20 of 20 and reached 817 ms p50 and 915 ms p95. The owner also accepted a hands-free acoustic recording with seven command-and-reply pairs including warm-up. The local launcher and benchmark now use the salon. The hosted board is scheduled to migrate to the salon in S20. [Board browser trials](bench/results/voice-s17-compact-rx-9070-xt.json) · [Acoustic timings](bench/results/voice-s17-acoustic-rx-9070-xt.json)
 
 ## Speed targets
 
-Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5 s at p95. CI checks the published benchmark statistics against the raw trials and exercises deterministic action scenarios. The GPU browser benchmark runs locally and passed the S17 gate of 1.0 s p50 and 1.5 s p95. The 800 ms median remains a project goal.
+Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5 s at p95. The salon browser timings exceed both targets. CI recomputes published statistics from raw trials and exercises recorded action scenarios. GPU benchmarks and local Qwen runs stay on the owner's PC.
 
 ## Sample app: salon desk
 
@@ -208,11 +207,11 @@ The repo holds code, tests and a few short docs. Everything else stays out.
 
 The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and owner checkpoints, and its status line names the current gate. Codex can split or merge sessions, but each one ends at its gate. Repository skills in `.agents/skills/` give Codex its session-close and UI review procedures.
 
-**Done, S0–S17.** Repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, public benchmark, salon practice data, appointment actions, conversation memory, spoken confirmation with history and undo, scripted and live salon desk, and streaming replies.
+**Done, S0–S18.** Safe actions, voice, browser SDK, hosted demo, salon diary and conversation, spoken confirmation and undo, streaming replies, opt-in devtools, saved scenario replay, manifest safety checks and the salon benchmark.
 
-**Ahead.** S18 voice devtools and safety check · S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
+**Ahead.** S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
 
-**Next gate is S18, voice devtools and safety check.** Save a voice turn as a replayable test, check the salon action manifest and publish a salon benchmark. [S18 contract](docs/ROADMAP.md#s18-voice-devtools-and-safety-check)
+**Next gate is S19, open-source packaging.** The owner chooses the name, npm scope and license before package changes begin. [S19 contract](docs/ROADMAP.md#s19-open-source-packaging)
 
 Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
 
@@ -221,9 +220,6 @@ Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max f
 - Project and package names.
 - Seed contents, the demo clock and how history is trimmed to its budget.
 - How yes, no and edits are recognized in speech, and how a spoken yes reaches the host as the user's decision.
-- The ghost preview format and the devtools layout.
-- Scenario and saved-test file formats.
-- What the manifest safety check flags and how it reports.
 - How the hosted demo meters free quotas per session.
 
 ## Risks

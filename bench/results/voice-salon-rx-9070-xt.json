@@ -1,0 +1,1473 @@
+{
+  "capturedAt": "2026-12-03T03:07:19.980Z",
+  "runtime": {
+    "model": "Qwen3.5-9B-Q4_K_M",
+    "modelSha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+    "driver": "32.0.32029.2010",
+    "gpu": "AMD Radeon RX 9070 XT",
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "windows": "10.0.26200",
+    "node": "v24.22.3",
+    "browser": "Chrome/158.0.8127.89",
+    "replyTts": {
+      "model": "kitten-nano-en-v0_8-fp32",
+      "threads": 8
+    }
+  },
+  "protocol": {
+    "rounds": 5,
+    "warmupTurns": 1,
+    "sampleRate": 24000,
+    "speakerId": 0,
+    "mode": "push-to-talk",
+    "fixtures": [
+      {
+        "id": "read",
+        "samples": 61379,
+        "pcmSha256": "ced9bfdd4e3f381c3e7a5016f6134331feffd5597b728629cf13ab1fbe8e4130"
+      },
+      {
+        "id": "which-priya",
+        "samples": 102107,
+        "pcmSha256": "98b7cfcafebebc404d3c5e333a7737c3a6657bc529f04d52ba9650457f8e5e5b"
+      },
+      {
+        "id": "move-confirmed",
+        "samples": 24380,
+        "pcmSha256": "40cbed9a3b2dd3b16d55bae621b95139fbd8ba4d7d31e616a7311763b062b39f"
+      },
+      {
+        "id": "cancel-declined",
+        "samples": 100873,
+        "pcmSha256": "0259b8f75cfc15d08fc0ec7bda64f25e9f7af43f2a3bcd2db763994dcc6687d0"
+      }
+    ]
+  },
+  "summary": {
+    "turns": 20,
+    "correctActions": 20,
+    "completedAudioTurns": 20,
+    "clipEndToBrowserAudioMs": {
+      "count": 20,
+      "p50": 1551,
+      "p95": 2198
+    },
+    "releaseToBrowserAudioMs": {
+      "count": 20,
+      "p50": 1360,
+      "p95": 2043
+    },
+    "endpointWaitMs": {
+      "count": 20,
+      "p50": 150,
+      "p95": 151
+    },
+    "sttMs": {
+      "count": 20,
+      "p50": 36,
+      "p95": 49
+    },
+    "llmFirstTokenMs": {
+      "count": 20,
+      "p50": 188,
+      "p95": 366
+    },
+    "llmWorkMs": {
+      "count": 20,
+      "p50": 739,
+      "p95": 1189
+    },
+    "toolWorkMs": {
+      "count": 20,
+      "p50": 32,
+      "p95": 49
+    },
+    "ttsFirstAudioMs": {
+      "count": 20,
+      "p50": 221,
+      "p95": 286
+    },
+    "workerReplyAudioMs": {
+      "count": 20,
+      "p50": 1210,
+      "p95": 1687
+    }
+  },
+  "rows": [
+    {
+      "round": 1,
+      "fixture": "read",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1481,
+        "releaseToBrowserAudioMs": 1307
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 185,
+            "durationMs": 35
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 311,
+            "durationMs": 124
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 688,
+            "durationMs": 501,
+            "promptTokens": 1811
+          },
+          {
+            "stage": "tool",
+            "atMs": 722,
+            "durationMs": 34
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 807,
+            "durationMs": 85
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 955,
+            "durationMs": 233,
+            "promptTokens": 1901
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1164,
+            "durationMs": 209
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1165
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 4505
+          }
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "fixture": "which-priya",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1395,
+        "releaseToBrowserAudioMs": 1232
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 200,
+            "durationMs": 49
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 387,
+            "durationMs": 187
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 830,
+            "durationMs": 630,
+            "promptTokens": 1818
+          },
+          {
+            "stage": "tool",
+            "atMs": 865,
+            "durationMs": 35
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 865,
+            "durationMs": 0,
+            "promptTokens": 1697
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1057,
+            "durationMs": 191
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1058
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 3899
+          }
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "fixture": "move-confirmed",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1567,
+        "releaseToBrowserAudioMs": 1381
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true,
+        "decision": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 174,
+            "durationMs": 23
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 612,
+            "durationMs": 438
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 979,
+            "durationMs": 804,
+            "promptTokens": 2054
+          },
+          {
+            "stage": "tool",
+            "atMs": 988,
+            "durationMs": 9
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1274,
+            "durationMs": 286
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1276
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 6415
+          }
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "fixture": "cancel-declined",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1980,
+        "releaseToBrowserAudioMs": 1819
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true,
+        "decision": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 196,
+            "durationMs": 45
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 485,
+            "durationMs": 288
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 996,
+            "durationMs": 799,
+            "promptTokens": 1818
+          },
+          {
+            "stage": "tool",
+            "atMs": 1032,
+            "durationMs": 36
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 1185,
+            "durationMs": 153
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 1422,
+            "durationMs": 390,
+            "promptTokens": 1921
+          },
+          {
+            "stage": "tool",
+            "atMs": 1429,
+            "durationMs": 7
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1669,
+            "durationMs": 240
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1670
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 5950
+          }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "fixture": "read",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1551,
+        "releaseToBrowserAudioMs": 1360
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 152
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 187,
+            "durationMs": 35
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 372,
+            "durationMs": 185
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 749,
+            "durationMs": 562,
+            "promptTokens": 1811
+          },
+          {
+            "stage": "tool",
+            "atMs": 783,
+            "durationMs": 34
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 865,
+            "durationMs": 82
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 1012,
+            "durationMs": 229,
+            "promptTokens": 1901
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1210,
+            "durationMs": 197
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1210
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 4551
+          }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "fixture": "which-priya",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1347,
+        "releaseToBrowserAudioMs": 1184
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 149
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 197,
+            "durationMs": 47
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 382,
+            "durationMs": 185
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 823,
+            "durationMs": 626,
+            "promptTokens": 1818
+          },
+          {
+            "stage": "tool",
+            "atMs": 855,
+            "durationMs": 32
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 855,
+            "durationMs": 0,
+            "promptTokens": 1697
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1036,
+            "durationMs": 181
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1037
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 3877
+          }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "fixture": "move-confirmed",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1556,
+        "releaseToBrowserAudioMs": 1371
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true,
+        "decision": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 173,
+            "durationMs": 23
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 527,
+            "durationMs": 353
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 896,
+            "durationMs": 722,
+            "promptTokens": 2054
+          },
+          {
+            "stage": "tool",
+            "atMs": 903,
+            "durationMs": 7
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1181,
+            "durationMs": 277
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1183
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 6323
+          }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "fixture": "cancel-declined",
+      "observed": {
+        "clipEndToBrowserAudioMs": 2209,
+        "releaseToBrowserAudioMs": 2053
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true,
+        "decision": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 195,
+            "durationMs": 44
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 482,
+            "durationMs": 287
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 992,
+            "durationMs": 796,
+            "promptTokens": 1818
+          },
+          {
+            "stage": "tool",
+            "atMs": 1033,
+            "durationMs": 42
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 1187,
+            "durationMs": 153
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 1424,
+            "durationMs": 390,
+            "promptTokens": 1921
+          },
+          {
+            "stage": "tool",
+            "atMs": 1431,
+            "durationMs": 7
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1678,
+            "durationMs": 246
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1678
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 5978
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "fixture": "read",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1609,
+        "releaseToBrowserAudioMs": 1419
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 186,
+            "durationMs": 35
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 374,
+            "durationMs": 188
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 751,
+            "durationMs": 565,
+            "promptTokens": 1811
+          },
+          {
+            "stage": "tool",
+            "atMs": 784,
+            "durationMs": 32
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 866,
+            "durationMs": 82
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 1013,
+            "durationMs": 229,
+            "promptTokens": 1901
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1235,
+            "durationMs": 221
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1235
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 4575
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "fixture": "which-priya",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1374,
+        "releaseToBrowserAudioMs": 1200
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 197,
+            "durationMs": 47
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 383,
+            "durationMs": 186
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 823,
+            "durationMs": 626,
+            "promptTokens": 1818
+          },
+          {
+            "stage": "tool",
+            "atMs": 856,
+            "durationMs": 32
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 856,
+            "durationMs": 0,
+            "promptTokens": 1697
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1031,
+            "durationMs": 175
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1031
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 3870
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "fixture": "move-confirmed",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1487,
+        "releaseToBrowserAudioMs": 1280
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true,
+        "decision": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 174,
+            "durationMs": 24
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 529,
+            "durationMs": 355
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 899,
+            "durationMs": 724,
+            "promptTokens": 2054
+          },
+          {
+            "stage": "tool",
+            "atMs": 906,
+            "durationMs": 7
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1188,
+            "durationMs": 282
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1190
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 6331
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "fixture": "cancel-declined",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1990,
+        "releaseToBrowserAudioMs": 1840
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true,
+        "decision": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 196,
+            "durationMs": 46
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 486,
+            "durationMs": 289
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 997,
+            "durationMs": 800,
+            "promptTokens": 1818
+          },
+          {
+            "stage": "tool",
+            "atMs": 1032,
+            "durationMs": 35
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 1185,
+            "durationMs": 152
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 1421,
+            "durationMs": 389,
+            "promptTokens": 1921
+          },
+          {
+            "stage": "tool",
+            "atMs": 1428,
+            "durationMs": 7
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1686,
+            "durationMs": 256
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1687
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 5967
+          }
+        ]
+      }
+    },
+    {
+      "round": 4,
+      "fixture": "read",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1561,
+        "releaseToBrowserAudioMs": 1365
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 187,
+            "durationMs": 36
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 374,
+            "durationMs": 186
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 750,
+            "durationMs": 563,
+            "promptTokens": 1811
+          },
+          {
+            "stage": "tool",
+            "atMs": 784,
+            "durationMs": 33
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 870,
+            "durationMs": 86
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 1018,
+            "durationMs": 234,
+            "promptTokens": 1901
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1221,
+            "durationMs": 203
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1221
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 4563
+          }
+        ]
+      }
+    },
+    {
+      "round": 4,
+      "fixture": "which-priya",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1315,
+        "releaseToBrowserAudioMs": 1152
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 203,
+            "durationMs": 52
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 390,
+            "durationMs": 186
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 830,
+            "durationMs": 626,
+            "promptTokens": 1819
+          },
+          {
+            "stage": "tool",
+            "atMs": 862,
+            "durationMs": 33
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 862,
+            "durationMs": 0,
+            "promptTokens": 1697
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1042,
+            "durationMs": 179
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1042
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 3883
+          }
+        ]
+      }
+    },
+    {
+      "round": 4,
+      "fixture": "move-confirmed",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1524,
+        "releaseToBrowserAudioMs": 1339
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true,
+        "decision": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 174,
+            "durationMs": 23
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 540,
+            "durationMs": 366
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 913,
+            "durationMs": 739,
+            "promptTokens": 2055
+          },
+          {
+            "stage": "tool",
+            "atMs": 921,
+            "durationMs": 8
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1209,
+            "durationMs": 288
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1210
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 6350
+          }
+        ]
+      }
+    },
+    {
+      "round": 4,
+      "fixture": "cancel-declined",
+      "observed": {
+        "clipEndToBrowserAudioMs": 2060,
+        "releaseToBrowserAudioMs": 1851
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true,
+        "decision": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 197,
+            "durationMs": 46
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 486,
+            "durationMs": 289
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 997,
+            "durationMs": 800,
+            "promptTokens": 1818
+          },
+          {
+            "stage": "tool",
+            "atMs": 1054,
+            "durationMs": 57
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 1215,
+            "durationMs": 162
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 1455,
+            "durationMs": 401,
+            "promptTokens": 1921
+          },
+          {
+            "stage": "tool",
+            "atMs": 1466,
+            "durationMs": 11
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1711,
+            "durationMs": 244
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1712
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 5992
+          }
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "fixture": "read",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1551,
+        "releaseToBrowserAudioMs": 1360
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 186,
+            "durationMs": 35
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 372,
+            "durationMs": 185
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 747,
+            "durationMs": 561,
+            "promptTokens": 1811
+          },
+          {
+            "stage": "tool",
+            "atMs": 779,
+            "durationMs": 31
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 860,
+            "durationMs": 82
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 1007,
+            "durationMs": 228,
+            "promptTokens": 1901
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1211,
+            "durationMs": 204
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1212
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 4553
+          }
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "fixture": "which-priya",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1384,
+        "releaseToBrowserAudioMs": 1211
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 196,
+            "durationMs": 46
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 384,
+            "durationMs": 187
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 822,
+            "durationMs": 626,
+            "promptTokens": 1818
+          },
+          {
+            "stage": "tool",
+            "atMs": 854,
+            "durationMs": 32
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 854,
+            "durationMs": 0,
+            "promptTokens": 1697
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1039,
+            "durationMs": 184
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1040
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 3880
+          }
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "fixture": "move-confirmed",
+      "observed": {
+        "clipEndToBrowserAudioMs": 1567,
+        "releaseToBrowserAudioMs": 1371
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true,
+        "decision": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 174,
+            "durationMs": 23
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 533,
+            "durationMs": 358
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 904,
+            "durationMs": 729,
+            "promptTokens": 2054
+          },
+          {
+            "stage": "tool",
+            "atMs": 911,
+            "durationMs": 7
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1190,
+            "durationMs": 278
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1190
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 6330
+          }
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "fixture": "cancel-declined",
+      "observed": {
+        "clipEndToBrowserAudioMs": 2198,
+        "releaseToBrowserAudioMs": 2043
+      },
+      "checks": {
+        "action": true,
+        "reply": true,
+        "pending": true,
+        "decision": true
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 198,
+            "durationMs": 48
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 488,
+            "durationMs": 289
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 999,
+            "durationMs": 800,
+            "promptTokens": 1818
+          },
+          {
+            "stage": "tool",
+            "atMs": 1031,
+            "durationMs": 32
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 1183,
+            "durationMs": 152
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 1419,
+            "durationMs": 388,
+            "promptTokens": 1921
+          },
+          {
+            "stage": "tool",
+            "atMs": 1426,
+            "durationMs": 7
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 1670,
+            "durationMs": 243
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 1670
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 5970
+          }
+        ]
+      }
+    }
+  ]
+}

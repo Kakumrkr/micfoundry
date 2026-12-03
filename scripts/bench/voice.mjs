@@ -1,43 +1,9 @@
 import { createHash } from "node:crypto";
-import { writeFileSync } from "node:fs";
-import { cpus, release } from "node:os";
 import { resolve } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
-import { isDeepStrictEqual, parseArgs } from "node:util";
+import { isDeepStrictEqual } from "node:util";
 import { createKokoro } from "../../packages/agent-core/demo/local-speech.mjs";
-import {
-  click,
-  connectSample,
-  launch,
-  openChrome,
-  sampleState,
-  startUtterance,
-  waitFor,
-} from "./chrome.mjs";
 
 const cache = resolve(".notes/bench");
-const fixture = (id, text, name, input) => ({
-  id,
-  text,
-  expectedCall: { name, input },
-});
-const read = fixture("read", "What is the name of this board?", "readBoard", {
-  view: "Today",
-});
-const view = fixture("view", "Show tomorrow.", "showView", {
-  view: "Tomorrow",
-});
-const rename = ["reception", "lobby"].map((label) =>
-  fixture(`confirm-${label}`, `Rename the board to ${label}.`, "renameBoard", {
-    label,
-  }),
-);
-const decline = fixture(
-  "decline",
-  "Rename the board to office.",
-  "renameBoard",
-  { label: "office" },
-);
 
 export async function createClips(fixtures, { lexicon = resolve(cache, "lexicon-en-us.txt") } = {}) {
   const tts = createKokoro({ lexicon });
@@ -58,54 +24,6 @@ export async function createClips(fixtures, { lexicon = resolve(cache, "lexicon-
     });
   }
   return clips;
-}
-
-export function startLocalDemo(benchmark = false) {
-  let url, hardware, replyTts;
-  const traces = [];
-  const calls = [];
-  const processHandle = launch(
-    "pwsh",
-    ["-NoProfile", "-File", "bench/windows.ps1", "-VoiceDemo"],
-    (line) => {
-      if (line.startsWith("Open http://127.0.0.1:7870/#"))
-        url = line.slice(5).trim();
-      if (!line.startsWith("{")) return;
-      try {
-        const record = JSON.parse(line);
-        if (record.turn) traces.push(record);
-        if (record.benchmarkCall) {
-          const { name, input } = record.benchmarkCall;
-          let parsed;
-          try {
-            parsed = JSON.parse(input);
-          } catch {
-            parsed = input;
-          }
-          calls.push({ name, input: parsed });
-        }
-        if (record.benchmarkHardware) hardware = record.benchmarkHardware;
-        if (record.replyTts) replyTts = record.replyTts;
-      } catch {}
-    },
-    { ...process.env, VOICE_TOOLKIT_BENCH: benchmark ? "1" : "0" },
-  );
-  return {
-    ...processHandle,
-    traces,
-    calls,
-    async ready() {
-      await waitFor(
-        () => {
-          processHandle.check();
-          return url;
-        },
-        "local demo to start",
-        240_000,
-      );
-      return { url, hardware, replyTts };
-    },
-  };
 }
 
 export function scoreAction(expected, row) {
@@ -162,7 +80,7 @@ function percentiles(values) {
   return { count: sorted.length, p50: rank(0.5), p95: rank(0.95) };
 }
 
-export function summarize(rows, fixtures) {
+export function summarize(rows, fixtures, score = scoreAction) {
   const expected = new Map(fixtures.map((item) => [item.id, item]));
   const stages = Object.entries(workerMetrics).map(
     ([metric, [stage, key, sum]]) => [
@@ -182,7 +100,7 @@ export function summarize(rows, fixtures) {
   return {
     turns: rows.length,
     correctActions: rows.filter((row) =>
-      scoreAction(expected.get(row.fixture), row),
+      score(expected.get(row.fixture), row),
     ).length,
     completedAudioTurns: rows.filter(
       ({ worker, observed }) =>
@@ -204,135 +122,3 @@ export function passesStreamingGate(summary) {
     summary.completedAudioTurns === 20 && count === 20 &&
     Number.isFinite(p50) && p50 <= 1000 && Number.isFinite(p95) && p95 <= 1500;
 }
-
-async function runTurn(page, demo, expected, clip) {
-  const before = await sampleState(page);
-  const traceIndex = demo.traces.length;
-  const callIndex = demo.calls.length;
-  await startUtterance(page, clip.base64);
-  const { status, stages } = await waitFor(() => {
-    demo.check();
-    return demo.traces[traceIndex];
-  }, `worker trace for ${expected.id}`);
-  await waitFor(async () => {
-    const { status } = await sampleState(page);
-    return status === "Ready" || status === "Turn failed. Try again.";
-  }, `browser turn to finish for ${expected.id}`);
-  const { reply, decision, ...observed } = await sampleState(page);
-  if (expected.id === "read")
-    observed.replyMatchedBoard = reply
-      .toLowerCase()
-      .includes(before.board.toLowerCase());
-  let after = { ...observed, decision };
-  if (
-    expected.expectedCall.name === "renameBoard" &&
-    isDeepStrictEqual(observed.card, expected.expectedCall) &&
-    observed.board === before.board
-  ) {
-    const decision = expected.id === "decline" ? "last" : "first";
-    await click(page, `#confirmation button:${decision}-of-type`);
-    after = await waitFor(async () => {
-      const state = await sampleState(page);
-      return (!state.card || state.decision) && state;
-    }, `host decision for ${expected.id}`);
-  }
-  // Let the browser's audio queue settle before measuring the next turn.
-  await delay(300);
-  return {
-    fixture: expected.id,
-    before: { board: before.board, view: before.view },
-    calls: demo.calls.slice(callIndex),
-    observed,
-    after: { board: after.board, decision: after.decision, card: after.card },
-    worker: { status, stages },
-  };
-}
-
-async function main() {
-  const { values } = parseArgs({
-    options: {
-      rounds: { type: "string", default: "5" },
-      browser: { type: "string" },
-    },
-  });
-  const rounds = Number(values.rounds);
-  if (!Number.isInteger(rounds) || rounds < 1 || rounds > 25)
-    throw new Error("--rounds must be an integer from 1 through 25");
-  if (process.platform !== "win32")
-    throw new Error("The local voice benchmark runs on Windows.");
-  const demo = startLocalDemo(true);
-  let page;
-  try {
-    const { url, hardware, replyTts } = await demo.ready();
-    const fixtures = [read, view, ...rename, decline];
-    const clips = await createClips(fixtures);
-    page = await openChrome(url, values.browser);
-    console.log(`Connected benchmark browser ${page.version}`);
-    await connectSample(page);
-    await runTurn(page, demo, read, clips.get(read.id));
-    const rows = [];
-    for (let round = 1; round <= rounds; round++) {
-      await click(page, '[data-view="Today"]');
-      for (const expected of [
-        read,
-        view,
-        rename[(round - 1) % rename.length],
-        decline,
-      ]) {
-        const row = {
-          round,
-          ...(await runTurn(page, demo, expected, clips.get(expected.id))),
-        };
-        rows.push(row);
-        console.log(
-          `Round ${round} ${expected.id} ${scoreAction(expected, row) ? "pass" : "miss"} ${row.observed.clipEndToBrowserAudioMs ?? "no"} ms`,
-        );
-      }
-    }
-    const summary = summarize(rows, fixtures);
-    const report = {
-      capturedAt: new Date().toISOString(),
-      runtime: {
-        ...hardware,
-        cpu: cpus()[0]?.model.trim(),
-        windows: release(),
-        node: process.version,
-        browser: page.version,
-        replyTts,
-      },
-      protocol: {
-        rounds,
-        warmupTurns: 1,
-        sampleRate: 24_000,
-        speakerId: 0,
-        mode: "push-to-talk",
-        fixtures: fixtures.map((item) => {
-          const { samples, pcmSha256 } = clips.get(item.id);
-          return { ...item, samples, pcmSha256 };
-        }),
-      },
-      summary,
-      rows,
-    };
-    const output = resolve(cache, "voice-results.json");
-    writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`);
-    console.log(summary, output);
-    if (rounds === 5 && !passesStreamingGate(summary)) {
-      console.error("S17 requires 20 correct actions with decoded audio, p50 ≤ 1000 ms and p95 ≤ 1500 ms.");
-      process.exitCode = 1;
-    }
-    if (
-      summary.correctActions !== rows.length ||
-      summary.completedAudioTurns !== rows.length
-    )
-      process.exitCode = 1;
-  } finally {
-    try {
-      page?.close();
-    } finally {
-      demo.close();
-    }
-  }
-}
-
-if (import.meta.main) await main();

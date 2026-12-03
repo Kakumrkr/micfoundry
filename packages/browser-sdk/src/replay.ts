@@ -17,6 +17,7 @@ export interface ReplayExchange {
 
 export type ReplayRecording =
   | readonly ReplayExchange[]
+  | { readonly version: 1; readonly exchanges: readonly ReplayExchange[] }
   | ((packet: BrowserPacket, signal: AbortSignal) => Promise<readonly ReplayFrame[]>);
 
 function correlate(worker: WorkerPacket, recorded: BrowserPacket, live: BrowserPacket): WorkerPacket {
@@ -52,7 +53,11 @@ export function createReplayTransport(recording: ReplayRecording, options: {
       let cursor = 0;
       function framesFor(packet: BrowserPacket) {
         if (typeof recording === "function") return recording(packet, signal);
-        const exchange = recording[cursor];
+        const saved = "exchanges" in recording;
+        if (saved && recording.version !== 1) throw new Error("Unsupported replay recording");
+        if (saved && packet.type === "ready")
+          return [{ atMs: 0, packet: { type: "receipt", id: packet.id, status: "ready" } }] satisfies ReplayFrame[];
+        const exchange = (saved ? recording.exchanges : recording)[cursor];
         if (!exchange || exchange.request.type !== packet.type ||
             (exchange.request.type === "typed" && packet.type === "typed" &&
               exchange.request.text !== packet.text))

@@ -10,10 +10,10 @@ import { inspectPage, reducedMotionIssues } from "./accessibility.mjs";
 import { flow } from "./flow.mjs";
 
 const { values } = parseArgs({ options: { check: { type: "boolean" }, browser: { type: "string" } } });
-const folder = ".notes/shots/s16";
+const folder = ".notes/shots/s18";
 await mkdir(join(folder, "..", "..", "bench"), { recursive: true });
 await mkdir(folder, { recursive: true });
-const server = startSalonDesk({ port: 0 });
+const server = startSalonDesk({ port: 0, devtools: true });
 await once(server, "listening");
 const url = `http://127.0.0.1:${server.address().port}/`;
 const names = [];
@@ -127,7 +127,7 @@ try {
 
   const modules = [
     ...["app", "assistant", "calendar", "audio", "prompts"].map((name) => `packages/salon-desk/demo/${name}.js`),
-    ...["index", "client", "connection", "confirmation-card", "livekit", "protocol", "replay"].map((name) => `packages/browser-sdk/dist/${name}.js`),
+    ...["index", "client", "connection", "confirmation-card", "devtools", "livekit", "protocol", "replay"].map((name) => `packages/browser-sdk/dist/${name}.js`),
   ];
   const bytes = (await Promise.all(modules.map((file) => readFile(file)))).reduce((total, module) => total + gzipSync(module).length, 0);
   assert.ok(bytes < 150_000, `Page JavaScript is ${bytes} bytes gzipped`);

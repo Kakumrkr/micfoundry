@@ -42,6 +42,7 @@
 .comparison-item span { display: block; color: var(--muted); font-size: 10px; }
 #card-actions { display: flex; gap: 6px; }
 #card-instruction { color: var(--muted); }
+.voice-devtools-header button { border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; }
 #suggestions { display: grid; justify-items: start; gap: 5px; margin-top: 6px; }
 #suggestions button { font-size: 11px; min-height: 26px; padding: 4px 8px; border-radius: 20px; text-align: left; }
 #typed { border-top: 1px solid var(--line); padding-top: 10px; }
@@ -58,6 +59,19 @@
 .latency-turn { margin-top: 7px; color: var(--muted); font-size: 11px; }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 5px; margin-top: 4px; color: var(--ink); }
 .stage i { grid-column: 1 / -1; max-width: 100%; height: 2px; border-radius: 2px; background: var(--green); }
+.voice-devtools-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+.timeline .voice-devtools-header h3 { border: 0; padding: 0; }
+#devtools { border-block: 1px solid var(--line); padding-block: 10px; margin-top: 8px; font-size: 12px; }
+.voice-devtools-description, .voice-devtools-content > p { margin: 6px 0; color: var(--muted); }
+#devtools details { border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+#devtools summary { cursor: pointer; font-weight: 650; padding: 8px; overflow-wrap: anywhere; }
+.voice-devtools-content { padding: 0 8px 8px; }
+.voice-devtools-content h4 { margin: 10px 0 4px; font-size: 11px; overflow-wrap: anywhere; }
+.voice-devtools-content pre { max-height: 132px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); margin: 0; padding: 6px; border-radius: 5px; font-size: 11px; }
+.voice-devtools-waterfall { list-style: none; padding: 0; margin: 0; }
+.voice-devtools-waterfall li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 4px; margin-top: 5px; }
+.voice-devtools-track { position: relative; grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 2px; background: var(--line); }
+.voice-devtools-track i { position: absolute; min-width: 2px; height: 100%; background: var(--green); }
 .toast { position: fixed; z-index: 5; left: clamp(16px, 3.4vw, 56px); bottom: 19px; display: flex; align-items: center; gap: 9px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 11px; padding: 8px 10px; font-size: 13px; }
 .toast p { color: var(--muted); font-size: 11px; }
 .toast svg { width: 36px; height: 36px; fill: none; stroke: var(--line); stroke-width: 3; }

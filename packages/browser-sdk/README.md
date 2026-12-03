@@ -1,6 +1,6 @@
 # Add voice to a web app
 
-Create one client for the signed-in session. The host issues a short-lived LiveKit URL and token for that user and room. Give reply audio a container and connect from a click so the browser can grant microphone and playback access. Call `client.submitText(text)` when ready to send typed input through the same session.
+Create one client for the signed-in session. The host issues a short-lived LiveKit URL and token for that user and room. Give reply audio a container and connect from a click so the browser can grant microphone and playback access. Call `client.submitText(text)` when ready to send typed input through the same session. For an opt-in inspector, use `mountVoiceDevtools(root, { enabled: true })` from `@voice-toolkit/browser-sdk/devtools` and feed its `update` method a session-scoped view from your host. [Salon example](../salon-desk/demo/app.js)
 
 ```ts
 import {

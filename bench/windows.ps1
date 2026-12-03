@@ -2,12 +2,10 @@ param(
     [switch]$Prepare,
     [switch]$TextEval,
     [switch]$SalonEval,
-    [switch]$VoiceDemo,
-    [switch]$SalonDemo,
+    [Alias('VoiceDemo')][switch]$SalonDemo,
     [ValidateRange(1, 100)][int]$Rounds = 5
 )
 $ErrorActionPreference = 'Stop'
-if ($SalonDemo) { $VoiceDemo = $true }
 Set-Location "$PSScriptRoot/.."
 $cache = (New-Item -ItemType Directory -Force '.notes/bench').FullName
 $node24 = Get-Command node.exe -All | Where-Object { (& $_.Source --version) -like 'v24.*' } | Select-Object -First 1
@@ -18,7 +16,7 @@ $voiceFiles = @(
     'kitten-nano-en-v0_8-fp32/model.fp32.onnx', 'kitten-nano-en-v0_8-fp32/voices.bin', 'kitten-nano-en-v0_8-fp32/tokens.txt',
     'node_modules/sherpa-onnx-win-x64', 'node_modules/@fugood/node-whisper-win32-x64-vulkan'
 )
-if ($VoiceDemo -and ($voiceFiles | Where-Object { !(Test-Path (Join-Path $cache $_)) })) {
+if ($SalonDemo -and ($voiceFiles | Where-Object { !(Test-Path (Join-Path $cache $_)) })) {
     $Prepare = $true
 }
 if ($SalonEval -and (!(Test-Path "$cache/llama-server.exe") -or !(Test-Path "$cache/qwen.gguf"))) {
@@ -27,9 +25,9 @@ if ($SalonEval -and (!(Test-Path "$cache/llama-server.exe") -or !(Test-Path "$ca
 if ($Prepare) {
     foreach ($asset in (Get-Content -Raw bench/windows-assets.json | ConvertFrom-Json)) {
         if ($SalonEval -and $asset.file -notin @('llama.zip', 'qwen.gguf')) { continue }
-        if ($asset.voiceOnly -and !$VoiceDemo) { continue }
-        if ($asset.file -in @('livekit.zip', 'silero_vad.onnx') -and !$VoiceDemo) { continue }
-        if ($asset.file -eq 'asr.tar.bz2' -and $VoiceDemo) { continue }
+        if ($asset.voiceOnly -and !$SalonDemo) { continue }
+        if ($asset.file -in @('livekit.zip', 'silero_vad.onnx') -and !$SalonDemo) { continue }
+        if ($asset.file -eq 'asr.tar.bz2' -and $SalonDemo) { continue }
         $path = Join-Path $cache $asset.file
         if (!(Test-Path $path) -or (Get-FileHash $path).Hash -ne $asset.sha256) {
             curl.exe --fail --location --silent --show-error --retry 2 --output "$path.partial" $asset.url
@@ -60,7 +58,7 @@ $portFinder = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loop
 $portFinder.Start()
 $port = $portFinder.LocalEndpoint.Port
 $portFinder.Stop()
-$modelOptions = if ($SalonEval -or $VoiceDemo) { @('--jinja', '-c', '8192', '--log-disable') } elseif ($TextEval) { @('--jinja', '-c', '4096') } else { @('-c', '2048') }
+$modelOptions = if ($SalonEval -or $SalonDemo) { @('--jinja', '-c', '8192', '--log-disable') } elseif ($TextEval) { @('--jinja', '-c', '4096') } else { @('-c', '2048') }
 $server = Start-Process -FilePath "$cache/llama-server.exe" -WorkingDirectory $cache -WindowStyle Hidden -PassThru `
     -ArgumentList (@('-m','qwen.gguf','--alias','local-qwen','--host','127.0.0.1','--port',$port,'--device','Vulkan0','-ngl','99','-np','1','--reasoning','off') + $modelOptions) `
     -RedirectStandardError "$cache/server-$port.log" -RedirectStandardOutput "$cache/server-$port.out"
@@ -78,18 +76,16 @@ try {
         $previousEndpoint = $env:SALON_EVAL_ENDPOINT
         try {
             $env:SALON_EVAL_ENDPOINT = "$base/v1/chat/completions"
-            & $node24.Source --test packages/salon-desk/test/conversation.test.mjs
+            & $node24.Source --test packages/salon-desk/test/conversation.test.mjs packages/salon-desk/test/scenarios.test.mjs
         } finally { $env:SALON_EVAL_ENDPOINT = $previousEndpoint }
-    } elseif ($VoiceDemo) {
+    } elseif ($SalonDemo) {
         if ($env:VOICE_TOOLKIT_BENCH -eq '1') {
             $modelHash = (Get-FileHash -LiteralPath "$cache/qwen.gguf").Hash.ToLowerInvariant()
             $pinnedModel = Get-Content -Raw bench/windows-assets.json | ConvertFrom-Json | Where-Object file -eq 'qwen.gguf'
             $modelName = if ($modelHash -eq $pinnedModel.sha256) { 'Qwen3.5-9B-Q4_K_M' } else { 'qwen.gguf' }
             @{ benchmarkHardware = @{ gpu = $gpu.Name; driver = $gpu.DriverVersion; model = $modelName; modelSha256 = $modelHash } } | ConvertTo-Json -Compress
         }
-        $demoArgs = @("$base/v1/chat/completions")
-        if ($SalonDemo) { $demoArgs += "--salon" }
-        & $node24.Source packages/agent-core/demo/server.mjs @demoArgs
+        & $node24.Source packages/salon-desk/demo/live.mjs "$base/v1/chat/completions"
     } elseif ($TextEval) {
         $previousEndpoint = $env:TEXT_EVAL_ENDPOINT
         try {
