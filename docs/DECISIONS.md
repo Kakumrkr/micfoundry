@@ -90,3 +90,9 @@ Use plain browser modules, CSS and inline SVG for the page and Chrome DevTools f
 
 Synthesize model clauses as they arrive and pass PCM chunks directly to room playback. Confirmations still speak the host's complete read-back and arm after playout.
 Use Node's WebSocket for Deepgram recognition and fetch for Aura audio. The hosted worker opens recognition on speech and mutes the browser after inactivity. No new dependencies.
+
+## 2026-12-02 — Reduce first-audio latency in the local demo
+
+Run the Apache-2.0 KittenTTS Nano model with eight CPU threads through the existing sherpa-onnx binding. Keep the English lexicon and shorten the quiet lead-in before speaking.
+Kokoro still supplies benchmark input and the offline reference. The board uses short action selections from the same Qwen 9B weights, then renders verified results in app code. The full tool loop handles other requests and the salon.
+The owner accepted one acoustic recording for S17. The timing report records the seven observed pairs, and the 20-turn browser run supplies the gate percentiles.

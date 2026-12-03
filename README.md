@@ -100,7 +100,7 @@ The table records the design assumptions about providers and cost. Local timing 
 | VAD and turn taking | Silero voice activity detection and a short silence threshold, on CPU | Same |
 | Speech to text | whisper.cpp base.en on Vulkan for short English commands. Nemotron 0.6B on CPU remains the streaming comparison. | Deepgram streaming Nova-3 on the signup credit, sent only detected speech |
 | LLM | llama.cpp server on Vulkan, Qwen3.5-9B (about 62 tokens/s on this card in one benchmark) | Groq free tier with GPT-OSS 20B and Zero Data Retention |
-| Voice | Kokoro on CPU | Deepgram Aura-2 on signup credit |
+| Voice | KittenTTS on CPU for live replies. Kokoro supplies the benchmark input clips. | Deepgram Aura-2 on signup credit |
 | Media and agent | LiveKit Server and Node voice worker on the home PC | LiveKit Cloud Build for media, with the worker in the Render service |
 | Frontend and sample host | Local Node server | Render Free Docker web service, including the trusted confirmation route |
 | CI | GitHub Actions, free for a public repo, no GPU | Evals use tiny CPU models or Groq free |
@@ -156,10 +156,10 @@ An isolated browser feeds synthetic speech into the sample's microphone track. A
 
 The browser times each clip end and button release to the first decoded reply audio on the incoming WebRTC track. Worker traces time endpoint handling, speech recognition, model work, tools and synthesis. Percentiles use nearest rank. The clip-end metric includes push-to-talk release delay and WebRTC to the decoder. Physical mic, speaker output, echo and hands-free latency are separate measurements.
 
-With streaming replies, the RX 9070 XT matched all 20 action outcomes and decoded audio on every turn. Clip end to decoded audio was **3.407 s p50 and 3.771 s p95**. The default run exits unsuccessfully when these exceed the S17 targets of 1.0 s and 1.5 s. The rename fixtures use lowercase labels, and every proposed and applied value is compared exactly. [S17 browser trials](bench/results/voice-s17-rx-9070-xt.json)
+The RX 9070 XT matched all 20 actions and decoded audio on every turn at **817 ms p50 and 915 ms p95**, passing the browser targets of 1.0 s and 1.5 s. The local board asks the pinned Qwen 9B model for one short action when the command stands on its own, and the board speaks a successful read or view change from the tool result. Follow-ups and compound requests can use the full tool loop. The report includes the model file's SHA-256. [Current trials](bench/results/voice-s17-compact-rx-9070-xt.json) · [Earlier KittenTTS trials](bench/results/voice-s17-kitten-rx-9070-xt.json) · [Kokoro trials](bench/results/voice-s17-rx-9070-xt.json)
 
-S17 stage timings in milliseconds (p50 / p95) were 151 / 155 for endpoint wait, 28 / 30 for Whisper, 206 / 217 for the first model token, 423 / 564 for total model work, 2 / 7 for host and UI tools, and 2339 / 2672 for Kokoro's first chunk. The worker queued first audio at 2987 / 3414 after its speech-end mark. The browser decoded it at 3216 / 3611 after button release. Stages can overlap.
-Run `node scripts/bench/kokoro.mjs` after the demo assets are installed to time first chunks by thread count and phrase length. Four threads with three words reached first audio fastest in that comparison. Model clauses can start at punctuation after three words. Host read-backs retain their exact wording. [Kokoro trials](bench/results/kokoro-s17-rx-9070-xt.json)
+Current stage timings in milliseconds (p50 / p95) were 150 / 151 for endpoint wait, 34 / 40 for Whisper, 79 / 85 for the first model token, 169 / 188 for total model work, 3 / 10 for host and UI tools, and 166 / 176 for the first synthesis chunk. The worker queued first audio at 501 / 555 after its speech-end mark. The browser decoded it at 640 / 709 after button release. Stages can overlap.
+Run `node scripts/bench/kokoro.mjs` after the demo assets are installed to time Kokoro by thread count and phrase length. The live demo streams model clauses starting at punctuation after three words. It speaks the host's complete confirmation read-back with a shorter lead-in. [Kokoro tuning](bench/results/kokoro-s17-rx-9070-xt.json) · [Synthesis comparison](bench/results/reply-tts-s17-rx-9070-xt.json)
 
 ### Reproduce the local benchmark
 
@@ -177,11 +177,11 @@ Each recognizer gets one uncounted warm-up turn, then five rounds of the same fo
 
 Run the local sample with the microphone and speakers selected in Windows. Turn on hands-free listening and keep the tab visible. At normal speaker volume, ask for the board name, listen to the full reply, then stay quiet for five seconds. The reply should cause no extra listening turn or response. Ask to rename the board to Reception. During the spoken read-back, say “Show tomorrow.” The old reply should stop, Tomorrow should open and the board name should stay unchanged. If the reply is too short, try the label North Reception and Appointment Scheduling. Check the launcher's traces for a completed read and an interrupted rename with `reply-first-audio` followed by `interrupted`.
 
-For latency, use a phone or another recorder beside the test position to capture both your voice and the speaker output for the sample commands. After one warm-up, run five rounds of the four [browser benchmark](#benchmark-the-sample-board-in-a-browser) scenarios in hands-free mode. Measure the last audible part of each command to the first audible output from the assistant on that same recording. Mark fillers and time the substantive reply separately. Report failed turns, the audio devices and volume, and the 10th and 19th ordered times when all 20 turns have audio. Keep the recording local and retain only timing and outcome data.
+For latency, use a phone or another recorder beside the test position to capture both your voice and the speaker output for the sample commands. After one warm-up, run five rounds of the four [browser benchmark](#benchmark-the-sample-board-in-a-browser) scenarios in hands-free mode. Measure the last audible part of each command to the first audible output from the assistant on that same recording. Mark fillers and time the substantive reply separately. Report failed turns, the audio devices and volume, and the 10th and 19th ordered times when all 20 turns have audio. Keep the recording local and retain only timing and outcome data. For S17, the owner accepted one acoustic recording and the results report per-turn estimates. [Acoustic timings](bench/results/voice-s17-acoustic-rx-9070-xt.json)
 
 ## Speed targets
 
-Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5 s at p95. CI checks the published benchmark statistics against the raw trials and exercises deterministic action scenarios. The GPU browser benchmark runs locally. The first-audio target remains open.
+Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5 s at p95. CI checks the published benchmark statistics against the raw trials and exercises deterministic action scenarios. The GPU browser benchmark runs locally and passed the S17 gate of 1.0 s p50 and 1.5 s p95. The 800 ms median remains a project goal.
 
 ## Sample app: salon desk
 
@@ -208,11 +208,11 @@ The repo holds code, tests and a few short docs. Everything else stays out.
 
 The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and owner checkpoints, and its status line names the current gate. Codex can split or merge sessions, but each one ends at its gate. Repository skills in `.agents/skills/` give Codex its session-close and UI review procedures.
 
-**Done, S0–S16.** Repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, public benchmark, salon practice data, appointment actions, conversation memory, spoken confirmation with history and undo, and the scripted and live salon desk.
+**Done, S0–S17.** Repo setup, local benchmark, action contract, safe execution, acting as the user, name matching, text agent, push-to-talk voice, browser SDK, hands-free, hosted demo, public benchmark, salon practice data, appointment actions, conversation memory, spoken confirmation with history and undo, scripted and live salon desk, and streaming replies.
 
-**Ahead.** S17 streaming replies · S18 voice devtools and safety check · S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
+**Ahead.** S18 voice devtools and safety check · S19 open-source packaging · S20 live demo, replay demo and video · S21 open-source launch.
 
-**Next gate is S17, streaming replies.** Streaming is implemented. The browser latency targets and the owner's [20-turn acoustic check](#check-hands-free-audio-with-a-physical-microphone-and-speakers) are pending.
+**Next gate is S18, voice devtools and safety check.** Save a voice turn as a replayable test, check the salon action manifest and publish a salon benchmark. [S18 contract](docs/ROADMAP.md#s18-voice-devtools-and-safety-check)
 
 Suggested model: GPT-6.2 Astra at High effort for core work, Extra High or Max for hard bugs such as interruption timing, GPT-6.2 Sol at Light or Medium for small edits (checked on OpenAI's Codex models page; confirm names in Codex's model picker).
 

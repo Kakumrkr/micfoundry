@@ -1,0 +1,19 @@
+{
+  "mode": "hands-free",
+  "capture": "Phone recording of the user and PC speakers",
+  "ownerApproval": "One acoustic recording accepted for S17",
+  "captureDurationMs": 83650,
+  "audibleCommandReplyPairsIncludingWarmup": 7,
+  "workerTrace": { "completedTurns": 7, "interruptedTurns": 3 },
+  "audioSettings": { "microphone": null, "speakers": null, "volume": null },
+  "timingMethod": "Approximate waveform edges from consecutive 10 ms decoded PCM blocks above -48 dBFS, matched to locally detected speech. The recording contains a warm-up and additional prompts, with per-turn estimates only.",
+  "observations": [
+    { "case": "warmup-read", "firstReplyMs": 1520, "outcome": "The reply was interrupted. A second reply followed without another identified user command." },
+    { "case": "switch-view", "firstReplyMs": 1410, "outcome": "reply audible" },
+    { "case": "rename-readback", "firstReplyMs": 1520, "outcome": "reply audible" },
+    { "case": "rename-readback", "firstReplyMs": 1250, "outcome": "reply audible" },
+    { "case": "unverified-command", "firstReplyMs": 1340, "outcome": "reply audible" },
+    { "case": "unverified-command", "fillerMs": 1730, "firstReplyMs": 2670, "outcome": "reply audible" },
+    { "case": "unverified-command", "firstReplyMs": 1420, "outcome": "reply audible" }
+  ]
+}

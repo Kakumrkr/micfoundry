@@ -1,0 +1,7 @@
+{
+  "read": "[\"read\"]",
+  "view": "[\"view\", \"Tomorrow\"]",
+  "rename": "[\"rename\", \"North Reception\"]",
+  "compound": "[\"read\", \"Today\"], [\"view\", \"Tomorrow\"]",
+  "followUp": "[]"
+}

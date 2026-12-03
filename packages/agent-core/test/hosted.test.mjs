@@ -104,6 +104,7 @@ test("hosted joins isolate rooms and trusted board decisions", async (t) => {
       input: { label: "Reception" },
     })
   ).json();
+  assert.equal(proposal.readBack, 'Rename the board to "Reception"?');
   const decision = {
     operation: "decide",
     request: "rename",

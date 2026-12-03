@@ -42,5 +42,18 @@
     "file": "lexicon-en-us.txt",
     "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt",
     "sha256": "8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a"
+  },
+  {
+    "file": "kitten-nano-en-v0_8-fp32.tar.bz2",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-nano-en-v0_8-fp32.tar.bz2",
+    "sha256": "16092117bfe591ddcd58d078e1454603b8e1caea46f85653b2c2efae76bd883e",
+    "unpack": true,
+    "voiceOnly": true,
+    "members": [
+      "kitten-nano-en-v0_8-fp32/model.fp32.onnx",
+      "kitten-nano-en-v0_8-fp32/tokens.txt",
+      "kitten-nano-en-v0_8-fp32/voices.bin",
+      "kitten-nano-en-v0_8-fp32/LICENSE"
+    ]
   }
 ]

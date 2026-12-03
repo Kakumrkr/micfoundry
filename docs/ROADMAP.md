@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** S0–S16 done. **Current gate: S17, streaming replies.** Codex updates this line when it meets a gate.
+**Status:** S0–S17 done. **Current gate: S18, voice devtools and safety check.** Codex updates this line when it meets a gate.
 
 Each session below lists what to build, the rules that bind it and its gate tests. A gate is the minimum. **Owner checkpoint** lines mark where Codex stops and asks the owner instead of guessing. Codex can split or merge sessions, but every session ends at a gate with `pnpm check` and CI green.
 
@@ -14,15 +14,7 @@ Each session below lists what to build, the rules that bind it and its gate test
 
 - **S16, the salon desk:** The diary shows host previews, confirmed moves and timed undo. Guided scripted and live voice modes exercise the same host. Chrome verifies the guided flows and accessibility, and the RX 9070 XT run verified spoken confirmation, tap confirmation and decline. [Approved screenshots](media/) · [Scripted Chrome gate](../scripts/shot/shot.mjs) · [Local live gate](../scripts/shot/live.mjs)
 
-## S17, streaming replies
-
-- `VoiceSpeech.synthesize` returns an async iterable of audio chunks. The room sends each chunk as it arrives, and an interruption stops the whole pipeline.
-- Stream model text into a sentence splitter and start synthesis immediately. It releases the first clause at punctuation after at least three words and never splits inside a number, time or abbreviation. Host read-backs skip the model.
-- Tune Kokoro's thread count and first-chunk length, and record each setting tried with its timing.
-- Hosted: Deepgram streaming recognition over Node's WebSocket, and Aura audio sent as it streams. Hands-free online uses a worker-side level gate with 300 ms of pre-roll, so silence never reaches Deepgram. It mutes after 60 s idle.
-- Gate: `pnpm bench:voice` on the RX 9070 XT publishes clip end to decoded audio at p50 ≤ 1.0 s and p95 ≤ 1.5 s, with 20 of 20 actions correct. If 0.8 s is missed, report the per-stage breakdown.
-- **Owner checkpoint:** the owner runs the 20-turn acoustic check from the README procedure and gives Codex the timings to publish.
-- **Partial evidence:** Streaming playback, clause splitting, cancellation and the hosted level gate are implemented. The RX 9070 XT matched 20 of 20 actions with first decoded audio at 3.407 s p50 and 3.771 s p95. Kokoro dominates the remaining delay. The latency targets and owner acoustic check remain open. [Browser trials](../bench/results/voice-s17-rx-9070-xt.json) · [Kokoro tuning](../bench/results/kokoro-s17-rx-9070-xt.json)
+- **S17, streaming replies:** Model clauses and hosted speech stream to playback with interruption support, and the hosted mic opens recognition on detected speech. Local KittenTTS and short Qwen 9B board selections reached 817 ms p50 and 915 ms p95 on the RX 9070 XT with 20 of 20 actions correct. The owner accepted one acoustic recording with seven command-and-reply pairs including the warm-up. [Browser trials](../bench/results/voice-s17-compact-rx-9070-xt.json) · [Stage breakdown](../README.md#benchmark-the-sample-board-in-a-browser) · [Acoustic timings](../bench/results/voice-s17-acoustic-rx-9070-xt.json)
 
 ## S18, voice devtools and safety check
 
@@ -97,7 +89,7 @@ Make the repository look and work like a mature open-source project. Change the 
 ## Owner checkpoints
 
 1. S16: approved the [salon desk screenshots](media/).
-2. S17: run the 20-turn acoustic check.
+2. S17: accepted [one acoustic recording](../bench/results/voice-s17-acoustic-rx-9070-xt.json).
 3. S19: choose the project name, npm scope and license.
 4. S20: decide live-demo access, and approve the video, GIF and replays.
 5. S21: apply repository settings, create the npm org, approve the `v0.1.0` release and the launch posts.

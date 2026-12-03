@@ -379,5 +379,10 @@ export async function runTextTurn(options: {
     }
     options.signal?.throwIfAborted();
     recordResult(result);
+    const text = reply.renderResult?.(result);
+    if (text) {
+      added.push({ role: "assistant", content: text });
+      return { kind: "reply", text, messages: added };
+    }
   }
 }

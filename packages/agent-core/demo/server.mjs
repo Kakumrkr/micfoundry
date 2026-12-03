@@ -5,9 +5,10 @@ import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { localModel } from "../dist/index.js";
 import { createVoiceReply, joinVoiceRoom } from "../dist/voice-room.js";
+import { createBoardTurnModel } from "./board-model.mjs";
 import { createDemoHost, uiTools } from "./host.mjs";
 import { demoHttp, json, roomToken } from "./http.mjs";
-import { localDetector, localSpeech } from "./local-speech.mjs";
+import { localDetector, localSpeech, replyTts } from "./local-speech.mjs";
 
 const salonMode = process.argv.includes("--salon");
 const boardPort = salonMode ? 7871 : 7870;
@@ -72,17 +73,8 @@ const model = localModel({
   model: "local-qwen",
   policy: speech.policy,
 });
-if (process.env.VOICE_TOOLKIT_BENCH === "1") {
-  const complete = model.complete;
-  model.complete = async (...args) => {
-    const result = await complete(...args);
-    if ("call" in result) {
-      const { name, arguments: input } = result.call.function;
-      console.log(JSON.stringify({ benchmarkCall: { name, input } }));
-    }
-    return result;
-  };
-}
+const benchmarking = process.env.VOICE_TOOLKIT_BENCH === "1";
+if (benchmarking) console.log(JSON.stringify({ replyTts }));
 await joinVoiceRoom({
   url,
   token: token("worker"),
@@ -90,17 +82,38 @@ await joinVoiceRoom({
   detector: localDetector(),
   filler,
   trace: (record) => console.log(JSON.stringify(record)),
-  reply: createVoiceReply({
-    speech,
-    model,
-    tools: host.tools,
-    uiTools,
-    send: host.send,
-    predictRead: (screen) =>
-      typeof screen.view === "string"
-        ? { action: "readBoard", input: { view: screen.view } }
-        : undefined,
-  }),
+  reply(samples, turn) {
+    let request = turn.text;
+    const boardModel = createBoardTurnModel(model, () => request, turn.screen.view);
+    if (benchmarking) {
+      const complete = boardModel.complete;
+      boardModel.complete = async (...args) => {
+        const result = await complete(...args);
+        if ("call" in result) {
+          const { name, arguments: input } = result.call.function;
+          console.log(JSON.stringify({ benchmarkCall: { name, input } }));
+        }
+        return result;
+      };
+    }
+    return createVoiceReply({
+      speech: {
+        ...speech,
+        async transcribe(audio, signal) {
+          request = await speech.transcribe(audio, signal);
+          return request;
+        },
+      },
+      model: boardModel,
+      tools: host.tools,
+      uiTools,
+      send: host.send,
+      predictRead: (screen) =>
+        typeof screen.view === "string"
+          ? { action: "readBoard", input: { view: screen.view } }
+          : undefined,
+    })(samples, turn);
+  },
 });
 createServer(
   demoHttp(async (req, res) => {

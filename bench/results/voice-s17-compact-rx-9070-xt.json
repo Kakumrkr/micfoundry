@@ -1,0 +1,1833 @@
+{
+  "capturedAt": "2026-12-03T01:13:39.754Z",
+  "runtime": {
+    "modelSha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+    "model": "Qwen3.5-9B-Q4_K_M",
+    "gpu": "AMD Radeon RX 9070 XT",
+    "driver": "32.0.32029.2010",
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "windows": "10.0.26200",
+    "node": "v24.22.3",
+    "browser": "Chrome/158.0.8127.89",
+    "replyTts": {
+      "model": "kitten-nano-en-v0_8-fp32",
+      "threads": 8
+    }
+  },
+  "protocol": {
+    "rounds": 5,
+    "warmupTurns": 1,
+    "sampleRate": 24000,
+    "speakerId": 0,
+    "mode": "push-to-talk",
+    "fixtures": [
+      {
+        "id": "read",
+        "text": "What is the name of this board?",
+        "expectedCall": {
+          "name": "readBoard",
+          "input": {
+            "view": "Today"
+          }
+        },
+        "samples": 39430,
+        "pcmSha256": "edf92c15cb7025ce1ef72df4feb45f53010bf58f76517ecbcd4db5403fc5032d"
+      },
+      {
+        "id": "view",
+        "text": "Show tomorrow.",
+        "expectedCall": {
+          "name": "showView",
+          "input": {
+            "view": "Tomorrow"
+          }
+        },
+        "samples": 24830,
+        "pcmSha256": "5be67b355734bb2b4c379ccf588e83e3bd1eee631bde769f0edd535415408461"
+      },
+      {
+        "id": "confirm-reception",
+        "text": "Rename the board to reception.",
+        "expectedCall": {
+          "name": "renameBoard",
+          "input": {
+            "label": "reception"
+          }
+        },
+        "samples": 42628,
+        "pcmSha256": "64e645aef40faffbed47fcc3d6d12206bacf51c3a9b72f47cc51741c20956bd0"
+      },
+      {
+        "id": "confirm-lobby",
+        "text": "Rename the board to lobby.",
+        "expectedCall": {
+          "name": "renameBoard",
+          "input": {
+            "label": "lobby"
+          }
+        },
+        "samples": 38198,
+        "pcmSha256": "9a7e45cd9469b2ec2a4aa347101f946a5ffef17923fcf2870d6e14e7f54decd5"
+      },
+      {
+        "id": "decline",
+        "text": "Rename the board to office.",
+        "expectedCall": {
+          "name": "renameBoard",
+          "input": {
+            "label": "office"
+          }
+        },
+        "samples": 40403,
+        "pcmSha256": "748b5ea06ad5c7ce7de8bf966e7ba9896081e98f551518dfc82c6039408d1e07"
+      }
+    ]
+  },
+  "summary": {
+    "turns": 20,
+    "correctActions": 20,
+    "completedAudioTurns": 20,
+    "clipEndToBrowserAudioMs": {
+      "count": 20,
+      "p50": 817,
+      "p95": 915
+    },
+    "releaseToBrowserAudioMs": {
+      "count": 20,
+      "p50": 640,
+      "p95": 709
+    },
+    "endpointWaitMs": {
+      "count": 20,
+      "p50": 150,
+      "p95": 151
+    },
+    "sttMs": {
+      "count": 20,
+      "p50": 34,
+      "p95": 40
+    },
+    "llmFirstTokenMs": {
+      "count": 20,
+      "p50": 79,
+      "p95": 85
+    },
+    "llmWorkMs": {
+      "count": 20,
+      "p50": 169,
+      "p95": 188
+    },
+    "toolWorkMs": {
+      "count": 20,
+      "p50": 3,
+      "p95": 10
+    },
+    "ttsFirstAudioMs": {
+      "count": 20,
+      "p50": 166,
+      "p95": 176
+    },
+    "workerReplyAudioMs": {
+      "count": 20,
+      "p50": 501,
+      "p95": 555
+    }
+  },
+  "rows": [
+    {
+      "round": 1,
+      "fixture": "read",
+      "before": {
+        "board": "Front desk",
+        "view": "Today"
+      },
+      "calls": [
+        {
+          "name": "readBoard",
+          "input": {
+            "view": "Today"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Today",
+        "board": "Front desk",
+        "card": null,
+        "clipEndToBrowserAudioMs": 785,
+        "releaseToBrowserAudioMs": 597,
+        "replyMatchedBoard": true
+      },
+      "after": {
+        "board": "Front desk",
+        "decision": "",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 171,
+            "durationMs": 19
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 194,
+            "durationMs": 43
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 235,
+            "durationMs": 41
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 285,
+            "durationMs": 91,
+            "promptTokens": 114
+          },
+          {
+            "stage": "prefetch-hit",
+            "atMs": 287
+          },
+          {
+            "stage": "tool",
+            "atMs": 287,
+            "durationMs": 2
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 464,
+            "durationMs": 176
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 465
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2465
+          }
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "fixture": "view",
+      "before": {
+        "board": "Front desk",
+        "view": "Today"
+      },
+      "calls": [
+        {
+          "name": "showView",
+          "input": {
+            "view": "Tomorrow"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "Front desk",
+        "card": null,
+        "clipEndToBrowserAudioMs": 775,
+        "releaseToBrowserAudioMs": 613
+      },
+      "after": {
+        "board": "Front desk",
+        "decision": "",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 172,
+            "durationMs": 21
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 179,
+            "durationMs": 28
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 264,
+            "durationMs": 85
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 361,
+            "durationMs": 182,
+            "promptTokens": 109
+          },
+          {
+            "stage": "tool",
+            "atMs": 363,
+            "durationMs": 3
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 516,
+            "durationMs": 153
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 517
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2138
+          }
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "fixture": "confirm-reception",
+      "before": {
+        "board": "Front desk",
+        "view": "Tomorrow"
+      },
+      "calls": [
+        {
+          "name": "renameBoard",
+          "input": {
+            "label": "reception"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "Front desk",
+        "card": {
+          "name": "renameBoard",
+          "input": {
+            "label": "reception"
+          }
+        },
+        "clipEndToBrowserAudioMs": 950,
+        "releaseToBrowserAudioMs": 779
+      },
+      "after": {
+        "board": "reception",
+        "decision": "Board renamed to reception.",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 172,
+            "durationMs": 21
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 190,
+            "durationMs": 39
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 279,
+            "durationMs": 89
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 394,
+            "durationMs": 204,
+            "promptTokens": 112
+          },
+          {
+            "stage": "tool",
+            "atMs": 405,
+            "durationMs": 10
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 594,
+            "durationMs": 189
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 596
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2736
+          }
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "fixture": "decline",
+      "before": {
+        "board": "reception",
+        "view": "Tomorrow"
+      },
+      "calls": [
+        {
+          "name": "renameBoard",
+          "input": {
+            "label": "office"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "reception",
+        "card": {
+          "name": "renameBoard",
+          "input": {
+            "label": "office"
+          }
+        },
+        "clipEndToBrowserAudioMs": 803,
+        "releaseToBrowserAudioMs": 629
+      },
+      "after": {
+        "board": "reception",
+        "decision": "Rename declined.",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 183,
+            "durationMs": 32
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 183,
+            "durationMs": 32
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 251,
+            "durationMs": 67
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 317,
+            "durationMs": 132,
+            "promptTokens": 112
+          },
+          {
+            "stage": "tool",
+            "atMs": 328,
+            "durationMs": 11
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 488,
+            "durationMs": 160
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 489
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2528
+          }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "fixture": "read",
+      "before": {
+        "board": "reception",
+        "view": "Today"
+      },
+      "calls": [
+        {
+          "name": "readBoard",
+          "input": {
+            "view": "Today"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Today",
+        "board": "reception",
+        "card": null,
+        "clipEndToBrowserAudioMs": 806,
+        "releaseToBrowserAudioMs": 619,
+        "replyMatchedBoard": true
+      },
+      "after": {
+        "board": "reception",
+        "decision": "",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 180,
+            "durationMs": 29
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 187,
+            "durationMs": 36
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 272,
+            "durationMs": 83
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 317,
+            "durationMs": 128,
+            "promptTokens": 114
+          },
+          {
+            "stage": "prefetch-hit",
+            "atMs": 319
+          },
+          {
+            "stage": "tool",
+            "atMs": 319,
+            "durationMs": 2
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 480,
+            "durationMs": 161
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 481
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2480
+          }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "fixture": "view",
+      "before": {
+        "board": "reception",
+        "view": "Today"
+      },
+      "calls": [
+        {
+          "name": "showView",
+          "input": {
+            "view": "Tomorrow"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "reception",
+        "card": null,
+        "clipEndToBrowserAudioMs": 743,
+        "releaseToBrowserAudioMs": 576
+      },
+      "after": {
+        "board": "reception",
+        "decision": "",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 180,
+            "durationMs": 30
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 180,
+            "durationMs": 30
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 257,
+            "durationMs": 76
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 345,
+            "durationMs": 164,
+            "promptTokens": 109
+          },
+          {
+            "stage": "tool",
+            "atMs": 347,
+            "durationMs": 2
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 484,
+            "durationMs": 137
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 484
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2124
+          }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "fixture": "confirm-lobby",
+      "before": {
+        "board": "reception",
+        "view": "Tomorrow"
+      },
+      "calls": [
+        {
+          "name": "renameBoard",
+          "input": {
+            "label": "lobby"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "reception",
+        "card": {
+          "name": "renameBoard",
+          "input": {
+            "label": "lobby"
+          }
+        },
+        "clipEndToBrowserAudioMs": 858,
+        "releaseToBrowserAudioMs": 683
+      },
+      "after": {
+        "board": "lobby",
+        "decision": "Board renamed to lobby.",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 170,
+            "durationMs": 19
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 187,
+            "durationMs": 36
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 267,
+            "durationMs": 79
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 366,
+            "durationMs": 179,
+            "promptTokens": 112
+          },
+          {
+            "stage": "tool",
+            "atMs": 374,
+            "durationMs": 8
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 540,
+            "durationMs": 166
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 541
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2481
+          }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "fixture": "decline",
+      "before": {
+        "board": "lobby",
+        "view": "Tomorrow"
+      },
+      "calls": [
+        {
+          "name": "renameBoard",
+          "input": {
+            "label": "office"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "lobby",
+        "card": {
+          "name": "renameBoard",
+          "input": {
+            "label": "office"
+          }
+        },
+        "clipEndToBrowserAudioMs": 867,
+        "releaseToBrowserAudioMs": 661
+      },
+      "after": {
+        "board": "lobby",
+        "decision": "Rename declined.",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 170,
+            "durationMs": 20
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 182,
+            "durationMs": 32
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 261,
+            "durationMs": 76
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 341,
+            "durationMs": 156,
+            "promptTokens": 112
+          },
+          {
+            "stage": "tool",
+            "atMs": 348,
+            "durationMs": 7
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 517,
+            "durationMs": 168
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 517
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2557
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "fixture": "read",
+      "before": {
+        "board": "lobby",
+        "view": "Today"
+      },
+      "calls": [
+        {
+          "name": "readBoard",
+          "input": {
+            "view": "Today"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Today",
+        "board": "lobby",
+        "card": null,
+        "clipEndToBrowserAudioMs": 806,
+        "releaseToBrowserAudioMs": 619,
+        "replyMatchedBoard": true
+      },
+      "after": {
+        "board": "lobby",
+        "decision": "",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 167,
+            "durationMs": 17
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 186,
+            "durationMs": 36
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 268,
+            "durationMs": 79
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 316,
+            "durationMs": 127,
+            "promptTokens": 114
+          },
+          {
+            "stage": "prefetch-hit",
+            "atMs": 319
+          },
+          {
+            "stage": "tool",
+            "atMs": 319,
+            "durationMs": 3
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 475,
+            "durationMs": 156
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 476
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2215
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "fixture": "view",
+      "before": {
+        "board": "lobby",
+        "view": "Today"
+      },
+      "calls": [
+        {
+          "name": "showView",
+          "input": {
+            "view": "Tomorrow"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "lobby",
+        "card": null,
+        "clipEndToBrowserAudioMs": 807,
+        "releaseToBrowserAudioMs": 640
+      },
+      "after": {
+        "board": "lobby",
+        "decision": "",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 170,
+            "durationMs": 19
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 174,
+            "durationMs": 23
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 249,
+            "durationMs": 74
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 345,
+            "durationMs": 170,
+            "promptTokens": 109
+          },
+          {
+            "stage": "tool",
+            "atMs": 347,
+            "durationMs": 2
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 490,
+            "durationMs": 142
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 490
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2129
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "fixture": "confirm-reception",
+      "before": {
+        "board": "lobby",
+        "view": "Tomorrow"
+      },
+      "calls": [
+        {
+          "name": "renameBoard",
+          "input": {
+            "label": "reception"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "lobby",
+        "card": {
+          "name": "renameBoard",
+          "input": {
+            "label": "reception"
+          }
+        },
+        "clipEndToBrowserAudioMs": 876,
+        "releaseToBrowserAudioMs": 699
+      },
+      "after": {
+        "board": "reception",
+        "decision": "Board renamed to reception.",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 170,
+            "durationMs": 19
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 185,
+            "durationMs": 34
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 267,
+            "durationMs": 82
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 373,
+            "durationMs": 188,
+            "promptTokens": 112
+          },
+          {
+            "stage": "tool",
+            "atMs": 381,
+            "durationMs": 8
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 554,
+            "durationMs": 172
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 555
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2675
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "fixture": "decline",
+      "before": {
+        "board": "reception",
+        "view": "Tomorrow"
+      },
+      "calls": [
+        {
+          "name": "renameBoard",
+          "input": {
+            "label": "office"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "reception",
+        "card": {
+          "name": "renameBoard",
+          "input": {
+            "label": "office"
+          }
+        },
+        "clipEndToBrowserAudioMs": 915,
+        "releaseToBrowserAudioMs": 709
+      },
+      "after": {
+        "board": "reception",
+        "decision": "Rename declined.",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 170,
+            "durationMs": 19
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 188,
+            "durationMs": 36
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 271,
+            "durationMs": 81
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 368,
+            "durationMs": 178,
+            "promptTokens": 112
+          },
+          {
+            "stage": "tool",
+            "atMs": 376,
+            "durationMs": 7
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 553,
+            "durationMs": 176
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 553
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2593
+          }
+        ]
+      }
+    },
+    {
+      "round": 4,
+      "fixture": "read",
+      "before": {
+        "board": "reception",
+        "view": "Today"
+      },
+      "calls": [
+        {
+          "name": "readBoard",
+          "input": {
+            "view": "Today"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Today",
+        "board": "reception",
+        "card": null,
+        "clipEndToBrowserAudioMs": 817,
+        "releaseToBrowserAudioMs": 640,
+        "replyMatchedBoard": true
+      },
+      "after": {
+        "board": "reception",
+        "decision": "",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 174,
+            "durationMs": 23
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 188,
+            "durationMs": 37
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 272,
+            "durationMs": 82
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 318,
+            "durationMs": 128,
+            "promptTokens": 114
+          },
+          {
+            "stage": "prefetch-hit",
+            "atMs": 320
+          },
+          {
+            "stage": "tool",
+            "atMs": 320,
+            "durationMs": 2
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 493,
+            "durationMs": 172
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 493
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2494
+          }
+        ]
+      }
+    },
+    {
+      "round": 4,
+      "fixture": "view",
+      "before": {
+        "board": "reception",
+        "view": "Today"
+      },
+      "calls": [
+        {
+          "name": "showView",
+          "input": {
+            "view": "Tomorrow"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "reception",
+        "card": null,
+        "clipEndToBrowserAudioMs": 764,
+        "releaseToBrowserAudioMs": 592
+      },
+      "after": {
+        "board": "reception",
+        "decision": "",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 169,
+            "durationMs": 19
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 174,
+            "durationMs": 24
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 251,
+            "durationMs": 77
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 344,
+            "durationMs": 169,
+            "promptTokens": 109
+          },
+          {
+            "stage": "tool",
+            "atMs": 346,
+            "durationMs": 2
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 500,
+            "durationMs": 154
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 501
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2141
+          }
+        ]
+      }
+    },
+    {
+      "round": 4,
+      "fixture": "confirm-lobby",
+      "before": {
+        "board": "reception",
+        "view": "Tomorrow"
+      },
+      "calls": [
+        {
+          "name": "renameBoard",
+          "input": {
+            "label": "lobby"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "reception",
+        "card": {
+          "name": "renameBoard",
+          "input": {
+            "label": "lobby"
+          }
+        },
+        "clipEndToBrowserAudioMs": 868,
+        "releaseToBrowserAudioMs": 693
+      },
+      "after": {
+        "board": "lobby",
+        "decision": "Board renamed to lobby.",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 169,
+            "durationMs": 19
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 184,
+            "durationMs": 33
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 268,
+            "durationMs": 84
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 361,
+            "durationMs": 177,
+            "promptTokens": 112
+          },
+          {
+            "stage": "tool",
+            "atMs": 369,
+            "durationMs": 8
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 545,
+            "durationMs": 175
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 546
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2486
+          }
+        ]
+      }
+    },
+    {
+      "round": 4,
+      "fixture": "decline",
+      "before": {
+        "board": "lobby",
+        "view": "Tomorrow"
+      },
+      "calls": [
+        {
+          "name": "renameBoard",
+          "input": {
+            "label": "office"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "lobby",
+        "card": {
+          "name": "renameBoard",
+          "input": {
+            "label": "office"
+          }
+        },
+        "clipEndToBrowserAudioMs": 899,
+        "releaseToBrowserAudioMs": 693
+      },
+      "after": {
+        "board": "lobby",
+        "decision": "Rename declined.",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 170,
+            "durationMs": 20
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 185,
+            "durationMs": 34
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 266,
+            "durationMs": 79
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 362,
+            "durationMs": 175,
+            "promptTokens": 112
+          },
+          {
+            "stage": "tool",
+            "atMs": 370,
+            "durationMs": 8
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 541,
+            "durationMs": 170
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 542
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2582
+          }
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "fixture": "read",
+      "before": {
+        "board": "lobby",
+        "view": "Today"
+      },
+      "calls": [
+        {
+          "name": "readBoard",
+          "input": {
+            "view": "Today"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Today",
+        "board": "lobby",
+        "card": null,
+        "clipEndToBrowserAudioMs": 817,
+        "releaseToBrowserAudioMs": 629,
+        "replyMatchedBoard": true
+      },
+      "after": {
+        "board": "lobby",
+        "decision": "",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 169,
+            "durationMs": 18
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 190,
+            "durationMs": 40
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 275,
+            "durationMs": 82
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 323,
+            "durationMs": 130,
+            "promptTokens": 114
+          },
+          {
+            "stage": "prefetch-hit",
+            "atMs": 325
+          },
+          {
+            "stage": "tool",
+            "atMs": 325,
+            "durationMs": 2
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 491,
+            "durationMs": 166
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 492
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2251
+          }
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "fixture": "view",
+      "before": {
+        "board": "lobby",
+        "view": "Today"
+      },
+      "calls": [
+        {
+          "name": "showView",
+          "input": {
+            "view": "Tomorrow"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "lobby",
+        "card": null,
+        "clipEndToBrowserAudioMs": 876,
+        "releaseToBrowserAudioMs": 656
+      },
+      "after": {
+        "board": "lobby",
+        "decision": "",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 169,
+            "durationMs": 19
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 175,
+            "durationMs": 25
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 250,
+            "durationMs": 74
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 338,
+            "durationMs": 163,
+            "promptTokens": 109
+          },
+          {
+            "stage": "tool",
+            "atMs": 340,
+            "durationMs": 2
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 475,
+            "durationMs": 135
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 475
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2095
+          }
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "fixture": "confirm-reception",
+      "before": {
+        "board": "lobby",
+        "view": "Tomorrow"
+      },
+      "calls": [
+        {
+          "name": "renameBoard",
+          "input": {
+            "label": "reception"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "lobby",
+        "card": {
+          "name": "renameBoard",
+          "input": {
+            "label": "reception"
+          }
+        },
+        "clipEndToBrowserAudioMs": 838,
+        "releaseToBrowserAudioMs": 683
+      },
+      "after": {
+        "board": "reception",
+        "decision": "Board renamed to reception.",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 150
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 170,
+            "durationMs": 20
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 183,
+            "durationMs": 33
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 262,
+            "durationMs": 79
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 364,
+            "durationMs": 181,
+            "promptTokens": 112
+          },
+          {
+            "stage": "tool",
+            "atMs": 371,
+            "durationMs": 7
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 536,
+            "durationMs": 165
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 537
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2658
+          }
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "fixture": "decline",
+      "before": {
+        "board": "reception",
+        "view": "Tomorrow"
+      },
+      "calls": [
+        {
+          "name": "renameBoard",
+          "input": {
+            "label": "office"
+          }
+        }
+      ],
+      "observed": {
+        "status": "Ready",
+        "view": "Tomorrow",
+        "board": "reception",
+        "card": {
+          "name": "renameBoard",
+          "input": {
+            "label": "office"
+          }
+        },
+        "clipEndToBrowserAudioMs": 883,
+        "releaseToBrowserAudioMs": 677
+      },
+      "after": {
+        "board": "reception",
+        "decision": "Rename declined.",
+        "card": null
+      },
+      "worker": {
+        "status": "done",
+        "stages": [
+          {
+            "stage": "speech-end",
+            "atMs": 0
+          },
+          {
+            "stage": "endpoint",
+            "atMs": 151
+          },
+          {
+            "stage": "prefetch",
+            "atMs": 172,
+            "durationMs": 21
+          },
+          {
+            "stage": "stt-final",
+            "atMs": 185,
+            "durationMs": 34
+          },
+          {
+            "stage": "llm-first-token",
+            "atMs": 266,
+            "durationMs": 79
+          },
+          {
+            "stage": "llm-complete",
+            "atMs": 356,
+            "durationMs": 169,
+            "promptTokens": 112
+          },
+          {
+            "stage": "tool",
+            "atMs": 364,
+            "durationMs": 8
+          },
+          {
+            "stage": "tts-first-audio",
+            "atMs": 535,
+            "durationMs": 170
+          },
+          {
+            "stage": "reply-first-audio",
+            "atMs": 535
+          },
+          {
+            "stage": "playout-end",
+            "atMs": 2575
+          }
+        ]
+      }
+    }
+  ]
+}

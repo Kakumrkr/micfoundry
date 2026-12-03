@@ -5,13 +5,15 @@ import { addAbortSignal, Readable } from "node:stream";
 const asset = (...parts) => resolve(".notes/bench", ...parts);
 const require = createRequire(asset("package.json"));
 
-export function createKokoro({ lexicon = asset("lexicon-en-us.txt"), numThreads = 4 } = {}) {
-  const voice = (name) => asset("kokoro-int8-en-v0_19", name);
+export const replyTts = Object.freeze({ model: "kitten-nano-en-v0_8-fp32", threads: 8 });
+
+function createTts(kind, directory, model, numThreads, lexicon = asset("lexicon-en-us.txt")) {
+  const voice = (name) => asset(directory, name);
   const { OfflineTts } = require("sherpa-onnx-node");
   return new OfflineTts({
     model: {
-      kokoro: {
-        model: voice("model.int8.onnx"),
+      [kind]: {
+        model: voice(model),
         voices: voice("voices.bin"),
         tokens: voice("tokens.txt"),
         lexicon,
@@ -23,12 +25,23 @@ export function createKokoro({ lexicon = asset("lexicon-en-us.txt"), numThreads 
   });
 }
 
+export function createKokoro({ lexicon, numThreads = 4 } = {}) {
+  return createTts("kokoro", "kokoro-int8-en-v0_19", "model.int8.onnx", numThreads, lexicon);
+}
+
+export function trimSpeechLeadIn(samples) {
+  const samplesPerMs = 24;
+  const onset = samples.subarray(0, 100 * samplesPerMs)
+    .findIndex((sample) => Math.abs(sample) >= 0.001);
+  return samples.subarray(Math.max(0, onset - 25 * samplesPerMs));
+}
+
 export async function localSpeech({ lexicon } = {}) {
   const whisper = await require("@fugood/whisper.node").initWhisper(
     { filePath: asset("ggml-base.en.bin"), useGpu: true },
     "vulkan",
   );
-  const tts = createKokoro({ lexicon });
+  const tts = createTts("kitten", replyTts.model, "model.fp32.onnx", replyTts.threads, lexicon);
   const policy = Object.freeze({ trainsOnData: false, retainsData: false });
   return {
     policy,
@@ -56,17 +69,18 @@ export async function localSpeech({ lexicon } = {}) {
         Math.round(Math.max(-1, Math.min(1, x)) * 32767),
       );
       let offset = 0;
+      function push(samples) {
+        chunks.push(pcm(offset ? samples : trimSpeechLeadIn(samples)));
+        offset += samples.length;
+      }
       void tts.generateAsync({
-        // Kokoro's English lexicon skips words with double quotes attached.
+        // The English lexicon skips words with double quotes attached.
         text: text.replace(/["“”]/g, ""),
         sid: 0,
         speed: 1,
         onProgress({ samples }) {
           if (chunks.destroyed) return false;
-          if (samples.length) {
-            offset += samples.length;
-            chunks.push(pcm(samples));
-          }
+          if (samples.length) push(samples);
           return true;
         },
       }).then((audio) => {
@@ -75,7 +89,7 @@ export async function localSpeech({ lexicon } = {}) {
           chunks.destroy(new Error("Invalid speech output"));
           return;
         }
-        if (offset < audio.samples.length) chunks.push(pcm(audio.samples.subarray(offset)));
+        if (offset < audio.samples.length) push(audio.samples.subarray(offset));
         chunks.push(null);
       }, (error) => chunks.destroy(error));
       yield* chunks;

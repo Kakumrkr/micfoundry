@@ -69,6 +69,9 @@ export function createDemoHost({ base, access, tenantId = "demo" }) {
       [
         "renameBoard",
         {
+          prepare(_user, input) {
+            return { input, readBack: `Rename the board to "${input.label}"?` };
+          },
           execute(_user, input) {
             label = input.label;
             return { result: { label } };

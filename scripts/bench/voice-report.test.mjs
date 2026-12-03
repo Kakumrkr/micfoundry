@@ -112,3 +112,29 @@ test("the published S17 browser trial records twenty scored turns and recalculat
   assert.equal(report.summary.correctActions, 20);
   assert.equal(report.summary.completedAudioTurns, 20);
 });
+
+test("the KittenTTS browser trial preserves the S17 scenarios and scores", () => {
+  const report = JSON.parse(readFileSync(new URL("../../bench/results/voice-s17-kitten-rx-9070-xt.json", import.meta.url), "utf8"));
+  const baseline = JSON.parse(readFileSync(new URL("../../bench/results/voice-s17-rx-9070-xt.json", import.meta.url), "utf8"));
+  const { runtime, rows, protocol, summary } = report;
+  assert.equal(runtime.gpu, baseline.runtime.gpu);
+  assert.equal(runtime.replyTts.model, "kitten-nano-en-v0_8-fp32");
+  assert.equal(protocol.mode, baseline.protocol.mode);
+  assert.deepEqual(rows.map(({ round, fixture }) => [round, fixture]), baseline.rows.map(({ round, fixture }) => [round, fixture]));
+  assert.deepEqual(summary, summarize(rows, protocol.fixtures));
+  assert.equal(summary.correctActions, 20);
+  assert.equal(summary.completedAudioTurns, 20);
+});
+
+test("the compact board browser trial passes S17 with the pinned model and original scenarios", () => {
+  const report = JSON.parse(readFileSync(new URL("../../bench/results/voice-s17-compact-rx-9070-xt.json", import.meta.url), "utf8"));
+  const baseline = JSON.parse(readFileSync(new URL("../../bench/results/voice-s17-rx-9070-xt.json", import.meta.url), "utf8"));
+  const assets = JSON.parse(readFileSync(new URL("../../bench/windows-assets.json", import.meta.url), "utf8"));
+  const { runtime, rows, protocol, summary } = report;
+  assert.equal(runtime.gpu, baseline.runtime.gpu);
+  assert.equal(runtime.modelSha256, assets.find(({ file }) => file === "qwen.gguf").sha256);
+  assert.equal(protocol.mode, baseline.protocol.mode);
+  assert.deepEqual(rows.map(({ round, fixture }) => [round, fixture]), baseline.rows.map(({ round, fixture }) => [round, fixture]));
+  assert.deepEqual(summary, summarize(rows, protocol.fixtures));
+  assert.equal(passesStreamingGate(summary), true);
+});

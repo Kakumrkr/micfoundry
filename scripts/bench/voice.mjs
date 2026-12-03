@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { cpus, release } from "node:os";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { isDeepStrictEqual, parseArgs } from "node:util";
+import { createKokoro } from "../../packages/agent-core/demo/local-speech.mjs";
 import {
   click,
   connectSample,
@@ -40,22 +40,7 @@ const decline = fixture(
 );
 
 export async function createClips(fixtures, { lexicon = resolve(cache, "lexicon-en-us.txt") } = {}) {
-  const require = createRequire(resolve(cache, "package.json"));
-  const { OfflineTts } = require("sherpa-onnx-node");
-  const voice = (name) => resolve(cache, "kokoro-int8-en-v0_19", name);
-  const tts = new OfflineTts({
-    model: {
-      kokoro: {
-        model: voice("model.int8.onnx"),
-        voices: voice("voices.bin"),
-        tokens: voice("tokens.txt"),
-        lexicon,
-      },
-      provider: "cpu",
-      numThreads: 4,
-    },
-    maxNumSentences: 1,
-  });
+  const tts = createKokoro({ lexicon });
   const clips = new Map();
   for (const { id, text } of fixtures) {
     const audio = await tts.generateAsync({ text, sid: 0, speed: 1 });
@@ -76,7 +61,7 @@ export async function createClips(fixtures, { lexicon = resolve(cache, "lexicon-
 }
 
 export function startLocalDemo(benchmark = false) {
-  let url, hardware;
+  let url, hardware, replyTts;
   const traces = [];
   const calls = [];
   const processHandle = launch(
@@ -100,6 +85,7 @@ export function startLocalDemo(benchmark = false) {
           calls.push({ name, input: parsed });
         }
         if (record.benchmarkHardware) hardware = record.benchmarkHardware;
+        if (record.replyTts) replyTts = record.replyTts;
       } catch {}
     },
     { ...process.env, VOICE_TOOLKIT_BENCH: benchmark ? "1" : "0" },
@@ -117,7 +103,7 @@ export function startLocalDemo(benchmark = false) {
         "local demo to start",
         240_000,
       );
-      return { url, hardware };
+      return { url, hardware, replyTts };
     },
   };
 }
@@ -277,7 +263,7 @@ async function main() {
   const demo = startLocalDemo(true);
   let page;
   try {
-    const { url, hardware } = await demo.ready();
+    const { url, hardware, replyTts } = await demo.ready();
     const fixtures = [read, view, ...rename, decline];
     const clips = await createClips(fixtures);
     page = await openChrome(url, values.browser);
@@ -312,6 +298,7 @@ async function main() {
         windows: release(),
         node: process.version,
         browser: page.version,
+        replyTts,
       },
       protocol: {
         rounds,

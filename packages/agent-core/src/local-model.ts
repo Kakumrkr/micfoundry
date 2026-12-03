@@ -19,7 +19,10 @@ export type Message =
   | { role: "assistant"; content: null; tool_calls: [Call] }
   | { role: "tool"; tool_call_id: string; content: string };
 
-type Reply = ({ text: string } | { call: Call }) & { promptTokens?: number };
+type Reply = (
+  | { text: string }
+  | { call: Call; renderResult?(result: unknown): string | undefined }
+) & { promptTokens?: number };
 
 export function toolDefinitions(tools: readonly Tool[]) {
   return tools.map(({ name, description, inputSchema }) => ({
