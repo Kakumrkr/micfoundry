@@ -1,5 +1,6 @@
 {
   "name": "micfoundry",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.25.0",
@@ -18,17 +19,20 @@
     "demo:scripted": "pnpm demo --scripted",
     "check:pack": "node scripts/check-pack.mjs",
     "check:scripted": "node scripts/check-scripted.mjs",
+    "check:release": "node scripts/release.mjs --dry-run",
     "shot": "node scripts/shot/shot.mjs",
     "demo:hosted": "node --env-file-if-exists=.env packages/salon-desk/demo/hosted.mjs",
     "lint": "biome lint --error-on-warnings .",
     "test": "node --test",
     "check:docs": "node scripts/check-docs.ts",
+    "check:links": "node scripts/check-links.mjs",
     "check:licenses": "pnpm licenses list --json | node scripts/check-licenses.ts",
-    "check": "pnpm run check:docs && pnpm run check:licenses && pnpm run lint && pnpm run build && pnpm test"
+    "check": "pnpm run check:docs && pnpm run check:links && pnpm run check:licenses && pnpm run lint && pnpm run build && pnpm test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
     "@types/node": "24.10.1",
+    "marked": "18.3.0",
     "typescript": "5.9.3"
   }
 }

@@ -1,0 +1,23 @@
+name: Feature request
+description: Describe a toolkit use case and the outcome you need.
+title: '[Feature]: '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do?
+      description: Describe the workflow and where it becomes difficult today.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should a user be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: How could we verify the behavior?
+      description: Include any approval, identity, or data constraints the behavior needs to respect.

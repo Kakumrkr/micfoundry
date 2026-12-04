@@ -112,3 +112,9 @@ The Node launcher uses pinned local tools, including the MIT Whisper and Apache-
 
 Generate the replay packets and diary snapshots through the salon host and its SQLite journal at build time. The deployed page plays those packets and locally synthesized PCM WAV clips through the browser replay transport without provider keys.
 The Render image reuses the salon server over LiveKit and gates provider calls from Groq response headers. No new dependencies.
+
+## 2026-12-03 — Separate launch documentation from architecture
+
+Keep README as the landing page. Extend the Markdown allowlist to named architecture, benchmark, community and pull request documents with individual line caps.
+Add Marked 18.3.0 (MIT, development only) for GitHub-style Markdown link checks. Node has no Markdown parser, and links in nested images, references and code blocks need lexical parsing.
+Replaces the pre-launch Markdown allowlist. Launch drafts stay in ignored notes.

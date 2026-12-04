@@ -54,8 +54,7 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: pnpm/action-setup@v6.1.1
-      - run: pnpm install --frozen-lockfile
-      - name: Complete a turn using pnpm demo --scripted
-        run: pnpm check:scripted
+      - name: Run the README scripted quickstart on a fresh checkout
+        run: node scripts/check-scripted.mjs --fresh
       - name: Verify tarballs, dry-run publishing and install into a fresh app
         run: pnpm check:pack

@@ -22,7 +22,7 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 
 **Try the salon desk.** Install the workspace with Node 24 and the pinned pnpm, then run `pnpm demo --scripted`. Open the printed link, select **Try saying**, and choose Priya Sharma when the assistant asks which Priya. A dashed appointment appears at 4 PM. Confirm the change and tap **Undo** during the countdown to restore it. **Under the hood** shows the host's steps. Reset restores the practice data and clears the conversation. [Scripted setup](README.md#run-the-scripted-salon-desk)
 
-The Node launcher supports Windows and Linux x64 with a Vulkan-capable GPU. In live mode it downloads fixed versions of the local programs and models and checks each file against its expected fingerprint. Run `pnpm demo`, connect your microphone and hold **Hold to talk** or Space to speak. Say yes after the read-back or use the confirmation buttons. [Live setup](README.md#run-the-sample-app-with-a-microphone)
+The Node launcher supports Windows and Linux x64 with a Vulkan-capable GPU. In live mode it downloads fixed versions of the local programs and models and checks each file against its expected fingerprint. Run `pnpm demo`, connect your microphone and hold **Hold to talk** or Space to speak. Say yes after the read-back or use the confirmation buttons. [Live setup](docs/ARCHITECTURE.md#run-the-sample-app-with-a-microphone)
 
 ```mermaid
 flowchart LR
@@ -54,9 +54,9 @@ flowchart LR
 
 **How retries and undo work.** The host derives a journal from the authenticated workplace and user. It saves an execution claim before it calls app code. If the worker dies mid-change, a retry can report an uncertain outcome without running the handler again. The journal lists up to ten completed changes with their original read-backs and undo state. The same trusted host route handles confirmation and undo and records whether the user spoke or tapped. [Execution and undo](packages/action-server/src/execution.ts)
 
-**How we verify it.** `pnpm check` lints and builds the toolkit, checks documentation and licenses, and runs the test suite. The manifest check catches identity fields in model arguments and missing write handlers. Its route checks rejected extra identity fields, worker decisions and stale approval, and proved duplicate clicks applied one change. The salon produced zero findings. [Manifest and replay commands](README.md#check-actions-and-replay-scenarios) · [GitHub Actions](https://github.com/Kakumrkr/voice-toolkit/actions)
+**How we verify it.** `pnpm check` lints and builds the toolkit, checks documentation, links and licenses, and runs the test suite. CI reads the launch commands from the README and runs them on clean Linux and Windows checkouts. The salon manifest and route checks cover extra identity fields, worker decisions, stale approval and duplicate execution. [Manifest and replay commands](README.md#check-actions-and-replay-scenarios) · [GitHub Actions](https://github.com/Kakumrkr/voice-toolkit/actions)
 
-**Hosted salon.** Share the full private Render link with a visitor to open a fresh practice diary. One visitor at a time can use push-to-talk or hands-free for five minutes and up to 12 turns. The deployed Chrome check confirmed invitation access, the waiting message and the exact move. The matching Render log recorded recognition seconds, synthesis seconds and model tokens. [Hosted setup](README.md#deploy-the-hosted-demo) · [Render evidence](bench/results/salon-render-s20.json)
+**Hosted salon.** Share the full private Render link with a visitor to open a fresh practice diary. One visitor at a time can use push-to-talk or hands-free for five minutes and up to 12 turns. The deployed Chrome check confirmed invitation access, the waiting message and the exact move. The matching Render log recorded recognition seconds, synthesis seconds and model tokens. [Hosted setup](docs/ARCHITECTURE.md#deploy-the-hosted-demo) · [Render evidence](bench/results/salon-render-s20.json)
 
 **What the salon benchmark showed.** `pnpm bench:voice` feeds synthetic speech to the browser microphone track. The RX 9070 XT run checked a diary read, which Priya, a confirmed move and a declined cancellation. All 20 trials matched and decoded audio. From clip end to first decoded audio, the median was 1,551 ms and p95 was 2,198 ms. Both exceed the project's speed targets. [Salon browser trials](bench/results/voice-salon-rx-9070-xt.json)
 
@@ -68,18 +68,18 @@ flowchart LR
 
 **What the salon checks cover.** Scripted Chrome checks the export, keyboard controls, contrast and reduced motion across both sizes and themes. The scenario suite uses the real practice diary and confirmation journal with recorded model replies. On the owner's PC, live Qwen passed 32 of 33 scenarios, including the two-Priya follow-up and confirmed undo. It missed the expected result for Jordan's Wednesday diary. Synthetic live audio also verified spoken confirmation, tap confirmation and decline. [Scripted checks](scripts/shot/flow.mjs) · [Scenario checks](packages/salon-desk/test/scenarios.test.mjs) · [Live checks](scripts/shot/live.mjs)
 
-**Packaging evidence.** Fresh Linux and Windows CI checkouts completed a scripted salon turn and three npm publish dry runs. A separate app installed the packages and ran a recorded turn against the real salon database and journal. The live launcher also started with the pinned local models on the owner's Windows PC. [CI evidence](https://github.com/Kakumrkr/voice-toolkit/actions/runs/47158808683) · [Packaging check](scripts/check-pack.mjs)
+**Release preparation.** The three archives share version `0.1.0`. A packaging check installs them into a separate app and plays a recorded turn with the real salon database and journal. The release job checks the same archive format and extracts that version's changelog notes. On a release tag, GitHub can give npm a short-lived identity tied to this workflow and npm attaches a record of where the package was built. [Packaging check](scripts/check-pack.mjs) · [Release workflow](.github/workflows/release.yml)
 
-**Next milestone.** S21 prepares the public repository and release workflow for launch. The owner checkpoint covers package publishing, repository settings and the launch materials. [Roadmap](docs/ROADMAP.md#s21-open-source-launch)
+**Next milestone.** Finish the S21 owner checkpoint, enable the repository settings, connect the three packages to the release workflow on npm, and approve the `v0.1.0` launch and posts. [Roadmap](docs/ROADMAP.md#s21-open-source-launch)
 
 ### Repository file guide
 
 | Folder | Files and what they do |
 | --- | --- |
-| Root | `README.md` holds the design, setup, rules and session gates. `PROJECT.md` is this guide. `AGENTS.md` gives Codex its rules, and `.agents/skills/` holds its session-close and UI review procedures. |
+| Root | `README.md` is the landing page and quickstart. `PROJECT.md` is this guide. `AGENTS.md` and `.agents/skills/` hold workspace rules and procedures. `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and `CHANGELOG.md` describe participation and releases. |
 | Root | `package.json`, `pnpm-lock.yaml` and `.node-version` pin the tooling and dependencies. `Dockerfile`, `render.yaml`, and `.env.example` describe the hosted service and its provider settings. |
-| `.github/workflows/` | `ci.yml` runs checks on Linux and Windows and smoke-tests the hosted image on Linux. `pages.yml` verifies the three Chrome replays and deploys the static build. |
-| `docs/` | `DECISIONS.md` records why dependencies and architectural choices were introduced. `ROADMAP.md` holds each session's contract, gate tests and owner checkpoints. |
+| `.github/workflows/` | `ci.yml` checks Linux and Windows. `pages.yml` verifies and deploys the replays. `codeql.yml` scans code and workflows. `release.yml` verifies archives and uses approved version tags to publish. |
+| `docs/` | `ARCHITECTURE.md` explains the design and invariants. `BENCHMARKS.md` explains measurements and how to repeat them. `DECISIONS.md` records changes and `ROADMAP.md` holds the gates. |
 | `scripts/` | `demo.mjs` starts the salon. `check-pack.mjs` inspects, dry-runs and installs the package archives. `check-scripted.mjs` runs a recorded turn. Policy scripts enforce the documentation and license rules. |
 | `scripts/bench/` | `local.ts` compares speech recognizers. `salon-voice.mjs` scores the salon flows and reports timings. `chrome.mjs` injects clips into Chrome and detects decoded reply audio. The report tests check the published evidence. |
 | `bench/` | `windows.ps1` prepares assets and launches model, text or voice modes. `windows-assets.json` pins downloads and checksums. `results/` contains the speech-model and browser trial measurements. |

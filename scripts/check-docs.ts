@@ -2,6 +2,20 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 
+const lineLimits = new Map([
+  ["README.md", 250],
+  ["PROJECT.md", 100],
+  ["AGENTS.md", 120],
+  ["CONTRIBUTING.md", 150],
+  ["CODE_OF_CONDUCT.md", 120],
+  ["SECURITY.md", 80],
+  ["CHANGELOG.md", 300],
+  [".github/pull_request_template.md", 80],
+  ["docs/ROADMAP.md", 300],
+  ["docs/ARCHITECTURE.md", 250],
+  ["docs/BENCHMARKS.md", 150],
+]);
+
 export function checkDocument(
   path: string,
   contents: string,
@@ -30,15 +44,10 @@ export function checkDocument(
     return errors;
   }
 
-  let limit: number;
-  if (path === "README.md") limit = 250;
-  else if (path === "PROJECT.md") limit = 100;
-  else if (path === "AGENTS.md") limit = 120;
-  else if (path === "docs/ROADMAP.md") limit = 300;
-  else if (/^\.agents\/skills\/[a-z0-9-]+\/SKILL\.md$/.test(path)) limit = 80;
-  else if (path.endsWith("/README.md") && packageRoots.has(dirname(path)))
-    limit = 60;
-  else return [`${path} is outside the Markdown allowlist`];
+  let limit = lineLimits.get(path);
+  if (/^\.agents\/skills\/[a-z0-9-]+\/SKILL\.md$/.test(path)) limit = 80;
+  if (path.endsWith("/README.md") && packageRoots.has(dirname(path))) limit = 60;
+  if (limit === undefined) return [`${path} is outside the Markdown allowlist`];
 
   return lines.length > limit
     ? [`${path} has ${lines.length} lines (limit ${limit})`]

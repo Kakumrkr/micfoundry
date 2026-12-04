@@ -1,6 +1,6 @@
 {
   "name": "@micfoundry/agent-core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Voice and text turns for permission-scoped application actions.",
   "license": "MIT",
   "repository": {

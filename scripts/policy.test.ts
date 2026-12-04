@@ -4,13 +4,20 @@ import { dirname } from "node:path";
 import { checkDocument } from "./check-docs.ts";
 import { checkLicenses } from "./check-licenses.ts";
 
-test("only root documents and actual package READMEs receive a line allowance", () => {
+test("only named project documents and actual package READMEs receive a line allowance", () => {
   const roots = new Set([dirname("packages/sdk/package.json")]);
   for (const [path, cap] of [
     ["README.md", 250],
     ["PROJECT.md", 100],
     ["AGENTS.md", 120],
     ["docs/ROADMAP.md", 300],
+    ["docs/ARCHITECTURE.md", 250],
+    ["docs/BENCHMARKS.md", 150],
+    ["CONTRIBUTING.md", 150],
+    ["CODE_OF_CONDUCT.md", 120],
+    ["SECURITY.md", 80],
+    ["CHANGELOG.md", 300],
+    [".github/pull_request_template.md", 80],
     [".agents/skills/session-close/SKILL.md", 80],
     ["packages/sdk/README.md", 60],
   ] as const) {

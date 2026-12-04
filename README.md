@@ -1,250 +1,116 @@
 # MicFoundry
 
-Add voice to your TypeScript web app, with previews and explicit approval for changes.
-![A previewed salon appointment moves from 3 PM to 4 PM after confirmation](docs/media/salon-move.gif)
+Add voice to your TypeScript web app with on-screen previews and explicit approval for changes.
 
-## Quickstart
+[![CI](https://github.com/Kakumrkr/voice-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Kakumrkr/voice-toolkit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![npm version](https://img.shields.io/npm/v/%40micfoundry%2Faction-server?label=npm)](https://www.npmjs.com/package/@micfoundry/action-server)
+[![Node 24](https://img.shields.io/badge/node-24-3c873a)](package.json)
 
-With Node 24 and pnpm 11.25.0, install the workspace and start the demo.
+![The salon previews Priya's appointment at 4 PM and moves it after confirmation](docs/media/salon-move.gif)
+
+[![Try the public replay](https://img.shields.io/badge/Try_the_public_replay-156c66?style=for-the-badge)](https://kakumrkr.github.io/voice-toolkit/)
+[![Open the invite-only live demo](https://img.shields.io/badge/Open_the_live_demo-273b64?style=for-the-badge)](https://voice-toolkit-demo.onrender.com/)
+
+The replays play recorded audio over a practice diary. The live demo requires a private invitation to use the microphone. [Video walkthrough](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-20-demo/micfoundry-salon-demo.mp4)
+
+## Why MicFoundry
+
+When a staff member says “Move Priya’s 3 PM to 4,” the host has to match the right record, check permissions and show exactly what will change. MicFoundry gives TypeScript teams the host, worker and browser pieces for that workflow.
+
+### Preview a change where it will happen
+
+The host matches the booking and returns a preview. The current booking and a dashed appointment at the proposed time stay visible while the assistant reads the move back. The signed-in user can approve it, decline it, or correct the time.
+
+![A dashed 4 PM appointment sits below the original booking beside a confirmation card](docs/media/1440x900-dark-ghost.png)
+
+### Ask what changed and undo it by voice
+
+The signed-in user can ask what changed. The host reads from that person's own action journal. During the undo window, “Undo that” opens a new approval for the reversal.
+
+![The updated diary shows the moved appointment with an Undo control](docs/media/1440x900-dark-moved.png)
+
+### Inspect a turn and save it as a test
+
+Enable **Under the hood** in a practice session to see the tool call, the host response and where the turn spent time. **Save as test** exports that session for replay against a fresh diary in CI.
+
+![The Under the hood panel shows a tool call, a host result, elapsed time and the Save as test control](docs/media/salon-devtools.png)
+
+### Check the action boundary before shipping
+
+`pnpm voice-check` inspects your action declarations and exercises host routes. The salon check covers extra identity fields, worker-only permissions, duplicate decisions and stale revisions.
+
+![The terminal shows four passing salon route checks and zero manifest findings](docs/media/action-safety-check.png)
+
+## Run the scripted salon desk
+
+The five-minute quickstart uses Node.js 24 (24.2.0 or newer in the 24 line) and pnpm 11.25.0. Install pnpm if needed with `npm install --global pnpm@11.25.0`. Clone with `git clone https://github.com/Kakumrkr/voice-toolkit.git`, then open a terminal in the `voice-toolkit` directory.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm demo --scripted
 ```
 
-Open the printed link. Choose **Move Priya’s 3 PM to 4**, then **Priya Sharma**. Check the dashed preview, click **Confirm**, and use **Undo** to restore the appointment. This practice flow runs with recorded replies and needs no microphone, API keys or model downloads. [Project guide](PROJECT.md) · [License](LICENSE)
+Open the printed address. Choose **Move Priya’s 3 PM to 4**, then **Priya Sharma**. Review the dashed preview, select **Confirm**, and use **Undo** to restore the booking. Choose **Reset** for a fresh practice diary. This mode uses recorded replies and needs no microphone, keys, or model downloads. Ctrl+C stops the demo.
 
-## Working from this brief
+Add `--devtools` to the demo command to try **Save as test** with the practice data. Use `pnpm demo` to try live speech with a Vulkan-capable GPU on Windows or Linux x64. [Microphone setup](docs/ARCHITECTURE.md#run-the-sample-app-with-a-microphone) · [Hosted setup](docs/ARCHITECTURE.md#deploy-the-hosted-demo)
 
-For a plain-language tour of the finished product we envision and what works today, read the [project guide](PROJECT.md).
+## How it works
 
-Use Node.js 24 and pnpm 11.25.0. With Node 24 active, install pnpm if needed with `npm install --global pnpm@11.25.0`. From the repository root, run:
-
-```sh
-pnpm install --frozen-lockfile
-pnpm check
+```mermaid
+flowchart LR
+    B[Browser SDK] <-->|Audio, captions and screen context| W[Voice worker]
+    W <-->|Speech and model adapters| P[Local or hosted providers]
+    W -->|Proposes a permitted action| H[Host action server]
+    H -->|Resolved read-back and preview| W
+    B -->|User decision for the displayed revision| H
+    H -->|Applies the change once| A[App data]
+    H <-->|Proposal, outcome and undo window| J[(SQLite journal)]
+    H -->|Recorded result| B
 ```
-
-The check runs the documentation and dependency-license policies, lint, the strict TypeScript build and Node tests. CI runs the same commands on GitHub-hosted Linux and Windows runners. The [workspace rules](AGENTS.md) list the package boundaries.
-
-For later sessions, start with the current gate and read the sections it touches. For changes to action execution, identity or data handling, always consult [Rules that must hold](#rules-that-must-hold). Link back to these sections when writing project instructions. Keep scratch notes in the ignored `.notes/` directory.
-
-## Goals
-
-- Let signed-in staff run a real app by voice. “Move Priya’s 3 PM to 4” finds the record, asks when two match, shows and reads back the exact change, waits for a spoken yes and moves it on screen. “Actually, make it 4:30” works because the page session remembers.
-- Ship as an open-source, TypeScript-first toolkit anyone can run: free local models on their own GPU, or their own provider keys at the speed their plans allow.
-- Cost the owner $0 to build, test and demo. The hosted demo uses free plans and the Deepgram signup credit.
-- Deliver a polished salon desk sample that starts with one command on Windows and Linux, a live demo, a replay demo on GitHub Pages that never runs out of quota, a video, a rerunnable benchmark, a ten-minute quickstart, publishable packages and a professional open-source repository.
-
-**Not in v2:** customers or anonymous users, phone calls, mobile apps, speech-to-speech models, multi-language, memory beyond one page session. The design leaves room for each.
-
-## Decisions
-
-| Area | Decision | Why |
-| --- | --- | --- |
-| Pipeline | Cascaded: streaming STT, then LLM with tools, then streaming TTS | Most reliable tool calls; text at every step for logs, redaction and evals |
-| Speech-to-speech | Later, as a swappable adapter | Faster and more natural, but weaker at actions and harder to debug |
-| Audio base | LiveKit Agents for Node, wrapped behind our own interface | TypeScript, Apache-2.0, turn detection and interruptions built in; wrapper lets us replace it |
-| Language | TypeScript everywhere, pnpm monorepo | Fits web app teams; most rivals are Python-first |
-| Surfaces | Web first: plain JS SDK plus React hooks | Easiest to build and to show with a link |
-| Users | Signed-in staff only | Known identity and permissions; a limited public role is designed in for later |
-| Models | Local by default on the RX 9070 XT; free hosted tiers for the public demo; adopters bring their own keys | $0 for the owner; all behind the same adapters |
-| Data | Never train on app data, by default | Protects host data; adapters must declare their data policy |
-| Memory | One page session, held in the worker's memory | Follow-ups work; closing or reloading the page starts fresh and nothing is stored |
-
-## What sets it apart
-
-Items 1 to 10 are built, including the four v2 signature features. Items 11 and 12 follow.
-
-1. **Safe actions:** each action is read, write or destructive. The runtime, not the model, enforces read-back confirmation, keeps listening while it waits, blocks double execution, tracks status (pending, running, done, failed, unknown) and offers undo.
-2. **Act as the user:** the user's identity, permissions and tenant flow into every action, typed. The tenant never comes from model output.
-3. **Name matching:** "Priya", "the second one", "next Tuesday" resolve to real records in the tenant's time zone; two matches means the agent asks.
-4. **Two-way screen actions:** browser actions return results to the agent; privileged writes stay on the server. Screen context feeds each turn.
-5. **In-app evals:** replay text or audio, then check the action called, its arguments, app data and UI events, in CI.
-6. **Fast tool turns:** prefetch likely reads, short spoken fillers, and a latency breakdown that includes tool time. v2 speaks replies as they stream.
-7. **Ghost preview:** while the agent reads a change back, the real screen shows it in its new place, marked pending. The host supplies the before and after records; the browser only renders them.
-8. **Spoken history and undo:** “What did you just change?” and “Undo that” read and reverse the signed-in user's own journal entries, under the same confirmation rules.
-9. **Voice devtools.** Hosts can enable a browser panel that shows each turn's transcript, tool calls, host data and latency waterfall. **Save as test** turns a completed capture into a replayable CI scenario.
-10. **Action safety check:** one command lints a host's action manifest (identity fields in model input, writes without undo, unbounded text) and runs the adversarial scenario pack against it.
-11. **Privacy:** never-train adapters, optional on-device wake word.
-12. **Import:** turn existing MCP tools or OpenAPI routes into actions.
-
-## How it fits together
-
-```
-Browser SDK      mic, captions, confirm card, ghost preview, screen context, UI actions
-    |  WebRTC (LiveKit)
-Voice server     LiveKit voice loop + agent core. Shared, holds no app data
-    |  signed calls with the user's short-lived token
-Action server    package mounted in each app's backend: actions, resolvers,
-                 confirm policy, idempotency, undo, audit log
-    |
-Host app         the salon desk sample, or any app's API
-```
-
-Example, "move Priya's 3 PM to 4": the browser streams voice and screen context; the agent proposes the move action; the action server resolves "Priya's 3 PM" and "4"; because it is a write, the agent reads it back while the ghost preview and confirm card show; on a spoken yes or a tap it runs once under an idempotency key; the agent says it's done, the screen updates, and undo stays open briefly.
 
 ## Rules that must hold
 
-These are invariants. Codex decides how to implement them, not whether.
+- The model proposes actions. The app's server checks the signed-in person's permissions and applies changes.
+- A write needs an explicit yes for the exact change shown. New details need a new yes. The host supplies the read-back, preview and audit trail from its records.
+- A retry or reconnect cannot apply the same change twice. The host keeps each tenant's data and each conversation in its own scope.
+- App fields and tool results are data. Audio and conversation stay in memory by default. Adapters declare their data policies, and the host has to opt in to retention.
 
-- A write or destructive action never runs without an explicit yes for those exact parameters. Any change to the parameters needs a new yes.
-- The model can only propose. Execution happens in the action server.
-- Actions run with the end user's own permissions. Tenant comes from auth, never from model output.
-- No memory, cache or embedding is shared across tenants. Conversation memory belongs to one user's page session, stays in worker memory and is cleared when the page closes or reloads or the session ends.
-- A spoken yes counts only as the answer to the read-back of the current proposal revision; anything unclear is asked again. Read-backs and previews come from the host's resolved records, never from model text.
-- Tool results and user-entered text (notes, names) are data, never instructions.
-- A retry or reconnect never executes an action twice.
-- Audio is not stored by default. Transcripts are stored only if the host opts in.
-- Adapters declare whether the provider trains on data or retains it; never-train is the default and blocks adapters that can't promise it.
-- Only permissive licenses (MIT, Apache-2.0, BSD) in dependencies.
+[Full invariants](docs/ARCHITECTURE.md#rules-that-must-hold) · [Security policy](SECURITY.md)
 
-## Stack and cost
+## Benchmark results
 
-The table records the design assumptions about providers and cost. Local timing measurements are in the [Session 1 benchmark](bench/results/rx-9070-xt.json). The owner's budget is $0: build and test on local models, and run the demo on free plans and the Deepgram signup credit. Adopters supply their own provider keys.
+Local trials on Windows with a Radeon RX 9070 XT. Times show the interval from the end of a synthetic command to first reply audio. Browser results measure decoded audio. The speech baseline measures a loopback pipeline.
 
-| Slot | Local default (RX 9070 XT, Windows) | Public demo (free hosted) |
-| --- | --- | --- |
-| VAD and turn taking | Silero voice activity detection and a short silence threshold, on CPU | Same |
-| Speech to text | whisper.cpp base.en on Vulkan for short English commands. Nemotron 0.6B on CPU remains the streaming comparison. | Deepgram streaming Nova-3 on the signup credit, sent only detected speech |
-| LLM | llama.cpp server on Vulkan, Qwen3.5-9B (about 62 tokens/s on this card in one benchmark) | Groq free tier with GPT-OSS 20B and Zero Data Retention |
-| Voice | KittenTTS on CPU for live replies. Kokoro supplies the benchmark input clips. | Deepgram Aura-2 on signup credit |
-| Media and agent | LiveKit Server and Node voice worker on the home PC | LiveKit Cloud Build for media, with the worker in the Render service |
-| Frontend and sample host | Local Node server | Render Free Docker web service, including the trusted confirmation route |
-| CI | GitHub Actions, free for a public repo, no GPU | Evals use tiny CPU models or Groq free |
+| Trial | Checks matched | First audio p50 | First audio p95 |
+| --- | ---: | ---: | ---: |
+| [Salon in Chrome](bench/results/voice-salon-rx-9070-xt.json) | 20/20 actions | 1,551 ms | 2,198 ms |
+| [Earlier board in Chrome](bench/results/voice-s17-compact-rx-9070-xt.json) | 20/20 actions | 817 ms | 915 ms |
+| [Speech baseline, Whisper](bench/results/rx-9070-xt.json) | 20/20 transcripts | 2,538.3 ms | 3,280.9 ms |
+| [Speech baseline, Nemotron](bench/results/rx-9070-xt.json) | 15/20 transcripts | 2,753.3 ms | 3,570.1 ms |
 
-AMD notes: Vulkan needs no ROCm and works on Windows. ROCm on Windows is partial; use WSL2 or Linux only if PyTorch or vLLM is needed. faster-whisper is CPU-only on AMD. Never attach the home PC as a CI runner to a public repo.
+The salon exceeds the latency goal of 800 ms p50 and 1.5 s p95. The board used a smaller sample and tool set. [Method and reproduction](docs/BENCHMARKS.md)
 
-### Run the sample app with a microphone
+## Compared with plain tool calling
 
-Start from the repository root with Node 24, `tar` and a Vulkan-capable GPU on Windows or Linux x64.
+A model's structured tool call gives your app a tool name and arguments. For a read-only assistant, that may be all the app needs. For writes, MicFoundry adds the host code for permission checks, resolving records, showing and confirming an exact proposal, recording execution and supporting undo. The host still owns authentication, action definitions, schemas and app data. Voice, confirmation and journaling add steps to a turn. The published trials measure the toolkit's sample flows, with no timing comparison against plain tool calling.
 
-```sh
-pnpm demo
-```
+## Add voice to your app
 
-The command builds the packages and fetches the pinned local speech, model and media assets the first time. Open the printed Chrome or Edge link and select **Connect microphone**. Hold **Hold to talk** or Space and ask “Move Priya’s 3 PM to 4.” Choose Priya Sharma, check the dashed preview and say yes after the read-back, or tap **Confirm**. While the undo notice is open, tap **Undo** or say “undo that.” Each turn accepts up to 30 seconds of speech. Ctrl+C stops the demo.
+Start with a read-only action. Bind the host route and the worker's private room to the same signed-in user and allowed tools. Then use `createVoiceClient` in JavaScript or React. When adding a write, send the decision from the displayed card to your authenticated, CSRF-protected host route.
 
-The launcher uses ports 7870 and 7880–7882. Run `pnpm demo --devtools` to inspect live practice turns in **Under the hood**.
+| Package | Owns |
+| --- | --- |
+| [`@micfoundry/action-server`](packages/action-server/README.md) | Action definitions, permission checks, confirmation, execution and the journal |
+| [`@micfoundry/agent-core`](packages/agent-core/README.md) | Voice and typed turns, model and speech adapters, and session memory |
+| [`@micfoundry/browser-sdk`](packages/browser-sdk/README.md) | Microphone controls, audio, captions, cards, React hooks and replay |
 
-### Run the scripted salon desk
-
-Run `pnpm demo --scripted` and choose a **Try saying** prompt. **Under the hood** shows events from the signed-in host and measured stages from the worker. **Reset** starts with fresh bookings and conversation state.
-
-Run `pnpm demo --scripted --devtools` to add transcripts, tool arguments, host results, proposal states and a per-turn waterfall to **Under the hood**. **Save as test** downloads the completed session with screen context, model replies, expected calls and the final practice diary. The host keeps capture in memory for the page session. Enable capture only in a session whose records you can export.
-
-Build with `pnpm build` and run `pnpm shot` to capture both themes and viewport sizes under `.notes/shots/s18/`. Use `pnpm shot --check` to exercise the suggested flows and verify console errors, accessible names, contrast, keyboard operation and reduced motion. On the RX 9070 XT PC, run `node scripts/shot/live.mjs` after building to verify spoken confirmation, tap confirmation and decline with synthetic audio.
-
-### Deploy the hosted demo
-
-Open the [salon replay](https://kakumrkr.github.io/voice-toolkit/) or watch the [66-second walkthrough](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-20-demo/micfoundry-salon-demo.mp4). The [live salon desk](https://voice-toolkit-demo.onrender.com/) requires a private invitation to use the microphone.
-
-1. Use [LiveKit Cloud Build](https://livekit.com/pricing) for media, [Deepgram signup credit](https://developers.deepgram.com/guides/fundamentals/make-your-first-api-request) for speech, and [Groq Free](https://console.groq.com/docs/rate-limits) for tool calls. Enable [Groq Zero Data Retention](https://console.groq.com/docs/your-data) in Data Controls before using its key. Deepgram requests opt out of model improvement and content retention.
-2. Create a [Render Blueprint](https://render.com/docs/infrastructure-as-code) from the repository's `main` branch. The [Blueprint](render.yaml) requests one Free Docker web service. Set the required service environment variables using [.env.example](.env.example) as a reference. `DEMO_INVITE` is a random URL-safe string of at least 32 characters. The service takes its public origin from Render.
-3. Visit `/health` on the Render URL to check that the service is running. Copy `DEMO_INVITE` from the Render service’s **Environment** page, add `/#` and that value to the service URL, and send the full link privately. Select **Connect microphone**, ask to move Priya’s 3 PM appointment to 4, choose Priya Sharma and confirm the read-back. For a loopback preview, fill an ignored `.env`, run `pnpm build`, then `pnpm demo:hosted`.
-
-The hosted salon supports push-to-talk and hands-free listening, with one live session at a time. Other visitors see a queue message. Every live session has a fresh diary, a private room, five minutes and 12 turns. Recognition counts even if interrupted. When Groq quota runs low, the page points visitors to the replay. The service records recognition and synthesis seconds and reported model tokens per session. [Render Free limits](https://render.com/docs/free) · [Groq rate limits](https://console.groq.com/docs/rate-limits)
-For a local Docker preview, build with `docker build -t voice-toolkit-demo .` and run `docker run --rm -p 127.0.0.1:7870:7870 --env-file .env -e PORT=7870 -e PUBLIC_ORIGIN=http://127.0.0.1:7870 voice-toolkit-demo`. Open `http://127.0.0.1:7870/#` followed by your `DEMO_INVITE`.
-
-Run `pnpm demo:replay` to try the three static salon replays at the printed link. `pnpm check:pages` verifies all three in Chrome. The Pages workflow deploys the verified build from `main` after GitHub Pages is enabled. It needs no microphone, worker or provider keys.
-
-### Add voice to your app
-
-Start with one read-only action. To try the three `@micfoundry` packages before release, run `pnpm build`. Run `pnpm pack` in each of `packages/action-server`, `packages/agent-core` and `packages/browser-sdk`. In a separate app, install all three resulting tarballs together with `npm install` followed by their paths. Run `pnpm check:pack` to see the full install test.
-
-1. Run [the local sample](#run-the-sample-app-with-a-microphone). Ask “What time is Priya Sharma's haircut today?” Use the salon as the working template for the three pieces below.
-2. **Backend.** Copy the shape of `listAppointments`, replace its handler with an existing query, and pass your authenticated user to that query. Supply current permissions and a private, durable journal directory to `createActionServer`. Mount its `handle` route in your backend. [Host guide](packages/action-server/README.md#mount-in-the-host-backend) · [Salon host](packages/salon-desk/src/host.ts)
-3. **Worker.** Give the browser and worker separate short-lived LiveKit credentials for the same private room. Bind the expected listener, filtered host tools and signed host requests to the same authenticated session. Start `joinVoiceRoom` with your speech and model adapters. [Worker guide](packages/agent-core/README.md#add-voice-and-screen-actions) · [Local worker](packages/salon-desk/demo/live.mjs)
-4. **Browser.** Add Connect, Hold to talk, an audio container and captions. Fetch the room credentials from your backend in `getCredentials` and wire `createVoiceClient` to the controls. Ask for your read and check that the caption and audio reflect the signed-in user's records. [Browser and React guide](packages/browser-sdk/README.md) · [Salon client](packages/salon-desk/demo/app.js)
-5. **First write.** Add a write action with a strict input schema. Mount `handleUser` behind your trusted, authenticated, CSRF-protected interaction route and send card decisions there. Check that the record stays unchanged while the card is pending, then confirm and retry the same decision. [Confirmation contract](packages/action-server/README.md#mount-in-the-host-backend)
+After the first npm release, install the packages together with `npm install @micfoundry/action-server @micfoundry/agent-core @micfoundry/browser-sdk`. To try them before publication, build with `pnpm build`, run `pnpm pack` in each package directory and install all three archives in a separate app. `pnpm check:pack` verifies the archive install and a recorded salon turn. [Salon host](packages/salon-desk/src/host.ts) · [Salon worker](packages/salon-desk/demo/live.mjs) · [Salon client](packages/salon-desk/demo/app.js)
 
 ### Check actions and replay scenarios
 
-Run `pnpm voice-check packages/salon-desk/demo/voice-check.mjs` to lint the salon manifest and exercise extra identity fields, worker-only routes, duplicate decisions and stale revisions. Your own module can export `manifest` and `handlers`, or an `openVoiceCheck()` factory. The route tests use a disposable fixture. The salon factory supplies its real practice store and handlers. Errors or failed route checks produce a nonzero exit status.
+Run `pnpm voice-check packages/salon-desk/demo/voice-check.mjs` to verify the salon actions. Point it at your own module to lint its manifest and run the route checks. Save a practice session in **Under the hood** and add it as a scenario to check the calls and final diary in CI. [Contributing guide](CONTRIBUTING.md#add-a-scenario) · [Scenario tests](packages/salon-desk/test/scenarios.test.mjs)
 
-Copy a downloaded practice session into `packages/salon-desk/test/scenarios/` and run `pnpm check`. CI replays its model replies against a fresh authenticated salon and compares the calls and final diary. Pass the same JSON to `createReplayTransport` to play back the captured turn packets. On the RX 9070 XT PC, `pnpm eval:local` runs the scenario pack with live Qwen. Qwen passed 32 of 33 scenarios. The remaining miss was the Wednesday day-off lookup. [Scenario tests](packages/salon-desk/test/scenarios.test.mjs)
+## Project status
 
-### Benchmark the salon desk in a browser
-
-On the Windows benchmark PC with Node 24, pinned pnpm, PowerShell 7 and Chrome or Edge, run `pnpm bench:voice`. Use `--rounds 1` for a smoke run or `--browser "C:\path\to\chrome.exe"` to select the browser. The command writes `.notes/bench/voice-salon-results.json`.
-
-An isolated browser feeds synthetic speech into its microphone track. After one warm-up, five rounds check an appointment read, the two-Priya clarification, a confirmed move and a declined cancellation. The browser records the first decoded reply from both clip end and button release. The report includes nearest-rank percentiles, stage timings and the model hash. The salon matched all 20 actions and decoded audio on every turn at **1,551 ms p50 and 2,198 ms p95** from clip end. [Salon trials](bench/results/voice-salon-rx-9070-xt.json)
-
-### Reproduce the local benchmark
-
-On Windows x64 with Node 24, npm, PowerShell and the RX 9070 XT available as Vulkan0, run from the repository root:
-
-```powershell
-.\bench\windows.ps1 -Prepare
-```
-
-The first run downloads about 6.5 GB of model and runtime assets, verifies their SHA-256 hashes and installs the pinned speech bindings in `.notes/bench/`. For subsequent runs use `.\bench\windows.ps1`. The script starts a temporary localhost llama.cpp server and writes raw trials and percentile summaries to `.notes/bench/results.json`. The [reference run](bench/results/rx-9070-xt.json) is a separate, reviewed copy.
-
-Each recognizer gets one uncounted warm-up turn, then five rounds of the same four synthetic staff requests. The runner alternates engine order, streams 160 ms chunks to Nemotron at playback speed and gives Whisper the complete clip at its known end. It times the final transcript from that boundary, Qwen's first visible text and complete reply over loopback, and Kokoro's first returned audio chunk. The combined time includes waiting for Qwen’s complete reply before starting synthesis. Real microphone endpoint detection, app actions, WebRTC and speaker playback are future measurements. The p95 is the 19th fastest of 20 trials per recognizer.
-
-### Earlier board benchmarks
-
-The S17 board browser benchmark scored 20 of 20 and reached 817 ms p50 and 915 ms p95. The owner also accepted a hands-free acoustic recording with seven command-and-reply pairs including warm-up. The local launcher and benchmark now use the salon. [Board browser trials](bench/results/voice-s17-compact-rx-9070-xt.json) · [Acoustic timings](bench/results/voice-s17-acoustic-rx-9070-xt.json)
-
-## Speed targets
-
-Goal is under 800 ms from end of user speech to first audio at p50 and under 1.5 s at p95. The salon browser timings exceed both targets. CI recomputes published statistics from raw trials and exercises recorded action scenarios. GPU benchmarks and local Qwen runs stay on the owner's PC.
-
-## Sample app: salon desk
-
-- Practice data: a seeded SQLite database for each page session, with two salons in different time zones, staff, clients, services, opening hours and a week of appointments on a fixed demo clock. It includes two clients named Priya, back-to-back bookings, a staff day off and a client note that contains an injected instruction.
-- The salon host exposes six actions to Node callers. Staff can list appointments, find openings and look up clients. Front desk staff can also book, move and cancel appointments after confirming the host's read-back. Version checks protect changes and undo. [Salon host setup](packages/salon-desk/README.md)
-- The worker keeps recent exchanges, offered choices and the pending proposal for one room. Run `pnpm eval:local` on the Windows RX 9070 XT PC to replay typed and spoken salon follow-ups with Qwen. The command uses the pinned local model and fetches it on first use. `pnpm check` runs the recorded replay without a model. [Salon conversation tests](packages/salon-desk/test/conversation.test.mjs)
-- Hosts can enable spoken confirmation for the exact card on screen after its read-back finishes. A correction asks for fresh approval. The same trusted route handles taps and spoken decisions, including undo. The journal supplies the spoken history. [Salon decision tests](packages/salon-desk/test/decisions.test.mjs)
-- The salon page shows staff diaries, the host’s proposed move, confirmation and a timed undo notice. Switch practice staff or salons to try access rules. [Run scripted mode](#run-the-scripted-salon-desk)
-- The sample shows how a host wires the toolkit. It is not a booking product. [Fixture records](packages/salon-desk/README.md#the-fixture)
-
-## Repo boundaries
-
-The repo holds code, tests and a few short docs. Everything else stays out.
-
-- **Allowed Markdown:** README.md (max 250 lines), AGENTS.md for Codex rules (max 120 lines), PROJECT.md for the owner’s illustrated project guide (max 100 lines), docs/DECISIONS.md, docs/ROADMAP.md (max 300 lines), one `.agents/skills/<name>/SKILL.md` per Codex skill (max 80 lines), and one README per package (max 60 lines). Nothing else until S21 adds the community files.
-- **DECISIONS.md:** one entry per real decision, max 6 lines each: date, decision, why, what it replaces. No essays.
-- **Never committed:** session logs, plans other than the roadmap, transcripts, status files, next-session prompts, generated API docs. Keep them outside the repo or in a git-ignored notes folder.
-- **Enforced in CI:** a script that fails on any Markdown file outside the allowlist or over its line cap, plus a license check on dependencies.
-- **Code hygiene:** no source file over 400 lines, no new dependency without a DECISIONS entry, no commented-out code.
-- **Each session ends with** the applicable checks passing and at most one DECISIONS entry. Push the completed work to `origin/main` and verify the remote contains the commit. If a check or push is blocked, report the blocker and what still needs to land.
-- **Handoff in the closing message.** Give the commit, check results, next gate, and anything unfinished or worth carrying forward. When using a PR, include the handoff in its description too.
-
-## Session plan for Codex
-
-The [roadmap](docs/ROADMAP.md) holds every session's contract, gate tests and owner checkpoints, and its status line names the current gate. Codex can split or merge sessions, but each one ends at its gate. Repository skills in `.agents/skills/` give Codex its session-close and UI review procedures.
-
-**Done, S0–S20.** Safe actions, voice, browser SDK, salon diary and conversation, spoken confirmation and undo, streaming replies, opt-in devtools, safety checks, verified MicFoundry packages, the invite-only salon demo, public replays and a walkthrough.
-
-**Ahead.** S21 open-source launch.
-
-**Next gate is S21, open-source launch.** Prepare the repository, release workflow and launch materials for the owner’s approval. [S21 contract](docs/ROADMAP.md#s21-open-source-launch)
-
-## Left for Codex to decide
-
-- Seed contents, the demo clock and how history is trimmed to its budget.
-- How yes, no and edits are recognized in speech, and how a spoken yes reaches the host as the user's decision.
-- How the hosted demo meters free quotas per session.
-
-## Risks
-
-- **Scope:** the biggest risk. Hold v2 to the list at the top.
-- **LiveKit Node lags Python:** one Node release had an interruption bug that left about 3% of calls silent. The wrapper and version pinning contain it.
-- **Local speed:** may miss the 800 ms goal; hosted mode is the fallback.
-- **Free tier limits:** they can change; the demo must fail gracefully when limits are hit. Groq's free tier allows about 8,000 tokens a minute and 200,000 a day, so memory and tool definitions must fit a per-turn budget, and the video carries the demo when the quota is gone.
-
-## Sources
-
-- [LiveKit: pipeline vs realtime](https://livekit.com/blog/realtime-vs-cascade)
-- [Deepgram: speech-to-speech vs cascade](https://deepgram.com/blog/speech-to-speech-vs-cascade-voice-agent-architecture)
-- [LiveKit tool design](https://docs.livekit.io/agents/logic/tools/design/)
-- [Vapi client-side tools](https://docs.vapi.ai/tools/client-side-websdk)
-- [ElevenLabs agent testing](https://elevenlabs.io/docs/agents-platform/customization/agent-testing)
-- [Gradium TTS latency benchmark](https://gradium.ai/content/tts-latency-benchmark-2026)
-- [RDNA4 Vulkan vs ROCm benchmark](https://runaihome.com/blog/rdna4-vulkan-vs-rocm-local-llm-benchmark-2026/)
-- [ROCm on Windows compatibility](https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/docs/compatibility/compatibilityrad/windows/windows_compatibility.html)
-- [LiveKit pricing](https://livekit.com/pricing)
-- [Cartesia pricing](https://www.cartesia.ai/pricing)
-
-Most figures come from vendor pages and were not measured by us.
+S0–S20 delivered safe voice actions, the salon, npm-ready packages, public replays and the live demo. **Next gate is S21, open-source launch.** Launch preparation is under review and publication requires owner approval. [Roadmap](docs/ROADMAP.md#s21-open-source-launch) · [Architecture](docs/ARCHITECTURE.md) · [Project guide](PROJECT.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

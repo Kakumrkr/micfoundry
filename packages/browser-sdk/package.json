@@ -1,6 +1,6 @@
 {
   "name": "@micfoundry/browser-sdk",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Browser and React clients for interactive voice sessions.",
   "license": "MIT",
   "repository": {

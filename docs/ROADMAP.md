@@ -24,6 +24,8 @@ Each session below lists what to build, the rules that bind it and its gate test
 
 ## S21, open-source launch
 
+**Progress:** The launch landing page, community files, CI quickstart, release dry-run workflow and owner handoff are prepared. Repository settings, npm setup, tagging and publication are at the owner checkpoint.
+
 Make the repository look and work like a mature open-source project. Change the doc policy in `scripts/check-docs.ts` and its test in the same commit, with one DECISIONS entry.
 
 - **README as the landing page**, at most 250 lines:

@@ -1,12 +1,12 @@
 # Working in voice-toolkit
 
-Open [the roadmap](docs/ROADMAP.md), find the current gate in its status line and read that session's contract in full before writing code. Read the [invariants](README.md#rules-that-must-hold) before touching actions, identity or data handling. Keep the owner's spend at $0: build and test on local models, and use only free plans and the Deepgram signup credit for the hosted demo.
+Open [the roadmap](docs/ROADMAP.md), find the current gate in its status line and read that session's contract in full before writing code. Read the [invariants](docs/ARCHITECTURE.md#rules-that-must-hold) before touching actions, identity or data handling. Keep the owner's spend at $0: build and test on local models, and use only free plans and the Deepgram signup credit for the hosted demo.
 
 - `packages/action-server` owns host-side action definitions and execution.
 - `packages/agent-core` owns the voice worker’s orchestration and adapters.
 - `packages/browser-sdk` owns the web client.
 - `packages/salon-desk` owns the salon sample: its practice data, host actions and page. Its [README](packages/salon-desk/README.md) lists the records that scenarios rely on.
-- Follow the [repository boundaries](README.md#repo-boundaries). Keep working notes in ignored `.notes/`. Record a new dependency and its rationale in [the decision log](docs/DECISIONS.md).
+- Follow the [repository boundaries](docs/ARCHITECTURE.md#repo-boundaries). Keep working notes in ignored `.notes/`. Record a new dependency and its rationale in [the decision log](docs/DECISIONS.md).
 - Use Node 24 and the pnpm version pinned in `package.json`. Install with `pnpm install --frozen-lockfile` and run `pnpm check` from the root.
 - Before the closing commit of every session, update the [owner’s project guide](PROJECT.md). Rewrite the current picture in place. Keep its two main sections, explain new technology in plain language, and refresh diagrams when the flow changes. Describe what someone can actually do, the evidence checked, and the next milestone. If work was partial or limited to verification, say what was verified or remains open.
 - At session close, push the checked commit to `origin/main`, verify its GitHub Actions result, and report the commit, next gate and any carryover in the closing message.

@@ -1,0 +1,28 @@
+name: Bug report
+description: Report a problem you can demonstrate with safe sample data.
+title: '[Bug]: '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please keep credentials, invitations, recordings and customer data out of this report. Use the private security link for safety or data exposure concerns.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to see the problem
+      description: Prefer the scripted salon and use its practice records.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment and version
+      placeholder: Windows or Linux, Node and pnpm versions, package version or commit, demo mode
+    validations:
+      required: true
