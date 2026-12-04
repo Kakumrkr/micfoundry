@@ -1,8 +1,8 @@
 # Roadmap
 
-**Status:** S0–S20 done. **Current gate: S21, open-source launch.** Codex updates this line when it meets a gate.
+**Status:** S0–S21 complete. MicFoundry `v0.1.0` is public.
 
-Each session below lists what to build, the rules that bind it and its gate tests. A gate is the minimum. **Owner checkpoint** lines mark where Codex stops and asks the owner instead of guessing. Codex can split or merge sessions, but every session ends at a gate with `pnpm check` and CI green.
+Each completed session records what shipped and links to the checks that verified it.
 
 ## Done
 
@@ -22,44 +22,7 @@ Each session below lists what to build, the rules that bind it and its gate test
 
 - **S20, live salon, replays and video.** Render serves the invite-only salon with push-to-talk and hands-free, a fresh diary, one live slot and a five-minute, 12-turn allowance. A deployed Chrome run rejected an uninvited join, queued a second visitor and moved Priya’s booking once after confirmation. The matching Render log recorded 5.62 seconds of recognition, 7.88 seconds of synthesis and 2,979 Groq tokens. All three public Pages replays decoded their audio with zero console errors. The approved 66-second dark-theme video is a release asset, and the 10-second GIF is in the README. [Render evidence](../bench/results/salon-render-s20.json) · [Pages workflow](https://github.com/Kakumrkr/micfoundry/actions/runs/47171977347) · [Video release](https://github.com/Kakumrkr/micfoundry/releases/tag/session-20-demo)
 
-## S21, open-source launch
-
-**Progress:** Repository settings and the social preview are in place, the repository is named MicFoundry, and `v0.1.0` is published with npm provenance. A fresh app installed all three public packages and completed a recorded salon turn against the real host and journal. The starter issues and announcements await owner approval. [Release](https://github.com/Kakumrkr/micfoundry/releases/tag/v0.1.0) · [Tagged workflow](https://github.com/Kakumrkr/micfoundry/actions/runs/47374313124/attempts/1)
-
-Make the repository look and work like a mature open-source project. Change the doc policy in `scripts/check-docs.ts` and its test in the same commit, with one DECISIONS entry.
-
-- **README as the landing page**, at most 250 lines:
-  - the GIF, a one-line pitch and badges for CI, license, npm version and Node
-  - buttons for the replay and the live demo
-  - why it exists, through the four signature features, each with a screenshot
-  - a five-minute quickstart, a Mermaid diagram of how it works and the safety rules in plain words
-  - the benchmark table from the results files, an honest comparison with plain tool calling, and links to the roadmap, contributing and the license
-- Move the design brief, decisions table, invariants, stack and risks to `docs/ARCHITECTURE.md`, and the benchmark method to `docs/BENCHMARKS.md`. Keep `PROJECT.md` and the roadmap.
-- **Community files:**
-  - `CONTRIBUTING.md`: setup on Windows and Linux, `pnpm check`, scripted mode, how to add an action, an adapter or a scenario, PR expectations and the invariants reviewers enforce.
-  - `CODE_OF_CONDUCT.md`: Contributor Covenant 2.1 with attribution.
-  - `SECURITY.md`: private vulnerability reporting. In scope are any path to a write without a yes, cross-tenant access, double execution and data-policy bypass.
-  - `CHANGELOG.md` in Keep a Changelog form.
-- **`.github/`:**
-  - issue forms in YAML (bug, feature, config) and `pull_request_template.md` with the check and invariant list
-  - `CODEOWNERS`
-  - `dependabot.yml` for npm and Actions, weekly and grouped
-  - a CodeQL workflow
-  - a release workflow: on a `v*` tag it runs `pnpm check`, publishes with npm provenance through trusted publishing (no stored token) and creates the GitHub Release from the changelog
-- **Release hygiene:** semantic versions from `0.1.0`, packages versioned together, and a script that checks relative links and anchors in every Markdown file.
-- **Launch kit** in `.notes/launch/`, not committed:
-  - a Show HN post, an r/LocalLLaMA post on the local-first AMD Vulkan angle, an X and LinkedIn thread and a dev.to article outline
-  - a 1280×640 social preview image in `docs/media/`
-  - ten drafted good-first issues
-- **Owner checkpoint:** Codex prepares the exact `gh` commands and the owner runs or approves them. They cover:
-  - the repository description, homepage, topics and social preview
-  - Discussions, private vulnerability reporting and secret-scanning push protection
-  - branch protection that requires CI on `main`, squash merges only, and the npm org with trusted publishing
-  - the `v0.1.0` tag, the issues and the posts
-- Gate:
-  - On Linux and Windows CI, a script runs the README quickstart commands in scripted mode from a fresh clone.
-  - The link check passes and every community file exists.
-  - The release workflow passes a dry run.
+- **S21, open-source launch.** MicFoundry has public contributor and security docs, verified Markdown links, a social preview, required CI, and ten starter issues. Fresh Linux and Windows checkouts ran the README quickstart, and the release dry run passed. GitHub Actions published `v0.1.0` with npm provenance. A fresh app installed all three packages and replayed a turn against the real salon host and journal. [CI evidence](https://github.com/Kakumrkr/micfoundry/actions/runs/47378127298) · [Link and community check](../scripts/check-links.mjs) · [Release dry run](https://github.com/Kakumrkr/micfoundry/actions/runs/47378127436) · [Release](https://github.com/Kakumrkr/micfoundry/releases/tag/v0.1.0) · [Starter issues](https://github.com/Kakumrkr/micfoundry/labels/good%20first%20issue)
 
 ## Owner checkpoints
 
@@ -67,4 +30,4 @@ Make the repository look and work like a mature open-source project. Change the 
 2. S17: accepted [one acoustic recording](../bench/results/voice-s17-acoustic-rx-9070-xt.json).
 3. S19: chose MicFoundry, `@micfoundry` and MIT.
 4. S20: approved invite-only live access, public replays, the dark-theme video and the README GIF.
-5. S21: apply repository settings, create the npm org, approve the `v0.1.0` release and the launch posts.
+5. S21: approved repository settings, the npm organization, the `v0.1.0` release, starter issues, and announcement drafts.

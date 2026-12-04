@@ -70,7 +70,7 @@ flowchart LR
 
 **First release.** The three npm packages share version `0.1.0`. A fresh app installed them from npm and played a recorded turn with the real salon database and journal. GitHub gave npm a short-lived identity tied to the workflow, and npm recorded the tag and build provenance for each package. [Release](https://github.com/Kakumrkr/micfoundry/releases/tag/v0.1.0) · [Release workflow](.github/workflows/release.yml)
 
-**Next milestone.** Review and approve the S21 starter issues and public launch announcements. GitHub and the replay now use the MicFoundry name. [Roadmap](docs/ROADMAP.md#s21-open-source-launch)
+**Next milestone.** Collect feedback from the first app integrations and review starter contributions. The launch roadmap is complete, and ten starter issues are open for new contributors. [Starter issues](https://github.com/Kakumrkr/micfoundry/labels/good%20first%20issue) · [Roadmap](docs/ROADMAP.md#done)
 
 ### Repository file guide
 
