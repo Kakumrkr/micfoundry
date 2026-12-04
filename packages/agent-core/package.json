@@ -17,7 +17,7 @@
   "publishConfig": { "access": "public" },
   "type": "module",
   "dependencies": {
-    "@livekit/rtc-node": "0.13.0",
+    "@livekit/rtc-node": "1.2.3",
     "@micfoundry/action-server": "workspace:*",
     "@micfoundry/browser-sdk": "workspace:*"
   },
