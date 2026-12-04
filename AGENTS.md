@@ -1,4 +1,4 @@
-# Working in voice-toolkit
+# Working in MicFoundry
 
 Open [the roadmap](docs/ROADMAP.md), find the current gate in its status line and read that session's contract in full before writing code. Read the [invariants](docs/ARCHITECTURE.md#rules-that-must-hold) before touching actions, identity or data handling. Keep the owner's spend at $0: build and test on local models, and use only free plans and the Deepgram signup credit for the hosted demo.
 

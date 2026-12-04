@@ -5,11 +5,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Kakumrkr/voice-toolkit.git",
+    "url": "git+https://github.com/Kakumrkr/micfoundry.git",
     "directory": "packages/action-server"
   },
-  "homepage": "https://github.com/Kakumrkr/voice-toolkit/tree/main/packages/action-server#readme",
-  "bugs": { "url": "https://github.com/Kakumrkr/voice-toolkit/issues" },
+  "homepage": "https://github.com/Kakumrkr/micfoundry/tree/main/packages/action-server#readme",
+  "bugs": { "url": "https://github.com/Kakumrkr/micfoundry/issues" },
   "keywords": ["voice", "tool-calling", "confirmation", "sqlite"],
   "files": ["dist"],
   "engines": { "node": ">=24.2.0 <25" },

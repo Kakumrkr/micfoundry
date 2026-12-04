@@ -6,8 +6,8 @@ Install Git and Node.js 24 (24.2.0 or newer in the 24 line). Activate that Node 
 
 ```sh
 npm install --global pnpm@11.25.0
-git clone https://github.com/Kakumrkr/voice-toolkit.git
-cd voice-toolkit
+git clone https://github.com/Kakumrkr/micfoundry.git
+cd micfoundry
 pnpm install --frozen-lockfile
 pnpm check
 pnpm demo --scripted

@@ -6,7 +6,7 @@ Security fixes target the current `0.x` minor release and the `main` branch. Use
 
 ## Report a vulnerability privately
 
-Use **Report a vulnerability** in the repository's Security tab. GitHub opens a private advisory visible to the maintainers and the reporter. Keep findings out of public issues, discussions, and pull requests while they are being investigated. [Private report form](https://github.com/Kakumrkr/voice-toolkit/security/advisories/new)
+Use **Report a vulnerability** in the repository's Security tab. GitHub opens a private advisory visible to the maintainers and the reporter. Keep findings out of public issues, discussions, and pull requests while they are being investigated. [Private report form](https://github.com/Kakumrkr/micfoundry/security/advisories/new)
 
 Include the affected package, version or commit, demo or deployment mode, observed impact, and the smallest case that shows it with practice data. Please remove credentials, live invitations, transcripts, personal data, and real tenant records. Maintainers will coordinate verification, fixes, and disclosure in the advisory.
 

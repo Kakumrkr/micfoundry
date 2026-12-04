@@ -60,7 +60,9 @@ export async function packPackages(directory) {
 
 export function publishArchive(directory, archive, dryRun) {
   const args = ["publish", `./${archive}`, "--access", "public", "--ignore-scripts", "--provenance",
-    "--registry", "https://registry.npmjs.org", ...(dryRun ? ["--dry-run"] : [])];
+    "--registry", "https://registry.npmjs.org"];
+  // Validate the archive without checking version uniqueness on the live registry.
+  if (dryRun) args.push("--dry-run", "--offline", "--cache", ".npm-dry-run-cache");
   run("npm", args, directory, `npm ${args.join(" ")}`);
   console.log(`${archive}: npm publish ${dryRun ? "dry run passed" : "completed"}`);
 }

@@ -25,7 +25,7 @@ const inventory = defineActions([{
 console.log(inventory.toMcpTools().tools.map(({ name }) => name));
 ```
 
-Use `defineActions` in the host backend to declare the tasks a model can propose. Run `checkManifest(manifest, handlers)` to inspect model arguments and safeguards. The workspace command `pnpm voice-check <module>` also exercises the routes. [MicFoundry docs](https://github.com/Kakumrkr/voice-toolkit#check-actions-and-replay-scenarios)
+Use `defineActions` in the host backend to declare the tasks a model can propose. Run `checkManifest(manifest, handlers)` to inspect model arguments and safeguards. The workspace command `pnpm voice-check <module>` also exercises the routes. [MicFoundry docs](https://github.com/Kakumrkr/micfoundry#check-actions-and-replay-scenarios)
 
 Writes and destructive actions always require confirmation. Reads default to `"none"`. Use `confirmation: "required"` for sensitive reads.
 

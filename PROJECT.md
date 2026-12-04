@@ -16,7 +16,7 @@ Imagine saying “Move Priya’s 3 PM appointment to 4.” The app searches reco
 
 **What makes a change safe?** The model can propose a change. Only the authenticated host can execute it, after an explicit decision bound to the exact proposal. Edits need a new decision. Retries reuse the same request and proposal. Screen fields, tool results and record names are treated as data. Audio and captions stay in memory by default. A retaining adapter requires host opt-in, and adapters must declare a never-train policy.
 
-**What counts as finished?** The local salon previews changes, takes a spoken yes and can undo a confirmed change. Developers can inspect a turn, save it as a test and check their app's actions. An invited visitor can try the hosted salon, and anyone can watch the replays and video. Publishing the packages is part of S21. The speed goal is first audio within 0.8 seconds at the median and 1.5 seconds at the 95th percentile.
+**What can someone use today?** The local salon previews changes, takes a spoken yes and can undo a confirmed change. Developers can inspect a turn, save it as a test and check their app's actions. An invited visitor can try the hosted salon, and anyone can watch the replays and video or install the npm packages. The speed goal is first audio within 0.8 seconds at the median and 1.5 seconds at the 95th percentile.
 
 ## What have we built so far?
 
@@ -46,7 +46,7 @@ flowchart LR
     H -->|Build static replays with synthetic audio| B
 ```
 
-**How to integrate an app.** The three MIT-licensed packages are `@micfoundry/action-server`, `@micfoundry/agent-core` and `@micfoundry/browser-sdk`. Try the packed files in a separate app while publication is pending. Bind a read-only action and the worker’s private room to the signed-in staff session. Use the same browser client from JavaScript or React. For a write, connect the review card to the host’s trusted user route. [Integration quickstart](README.md#add-voice-to-your-app)
+**How to integrate an app.** Install the three MIT-licensed packages from npm. They are `@micfoundry/action-server`, `@micfoundry/agent-core` and `@micfoundry/browser-sdk`. Bind a read-only action and the worker’s private room to the signed-in staff session. Use the same browser client from JavaScript or React. For a write, connect the review card to the host’s trusted user route. [Integration quickstart](README.md#add-voice-to-your-app)
 
 **Bring a model provider.** A worker can connect to a provider that speaks the OpenAI chat format. It requires the app to declare that the provider never trains on its data and to say whether the provider keeps it. An app must opt in separately to retention. [Worker setup](packages/agent-core/README.md)
 
@@ -54,13 +54,13 @@ flowchart LR
 
 **How retries and undo work.** The host derives a journal from the authenticated workplace and user. It saves an execution claim before it calls app code. If the worker dies mid-change, a retry can report an uncertain outcome without running the handler again. The journal lists up to ten completed changes with their original read-backs and undo state. The same trusted host route handles confirmation and undo and records whether the user spoke or tapped. [Execution and undo](packages/action-server/src/execution.ts)
 
-**How we verify it.** `pnpm check` lints and builds the toolkit, checks documentation, links and licenses, and runs the test suite. CI reads the launch commands from the README and runs them on clean Linux and Windows checkouts. The salon manifest and route checks cover extra identity fields, worker decisions, stale approval and duplicate execution. [Manifest and replay commands](README.md#check-actions-and-replay-scenarios) · [GitHub Actions](https://github.com/Kakumrkr/voice-toolkit/actions)
+**How we verify it.** `pnpm check` lints and builds the toolkit, checks documentation, links and licenses, and runs the test suite. CI reads the launch commands from the README and runs them on clean Linux and Windows checkouts. The salon manifest and route checks cover extra identity fields, worker decisions, stale approval and duplicate execution. [Manifest and replay commands](README.md#check-actions-and-replay-scenarios) · [GitHub Actions](https://github.com/Kakumrkr/micfoundry/actions)
 
 **Hosted salon.** Share the full private Render link with a visitor to open a fresh practice diary. One visitor at a time can use push-to-talk or hands-free for five minutes and up to 12 turns. The deployed Chrome check confirmed invitation access, the waiting message and the exact move. The matching Render log recorded recognition seconds, synthesis seconds and model tokens. [Hosted setup](docs/ARCHITECTURE.md#deploy-the-hosted-demo) · [Render evidence](bench/results/salon-render-s20.json)
 
 **What the salon benchmark showed.** `pnpm bench:voice` feeds synthetic speech to the browser microphone track. The RX 9070 XT run checked a diary read, which Priya, a confirmed move and a declined cancellation. All 20 trials matched and decoded audio. From clip end to first decoded audio, the median was 1,551 ms and p95 was 2,198 ms. Both exceed the project's speed targets. [Salon browser trials](bench/results/voice-salon-rx-9070-xt.json)
 
-**Static replay.** Pick the Priya move, Tom Becker’s note or a stylist’s refused cancellation on the public replay site. The build captures the real salon host’s practice responses and pairs them with locally generated speech. Headless Chrome decoded the audio and verified all three deployed flows with zero console errors. The dark-theme walkthrough shows the preview and confirmation with **Under the hood** open. [Public replay](https://kakumrkr.github.io/voice-toolkit/) · [Video release](https://github.com/Kakumrkr/voice-toolkit/releases/tag/session-20-demo)
+**Static replay.** Pick the Priya move, Tom Becker’s note or a stylist’s refused cancellation on the public replay site. The build captures the real salon host’s practice responses and pairs them with locally generated speech. Headless Chrome decoded the audio and verified all three deployed flows with zero console errors. The dark-theme walkthrough shows the preview and confirmation with **Under the hood** open. [Public replay](https://kakumrkr.github.io/micfoundry/) · [Video release](https://github.com/Kakumrkr/micfoundry/releases/tag/session-20-demo)
 
 **Save a practice session.** Run `pnpm demo --scripted --devtools` and open **Under the hood** to see what the assistant heard, which tools it asked for, what the host returned and where it spent time. **Save as test** downloads a JSON file that replays the browser turn and checks calls and the final diary in CI. Capture is opt-in and stays in the page session until you save it. [Recorded example](packages/salon-desk/test/scenarios/saved-priya-move.json)
 
@@ -68,9 +68,9 @@ flowchart LR
 
 **What the salon checks cover.** Scripted Chrome checks the export, keyboard controls, contrast and reduced motion across both sizes and themes. The scenario suite uses the real practice diary and confirmation journal with recorded model replies. On the owner's PC, live Qwen passed 32 of 33 scenarios, including the two-Priya follow-up and confirmed undo. It missed the expected result for Jordan's Wednesday diary. Synthetic live audio also verified spoken confirmation, tap confirmation and decline. [Scripted checks](scripts/shot/flow.mjs) · [Scenario checks](packages/salon-desk/test/scenarios.test.mjs) · [Live checks](scripts/shot/live.mjs)
 
-**Release preparation.** The three archives share version `0.1.0`. A packaging check installs them into a separate app and plays a recorded turn with the real salon database and journal. The release job checks the same archive format and extracts that version's changelog notes. On a release tag, GitHub can give npm a short-lived identity tied to this workflow and npm attaches a record of where the package was built. [Packaging check](scripts/check-pack.mjs) · [Release workflow](.github/workflows/release.yml)
+**First release.** The three npm packages share version `0.1.0`. A fresh app installed them from npm and played a recorded turn with the real salon database and journal. GitHub gave npm a short-lived identity tied to the workflow, and npm recorded the tag and build provenance for each package. [Release](https://github.com/Kakumrkr/micfoundry/releases/tag/v0.1.0) · [Release workflow](.github/workflows/release.yml)
 
-**Next milestone.** Finish the S21 owner checkpoint, enable the repository settings, connect the three packages to the release workflow on npm, and approve the `v0.1.0` launch and posts. [Roadmap](docs/ROADMAP.md#s21-open-source-launch)
+**Next milestone.** Review and approve the S21 starter issues and public launch announcements. GitHub and the replay now use the MicFoundry name. [Roadmap](docs/ROADMAP.md#s21-open-source-launch)
 
 ### Repository file guide
 

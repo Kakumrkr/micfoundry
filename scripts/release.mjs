@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { archiveName, packPackages, packages, publishArchive, root } from "./package-archives.mjs";
 
-const repository = "Kakumrkr/voice-toolkit";
+const repository = "Kakumrkr/micfoundry";
 
 export function validateVersion(tag, versions) {
   assert.match(tag, /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/,

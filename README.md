@@ -2,17 +2,17 @@
 
 Add voice to your TypeScript web app with on-screen previews and explicit approval for changes.
 
-[![CI](https://github.com/Kakumrkr/voice-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Kakumrkr/voice-toolkit/actions/workflows/ci.yml)
+[![CI](https://github.com/Kakumrkr/micfoundry/actions/workflows/ci.yml/badge.svg)](https://github.com/Kakumrkr/micfoundry/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![npm version](https://img.shields.io/npm/v/%40micfoundry%2Faction-server?label=npm)](https://www.npmjs.com/package/@micfoundry/action-server)
 [![Node 24](https://img.shields.io/badge/node-24-3c873a)](package.json)
 
 ![The salon previews Priya's appointment at 4 PM and moves it after confirmation](docs/media/salon-move.gif)
 
-[![Try the public replay](https://img.shields.io/badge/Try_the_public_replay-156c66?style=for-the-badge)](https://kakumrkr.github.io/voice-toolkit/)
+[![Try the public replay](https://img.shields.io/badge/Try_the_public_replay-156c66?style=for-the-badge)](https://kakumrkr.github.io/micfoundry/)
 [![Open the invite-only live demo](https://img.shields.io/badge/Open_the_live_demo-273b64?style=for-the-badge)](https://voice-toolkit-demo.onrender.com/)
 
-The replays play recorded audio over a practice diary. The live demo requires a private invitation to use the microphone. [Video walkthrough](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-20-demo/micfoundry-salon-demo.mp4)
+The replays play recorded audio over a practice diary. The live demo requires a private invitation to use the microphone. [Video walkthrough](https://github.com/Kakumrkr/micfoundry/releases/download/session-20-demo/micfoundry-salon-demo.mp4)
 
 ## Why MicFoundry
 
@@ -44,7 +44,7 @@ Enable **Under the hood** in a practice session to see the tool call, the host r
 
 ## Run the scripted salon desk
 
-The five-minute quickstart uses Node.js 24 (24.2.0 or newer in the 24 line) and pnpm 11.25.0. Install pnpm if needed with `npm install --global pnpm@11.25.0`. Clone with `git clone https://github.com/Kakumrkr/voice-toolkit.git`, then open a terminal in the `voice-toolkit` directory.
+The five-minute quickstart uses Node.js 24 (24.2.0 or newer in the 24 line) and pnpm 11.25.0. Install pnpm if needed with `npm install --global pnpm@11.25.0`. Clone with `git clone https://github.com/Kakumrkr/micfoundry.git`, then open a terminal in the `micfoundry` directory.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -105,7 +105,7 @@ Start with a read-only action. Bind the host route and the worker's private room
 | [`@micfoundry/agent-core`](packages/agent-core/README.md) | Voice and typed turns, model and speech adapters, and session memory |
 | [`@micfoundry/browser-sdk`](packages/browser-sdk/README.md) | Microphone controls, audio, captions, cards, React hooks and replay |
 
-After the first npm release, install the packages together with `npm install @micfoundry/action-server @micfoundry/agent-core @micfoundry/browser-sdk`. To try them before publication, build with `pnpm build`, run `pnpm pack` in each package directory and install all three archives in a separate app. `pnpm check:pack` verifies the archive install and a recorded salon turn. [Salon host](packages/salon-desk/src/host.ts) · [Salon worker](packages/salon-desk/demo/live.mjs) · [Salon client](packages/salon-desk/demo/app.js)
+Install the packages together with `npm install @micfoundry/action-server @micfoundry/agent-core @micfoundry/browser-sdk`. To try a local build, run `pnpm build`, run `pnpm pack` in each package directory and install all three archives in a separate app. `pnpm check:pack` verifies the archive install and a recorded salon turn. [Salon host](packages/salon-desk/src/host.ts) · [Salon worker](packages/salon-desk/demo/live.mjs) · [Salon client](packages/salon-desk/demo/app.js)
 
 ### Check actions and replay scenarios
 
@@ -113,4 +113,4 @@ Run `pnpm voice-check packages/salon-desk/demo/voice-check.mjs` to verify the sa
 
 ## Project status
 
-S0–S20 delivered safe voice actions, the salon, npm-ready packages, public replays and the live demo. **Next gate is S21, open-source launch.** Launch preparation is under review and publication requires owner approval. [Roadmap](docs/ROADMAP.md#s21-open-source-launch) · [Architecture](docs/ARCHITECTURE.md) · [Project guide](PROJECT.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+MicFoundry `v0.1.0` is available from npm and GitHub. The S21 roadmap tracks the remaining launch announcements and starter issues. [Release](https://github.com/Kakumrkr/micfoundry/releases/tag/v0.1.0) · [Roadmap](docs/ROADMAP.md#s21-open-source-launch) · [Architecture](docs/ARCHITECTURE.md) · [Project guide](PROJECT.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

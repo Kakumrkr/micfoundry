@@ -41,11 +41,13 @@ jobs:
         if: github.event_name == 'push' && github.ref_type == 'tag'
         with:
           name: micfoundry-release
-          path: ${{ runner.temp }}/micfoundry-release/
+          path: |
+            ${{ runner.temp }}/micfoundry-release/*.tgz
+            ${{ runner.temp }}/micfoundry-release/release-notes.md
           if-no-files-found: error
 
   publish:
-    if: github.repository == 'Kakumrkr/voice-toolkit' && github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.repository == 'Kakumrkr/micfoundry' && github.event_name == 'push' && github.ref_type == 'tag'
     needs: verify
     runs-on: ubuntu-latest
     permissions:

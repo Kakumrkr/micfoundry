@@ -17,4 +17,4 @@ For each applicable invariant, describe how you verified it.
 - [ ] Read-backs, previews, and audit status come from host records. Retries and reconnects apply a change once.
 - [ ] Tool output and field values are data. Provider policies and capture settings preserve the host's data rules.
 
-[Full invariants](https://github.com/Kakumrkr/voice-toolkit/blob/main/docs/ARCHITECTURE.md#rules-that-must-hold)
+[Full invariants](https://github.com/Kakumrkr/micfoundry/blob/main/docs/ARCHITECTURE.md#rules-that-must-hold)

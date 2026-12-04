@@ -63,7 +63,7 @@ Each turn accepts up to 30 seconds of speech. The launcher uses ports 7870 and 7
 
 ## Deploy the hosted demo
 
-The [public replay](https://kakumrkr.github.io/voice-toolkit/) and [walkthrough](https://github.com/Kakumrkr/voice-toolkit/releases/download/session-20-demo/micfoundry-salon-demo.mp4) cover the sample. The [live salon](https://voice-toolkit-demo.onrender.com/) enables the microphone for invited visitors.
+The [public replay](https://kakumrkr.github.io/micfoundry/) and [walkthrough](https://github.com/Kakumrkr/micfoundry/releases/download/session-20-demo/micfoundry-salon-demo.mp4) cover the sample. The [live salon](https://voice-toolkit-demo.onrender.com/) enables the microphone for invited visitors.
 
 1. Use LiveKit Cloud Build for media, Deepgram signup credit for speech and Groq Free for tool calls. Enable Groq Zero Data Retention before using its key. The demo's Deepgram requests opt out of model improvement and content retention. [LiveKit plans](https://livekit.com/pricing) · [Deepgram setup](https://developers.deepgram.com/guides/fundamentals/make-your-first-api-request) · [Groq data controls](https://console.groq.com/docs/your-data)
 2. Create a Render Blueprint on `main` for the Free Docker service. Set the variables in the example file. Choose a random URL-safe `DEMO_INVITE` string of at least 32 characters. Render supplies the public origin. [Blueprint](../render.yaml) · [Environment variables](../.env.example)
