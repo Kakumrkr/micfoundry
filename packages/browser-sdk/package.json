@@ -5,11 +5,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Kakumrkr/voice-toolkit.git",
+    "url": "git+https://github.com/Kakumrkr/micfoundry.git",
     "directory": "packages/browser-sdk"
   },
-  "homepage": "https://github.com/Kakumrkr/voice-toolkit/tree/main/packages/browser-sdk#readme",
-  "bugs": { "url": "https://github.com/Kakumrkr/voice-toolkit/issues" },
+  "homepage": "https://github.com/Kakumrkr/micfoundry/tree/main/packages/browser-sdk#readme",
+  "bugs": { "url": "https://github.com/Kakumrkr/micfoundry/issues" },
   "keywords": ["voice", "livekit", "webrtc", "react"],
   "files": ["dist"],
   "engines": { "node": ">=24.2.0 <25" },

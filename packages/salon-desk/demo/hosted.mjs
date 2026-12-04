@@ -81,7 +81,7 @@ function createLive() {
 const server = startSalonDesk({ port, hosted: {
   origin: origin.origin, address: process.env.BIND_ADDRESS ?? (origin.protocol === "https:" ? "0.0.0.0" : "127.0.0.1"),
   invite, quota: quota.status, createLive,
-  replayUrl: "https://kakumrkr.github.io/voice-toolkit/",
+  replayUrl: "https://kakumrkr.github.io/micfoundry/",
 } });
 server.on("listening", () => console.log(`Demo available at ${origin.origin}`));
 function stop() {

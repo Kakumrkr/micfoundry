@@ -23,7 +23,7 @@ const outcome = await runTextTurn({
 if (outcome.kind === "reply") console.log(outcome.text);
 ```
 
-To use your own provider, call `openAiCompatibleModel({ baseUrl, apiKey, model, policy })` with its API root, such as `https://provider.example/v1`. Set `policy.trainsOnData` to `false` after checking the deployment's terms. Declare `policy.retainsData` too. A retaining provider needs the host's explicit `allowRetention` opt-in. [MicFoundry docs](https://github.com/Kakumrkr/voice-toolkit#add-voice-to-your-app)
+To use your own provider, call `openAiCompatibleModel({ baseUrl, apiKey, model, policy })` with its API root, such as `https://provider.example/v1`. Set `policy.trainsOnData` to `false` after checking the deployment's terms. Declare `policy.retainsData` too. A retaining provider needs the host's explicit `allowRetention` opt-in. [MicFoundry docs](https://github.com/Kakumrkr/micfoundry#add-voice-to-your-app)
 
 For host actions, pass `tools` filtered to the signed-in user's grants. Implement `send(command, signal)` with an authenticated, abortable POST to the host action server.
 

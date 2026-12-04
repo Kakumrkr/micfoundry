@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability privately
-    url: https://github.com/Kakumrkr/voice-toolkit/security/advisories/new
+    url: https://github.com/Kakumrkr/micfoundry/security/advisories/new
     about: Report approval, tenant isolation, execution, or data policy issues here.
   - name: Ask a question or discuss an idea
-    url: https://github.com/Kakumrkr/voice-toolkit/discussions
+    url: https://github.com/Kakumrkr/micfoundry/discussions
     about: Use Discussions for usage questions and early ideas.

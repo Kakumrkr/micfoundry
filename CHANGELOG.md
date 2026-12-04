@@ -4,7 +4,7 @@ All notable changes to MicFoundry are documented here. The format follows [Keep 
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-03
+## [0.1.0] - 2026-12-04
 
 ### Added
 
@@ -15,5 +15,5 @@ All notable changes to MicFoundry are documented here. The format follows [Keep 
 - Scripted and local microphone quickstarts, public replays, an invite-only live demo, and reproducible benchmark reports.
 - A manifest and route safety checker, contributor guides, private security reporting instructions, and an npm trusted publishing workflow.
 
-[Unreleased]: https://github.com/Kakumrkr/voice-toolkit/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/Kakumrkr/voice-toolkit/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Kakumrkr/micfoundry/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Kakumrkr/micfoundry/releases/tag/v0.1.0
