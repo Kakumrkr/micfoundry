@@ -1,6 +1,6 @@
 ---
 name: ui-review
-description: Visually review any voice-toolkit page change before committing it. Run the scripted salon demo, capture screenshots of every state, viewport and theme, look at each image, run the automated accessibility and contrast checks, and fix problems against the salon desk quality bar. Use after editing HTML, CSS or browser UI code.
+description: Visually review any MicFoundry page change before committing it. Run the scripted salon demo, capture screenshots of every state, viewport and theme, look at each image, run the automated accessibility and contrast checks, and fix problems against the salon desk quality bar. Use after editing HTML, CSS or browser UI code.
 ---
 
 # Review a page change
