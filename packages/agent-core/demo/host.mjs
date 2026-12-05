@@ -22,7 +22,7 @@ export const uiTools = [
 
 export function createDemoHost({ base, access, tenantId = "demo" }) {
   let label = "Front desk";
-  const journalDirectory = mkdtempSync(join(tmpdir(), "voice-toolkit-board-"));
+  const journalDirectory = mkdtempSync(join(tmpdir(), "micfoundry-board-"));
   const manifest = defineActions([
     {
       name: "readBoard",

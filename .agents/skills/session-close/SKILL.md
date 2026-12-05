@@ -1,6 +1,6 @@
 ---
 name: session-close
-description: Finish a voice-toolkit session. Prove the roadmap gate, update the roadmap status, README, PROJECT.md and DECISIONS, run pnpm check, commit without AI attribution, push to origin/main and confirm GitHub Actions passed. Use at the end of every session or when asked to wrap up, commit or hand off.
+description: Finish a MicFoundry session. Prove the roadmap gate, update the roadmap status, README, PROJECT.md and DECISIONS, run pnpm check, commit without AI attribution, push to origin/main and confirm GitHub Actions passed. Use at the end of every session or when asked to wrap up, commit or hand off.
 ---
 
 # Close a session

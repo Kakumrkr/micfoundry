@@ -71,7 +71,7 @@ The [public replay](https://kakumrkr.github.io/micfoundry/) and [walkthrough](ht
 
 The service gives each live visitor a fresh diary and private room, with one slot, five minutes, and 12 turns. A second visitor sees the queue message. Recognition counts even if interrupted. When the quota runs low, the page offers the replay. The service records recognition and synthesis duration and model tokens. [Hosted verification](../bench/results/salon-render-s20.json)
 
-For a Docker preview, use `docker build -t voice-toolkit-demo .` and `docker run --rm -p 127.0.0.1:7870:7870 --env-file .env -e PORT=7870 -e PUBLIC_ORIGIN=http://127.0.0.1:7870 voice-toolkit-demo`. Open `http://127.0.0.1:7870/#` followed by your invitation. `pnpm demo:replay` serves the static replays locally and `pnpm check:pages` checks all three in Chrome.
+For a Docker preview, use `docker build -t micfoundry-demo .` and `docker run --rm -p 127.0.0.1:7870:7870 --env-file .env -e PORT=7870 -e PUBLIC_ORIGIN=http://127.0.0.1:7870 micfoundry-demo`. Open `http://127.0.0.1:7870/#` followed by your invitation. `pnpm demo:replay` serves the static replays locally and `pnpm check:pages` checks all three in Chrome.
 
 ## Repo boundaries
 
