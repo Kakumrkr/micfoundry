@@ -64,8 +64,8 @@ button, select, input {
   border-radius: 8px;
 }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 6px 11px; cursor: pointer; font-size: 13px; font-weight: 650; }
-button:hover:not(:disabled), select:hover { background: var(--surface); border-color: var(--muted); }
 button:disabled { opacity: .58; cursor: default; }
+button:hover:not(:disabled), select:hover { background: var(--surface); border-color: var(--muted); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .primary { color: var(--on-green); background: var(--green); border-color: var(--green); }
