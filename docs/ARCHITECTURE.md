@@ -78,7 +78,7 @@ For a Docker preview, use `docker build -t micfoundry-demo .` and `docker run --
 - `packages/action-server` owns host action definitions and execution. `packages/agent-core` owns worker orchestration and providers. `packages/browser-sdk` owns the web client. `packages/salon-desk` owns the sample, its fixture, host actions and pages.
 - Markdown has a named allowlist and line caps. Keep the landing page within 250 lines, the owner guide within 100, and package READMEs within 60. The roadmap, Architecture, Benchmarks, community policies, PR template and repository skills have caps in the checker. Keep each decision entry to six lines. [Documentation policy](../scripts/check-docs.ts)
 - Keep working notes, launch drafts, transcripts, session logs and generated API documentation out of the repository. Put working notes in ignored `.notes/`.
-- Keep source files under 400 lines and record every new dependency in the decision log. Close a session with verified checks and evidence for its gate. [Workspace rules](../AGENTS.md) · [Roadmap](ROADMAP.md)
+- Keep source files under 400 lines and record every new dependency in the decision log. Run `pnpm check` before every commit. [Workspace rules](../AGENTS.md)
 
 ## Risks
 

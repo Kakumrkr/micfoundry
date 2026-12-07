@@ -76,4 +76,4 @@ Each recognizer gets one uncounted warm-up, then five rounds of four synthetic r
 
 ## Scenario accuracy
 
-Run `pnpm eval:local` on the owner's PC with the pinned local Qwen model. The salon scenario run passed 32 of 33 cases. The missed case was the Wednesday day-off lookup. CI uses recorded model replies and verifies exact action calls, arguments, and the final diary. [Scenario test](../packages/salon-desk/test/scenarios.test.mjs) · [Roadmap evidence](ROADMAP.md#done)
+Run `pnpm eval:local` on the owner's PC with the pinned local Qwen model. The salon scenario run passed 32 of 33 cases. The missed case was the Wednesday day-off lookup. CI uses recorded model replies and verifies exact action calls, arguments, and the final diary. [Scenario test](../packages/salon-desk/test/scenarios.test.mjs)
