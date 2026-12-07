@@ -133,8 +133,30 @@ async function runTurn(page, expected, clip) {
   };
 }
 
+const helpText = `Salon voice benchmark
+
+Runs the local salon demo, drives it in Chrome, and records how fast
+spoken replies arrive for a set of appointment requests.
+
+Usage:
+  node scripts/bench/salon-voice.mjs [options]
+
+Options:
+  --rounds <n>      Number of benchmark rounds, 1 to 25 (default: 5)
+  --browser <path>  Path to the Chrome executable to use (optional)
+  -h, --help        Show this help and exit
+
+Example (smoke run):
+  node scripts/bench/salon-voice.mjs --rounds 1
+
+Results are written to .notes/bench/voice-salon-results.json
+`;
 async function main() {
-  const { values } = parseArgs({ options: { rounds: { type: "string", default: "5" }, browser: { type: "string" } } });
+  const { values } = parseArgs({ options: { rounds: { type: "string", default: "5" }, browser: { type: "string" }, help: { type: "boolean", short: "h" } } });
+  if (values.help) {
+    console.log(helpText);
+    return;
+  }
   const rounds = Number(values.rounds);
   if (!Number.isInteger(rounds) || rounds < 1 || rounds > 25)
     throw new Error("--rounds must be an integer from 1 through 25");
