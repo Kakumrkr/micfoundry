@@ -4,14 +4,12 @@ import { dirname } from "node:path";
 
 const lineLimits = new Map([
   ["README.md", 250],
-  ["PROJECT.md", 100],
   ["AGENTS.md", 120],
   ["CONTRIBUTING.md", 150],
   ["CODE_OF_CONDUCT.md", 120],
   ["SECURITY.md", 80],
   ["CHANGELOG.md", 300],
   [".github/pull_request_template.md", 80],
-  ["docs/ROADMAP.md", 300],
   ["docs/ARCHITECTURE.md", 250],
   ["docs/BENCHMARKS.md", 150],
 ]);
@@ -45,7 +43,6 @@ export function checkDocument(
   }
 
   let limit = lineLimits.get(path);
-  if (/^\.agents\/skills\/[a-z0-9-]+\/SKILL\.md$/.test(path)) limit = 80;
   if (path.endsWith("/README.md") && packageRoots.has(dirname(path))) limit = 60;
   if (limit === undefined) return [`${path} is outside the Markdown allowlist`];
 
