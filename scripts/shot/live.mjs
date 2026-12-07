@@ -33,8 +33,8 @@ try {
   await connectSample(page, "Ready for you");
   const view = () => page.evaluate(() => ({
     status: document.querySelector("#orb").dataset.state,
-    caption: document.querySelector("#assistant-caption").textContent,
-    heard: document.querySelector("#user-caption").textContent,
+    caption: document.querySelector("#captions > .reply:last-child")?.textContent ?? "",
+    heard: document.querySelector("#captions > .you:nth-last-child(2)")?.textContent ?? "",
     ghost: document.querySelector("[data-ghost]")?.dataset.start,
     before: document.querySelector("[data-booking=a05]")?.dataset.start,
     undo: !document.querySelector("#undo-toast").hidden,
