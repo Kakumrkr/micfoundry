@@ -39,7 +39,7 @@ try {
       assert.equal(await booking(), "900");
     }
     await waitFor(() => page.evaluate(() => document.querySelector("#play-replay").textContent === "Replay again"), `${id} complete`);
-    assert.ok((await page.evaluate(() => document.querySelector("#assistant-caption").textContent)).includes(caption));
+    assert.ok((await page.evaluate(() => document.querySelector("#captions > .reply:last-child")?.textContent ?? "")).includes(caption));
     assert.equal(await booking(), id === "move" ? "960" : "900");
     assert.equal(await page.evaluate(() => window.clipsPlayed.length), count);
     const timeline = await page.evaluate(() => document.querySelector("#timeline").textContent);

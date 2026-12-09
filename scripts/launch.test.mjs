@@ -6,7 +6,9 @@ test("the link checker resolves repository paths and rendered Markdown anchors",
   const files = new Map([
     ["README.md", [
       "[ref][guide] and ![sample](docs/a%20b.png)",
+      "[![nested inline](docs/a%20b.png)][guide] and [![nested ref][badge]][guide]",
       "[guide]: docs/Guide.md#r%C3%A9sum%C3%A9-1",
+      "[badge]: docs/a%20b.png",
       "[code](src/main.js#L1-L2) and [folder](docs/)",
       "<a href='/docs/Guide.md#custom'>link</a>",
       "[external](https://example.com/missing) and `[inline](missing)`",
@@ -19,6 +21,10 @@ test("the link checker resolves repository paths and rendered Markdown anchors",
   assert.deepEqual(checkLinks(files), []);
   files.set("README.md", "[wrong case](docs/guide.md) [missing anchor](docs/Guide.md#absent) [missing line](src/main.js#L3) [outside](../README.md)");
   assert.equal(checkLinks(files).length, 4);
+  files.set("README.md", "[![missing][broken]][guide]\n\n[guide]: docs/Guide.md\n[broken]: docs/missing.png");
+  const nestedErrors = checkLinks(files);
+  assert.equal(nestedErrors.length, 1);
+  assert.match(nestedErrors[0], /README\.md:.*docs\/missing\.png.*missing path \(docs\/missing\.png\)/);
 });
 
 test("the launch checkout includes community policies and issue templates", async () => {

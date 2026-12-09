@@ -113,4 +113,4 @@ Run `pnpm voice-check packages/salon-desk/demo/voice-check.mjs` to verify the sa
 
 ## Project status
 
-MicFoundry `v0.1.0` is available from npm and GitHub. The launch roadmap is complete, and the starter issues are open for contributors. [Release](https://github.com/Kakumrkr/micfoundry/releases/tag/v0.1.0) · [Starter issues](https://github.com/Kakumrkr/micfoundry/labels/good%20first%20issue) · [Roadmap](docs/ROADMAP.md#done) · [Architecture](docs/ARCHITECTURE.md) · [Project guide](PROJECT.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+MicFoundry `v0.1.0` is available from npm and GitHub. Starter issues are open for contributors. [Release](https://github.com/Kakumrkr/micfoundry/releases/tag/v0.1.0) · [Starter issues](https://github.com/Kakumrkr/micfoundry/labels/good%20first%20issue) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

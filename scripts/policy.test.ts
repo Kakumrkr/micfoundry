@@ -8,9 +8,7 @@ test("only named project documents and actual package READMEs receive a line all
   const roots = new Set([dirname("packages/sdk/package.json")]);
   for (const [path, cap] of [
     ["README.md", 250],
-    ["PROJECT.md", 100],
     ["AGENTS.md", 120],
-    ["docs/ROADMAP.md", 300],
     ["docs/ARCHITECTURE.md", 250],
     ["docs/BENCHMARKS.md", 150],
     ["CONTRIBUTING.md", 150],
@@ -18,7 +16,6 @@ test("only named project documents and actual package READMEs receive a line all
     ["SECURITY.md", 80],
     ["CHANGELOG.md", 300],
     [".github/pull_request_template.md", 80],
-    [".agents/skills/session-close/SKILL.md", 80],
     ["packages/sdk/README.md", 60],
   ] as const) {
     assert.deepEqual(checkDocument(path, "line\r\n".repeat(cap), roots), []);
@@ -32,6 +29,9 @@ test("only named project documents and actual package READMEs receive a line all
     "packages/unknown/README.md",
     "packages/sdk/notes.md",
     "docs/PLAN.md",
+    "docs/ROADMAP.md",
+    "PROJECT.md",
+    ".agents/skills/session-close/SKILL.md",
     ".agents/skills/SKILL.md",
     ".agents/skills/close/notes.md",
     ".agents/skills/Close/SKILL.md",

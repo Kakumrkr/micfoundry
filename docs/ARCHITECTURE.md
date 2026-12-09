@@ -71,14 +71,14 @@ The [public replay](https://kakumrkr.github.io/micfoundry/) and [walkthrough](ht
 
 The service gives each live visitor a fresh diary and private room, with one slot, five minutes, and 12 turns. A second visitor sees the queue message. Recognition counts even if interrupted. When the quota runs low, the page offers the replay. The service records recognition and synthesis duration and model tokens. [Hosted verification](../bench/results/salon-render-s20.json)
 
-For a Docker preview, use `docker build -t voice-toolkit-demo .` and `docker run --rm -p 127.0.0.1:7870:7870 --env-file .env -e PORT=7870 -e PUBLIC_ORIGIN=http://127.0.0.1:7870 voice-toolkit-demo`. Open `http://127.0.0.1:7870/#` followed by your invitation. `pnpm demo:replay` serves the static replays locally and `pnpm check:pages` checks all three in Chrome.
+For a Docker preview, use `docker build -t micfoundry-demo .` and `docker run --rm -p 127.0.0.1:7870:7870 --env-file .env -e PORT=7870 -e PUBLIC_ORIGIN=http://127.0.0.1:7870 micfoundry-demo`. Open `http://127.0.0.1:7870/#` followed by your invitation. `pnpm demo:replay` serves the static replays locally and `pnpm check:pages` checks all three in Chrome.
 
 ## Repo boundaries
 
 - `packages/action-server` owns host action definitions and execution. `packages/agent-core` owns worker orchestration and providers. `packages/browser-sdk` owns the web client. `packages/salon-desk` owns the sample, its fixture, host actions and pages.
 - Markdown has a named allowlist and line caps. Keep the landing page within 250 lines, the owner guide within 100, and package READMEs within 60. The roadmap, Architecture, Benchmarks, community policies, PR template and repository skills have caps in the checker. Keep each decision entry to six lines. [Documentation policy](../scripts/check-docs.ts)
 - Keep working notes, launch drafts, transcripts, session logs and generated API documentation out of the repository. Put working notes in ignored `.notes/`.
-- Keep source files under 400 lines and record every new dependency in the decision log. Close a session with verified checks and evidence for its gate. [Workspace rules](../AGENTS.md) · [Roadmap](ROADMAP.md)
+- Keep source files under 400 lines and record every new dependency in the decision log. Run `pnpm check` before every commit. [Workspace rules](../AGENTS.md)
 
 ## Risks
 

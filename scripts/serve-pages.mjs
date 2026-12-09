@@ -6,7 +6,7 @@ import { extname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const root = resolve(".notes/pages/dist");
-const prefix = "/voice-toolkit/";
+const prefix = "/micfoundry/";
 const mime = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".ico": "image/svg+xml", ".wav": "audio/wav" };
 
 export async function servePages(port, onMiss = () => {}) {

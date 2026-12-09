@@ -28,19 +28,19 @@ jobs:
       - name: Smoke test the hosted sample image
         if: runner.os == 'Linux'
         run: |
-          docker build --tag voice-toolkit-demo .
-          docker run --detach --name voice-toolkit-demo --publish 127.0.0.1:7870:7870 \
+          docker build --tag micfoundry-demo .
+          docker run --detach --name micfoundry-demo --publish 127.0.0.1:7870:7870 \
             --env LIVEKIT_URL=wss://example.invalid --env LIVEKIT_API_KEY=test --env LIVEKIT_API_SECRET=test \
             --env DEEPGRAM_API_KEY=test --env GROQ_API_KEY=test --env GROQ_ZERO_DATA_RETENTION=true \
-            --env DEMO_INVITE=demo-test-invite-00000000000000000000 voice-toolkit-demo
-          trap 'docker logs voice-toolkit-demo; docker rm --force voice-toolkit-demo' EXIT
+            --env DEMO_INVITE=demo-test-invite-00000000000000000000 micfoundry-demo
+          trap 'docker logs micfoundry-demo; docker rm --force micfoundry-demo' EXIT
           curl --fail --retry 15 --retry-delay 1 --retry-all-errors --max-time 2 http://127.0.0.1:7870/health
           curl --fail --silent http://127.0.0.1:7870/ | grep 'Appointment diary'
           curl --fail --silent http://127.0.0.1:7870/sdk/index.js --output /dev/null
           curl --fail --silent http://127.0.0.1:7870/livekit.js --output /dev/null
-          docker exec voice-toolkit-demo sh -c 'test -s "$SSL_CERT_FILE"'
-          docker stop --time 10 voice-toolkit-demo
-          test "$(docker inspect --format '{{.State.ExitCode}}' voice-toolkit-demo)" = 0
+          docker exec micfoundry-demo sh -c 'test -s "$SSL_CERT_FILE"'
+          docker stop --time 10 micfoundry-demo
+          test "$(docker inspect --format '{{.State.ExitCode}}' micfoundry-demo)" = 0
 
   packaging:
     strategy:

@@ -10,7 +10,7 @@ const text = (page, selector) => page.evaluate((value) => document.querySelector
 const at = (page, id) => page.evaluate((value) => document.querySelector(`[data-booking="${value}"]`)?.dataset.start, id);
 const say = async (page, key, reply) => {
   await click(page, `[data-say="${key}"]`);
-  await waitFor(async () => (await text(page, "#assistant-caption"))?.includes(reply), reply);
+  await waitFor(async () => (await text(page, "#captions > .reply:last-child"))?.includes(reply), reply);
   await check(page, "#orb[data-state=idle], #orb[data-state=waiting]");
 };
 
@@ -43,7 +43,7 @@ export async function flow(page, shot) {
   await shot("thinking");
   await check(page, "#orb[data-state=speaking]");
   await shot("speaking");
-  await waitFor(async () => (await text(page, "#assistant-caption"))?.includes("Priya Sharma or Priya Patel"), "which Priya");
+  await waitFor(async () => (await text(page, "#captions > .reply:last-child"))?.includes("Priya Sharma or Priya Patel"), "which Priya");
   await check(page, "#orb[data-state=idle]");
   assert.equal(await at(page, "a05"), "900");
   await shot("which-priya");
@@ -130,7 +130,7 @@ export async function flow(page, shot) {
   await shot("reset");
   await click(page, "#reset-confirm");
   await check(page, "[data-say=move]:not(:disabled)");
-  await waitFor(async () => (await text(page, "#assistant-caption")) === "", "cleared conversation");
+  await waitFor(() => page.evaluate(() => !document.querySelector("#captions").hasChildNodes()), "cleared conversation");
   await click(page, "[data-day='2026-12-13']");
   await check(page, "#empty-day");
   await shot("empty");

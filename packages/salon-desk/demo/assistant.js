@@ -38,6 +38,8 @@ export function createAssistant({ say, client, getDiary }) {
   let oldCard;
   let oldFields = [];
   let captionText = "";
+  let userText = "";
+  let replyBubble;
   let captionTimer;
   let speakingUntil = 0;
   let completed;
@@ -92,21 +94,42 @@ export function createAssistant({ say, client, getDiary }) {
     }
   }
 
+  function addBubble(kind) {
+    const bubble = document.createElement("p");
+    bubble.className = `bubble ${kind}`;
+    $("captions").append(bubble);
+    return bubble;
+  }
+
   function captions(next, force) {
-    if ($("user-caption").textContent !== (next.userCaption ?? "")) $("user-caption").textContent = next.userCaption ?? "";
+    const said = next.userCaption ?? "";
+    if (said !== userText) {
+      userText = said;
+      clearInterval(captionTimer);
+      if (replyBubble) write(replyBubble, captionText, oldFields);
+      replyBubble = undefined;
+      captionText = "";
+      if (said) {
+        addBubble("you").textContent = said;
+        replyBubble = addBubble("reply");
+        $("captions").scrollTop = $("captions").scrollHeight;
+      }
+    }
+    if (!replyBubble) return;
     const answer = next.assistantCaption ?? "";
     if (answer === captionText && !force) return;
     clearInterval(captionTimer);
     captionText = answer;
+    const bubble = replyBubble;
     if (!answer || reduced.matches || force) {
-      write($("assistant-caption"), answer, oldFields);
+      write(bubble, answer, oldFields);
       return;
     }
     let end = 0;
     const words = [...answer.matchAll(/\S+\s*/g)];
     function reveal() {
       const current = words[end++];
-      write($("assistant-caption"), answer.slice(0, current.index + current[0].length), oldFields);
+      write(bubble, answer.slice(0, current.index + current[0].length), oldFields);
       if (end >= words.length) clearInterval(captionTimer);
     }
     reveal();
@@ -162,7 +185,12 @@ export function createAssistant({ say, client, getDiary }) {
       completed = undefined;
       oldCard = undefined;
       oldFields = [];
-      speakingUntil = 0;
+      speakingUntil = 0
+      clearInterval(captionTimer);
+      $("captions").replaceChildren();
+      userText = "";
+      captionText = "";
+      replyBubble = undefined;
       showCard();
       update({ phase: "disconnected" });
     },
