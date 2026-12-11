@@ -30,9 +30,9 @@
     "check": "pnpm run check:docs && pnpm run check:links && pnpm run check:licenses && pnpm run lint && pnpm run build && pnpm test"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@types/node": "24.19.4",
-    "marked": "18.4.0",
+    "marked": "18.4.1",
     "typescript": "5.9.3"
   }
 }
